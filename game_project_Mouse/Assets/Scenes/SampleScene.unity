@@ -603,6 +603,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MouseMovement
   moveSpeed: 3
   turnSpeed: 180
+  runSpeed: 6
+  jumpHeight: 1.2
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
   animator: {fileID: 1351757939}
   movementCamera: {fileID: 330585546}
 --- !u!136 &1023915401
@@ -627,7 +632,7 @@ CapsuleCollider:
   m_Radius: 0.35
   m_Height: 1.8
   m_Direction: 1
-  m_Center: {x: 0, y: -0.03, z: 0.2}
+  m_Center: {x: 0, y: -0.05, z: 0.2}
 --- !u!54 &1023915402
 Rigidbody:
   m_ObjectHideFlags: 0

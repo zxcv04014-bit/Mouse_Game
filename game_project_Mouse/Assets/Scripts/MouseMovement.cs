@@ -6,10 +6,26 @@ public class MouseMovement : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float moveSpeed = 3f;
     [SerializeField, Min(0f)] private float turnSpeed = 180f;
+    [SerializeField, Min(0f)] private float runSpeed = 6f;
+    [SerializeField, Min(0f)] private float jumpHeight = 1.2f;
+    [SerializeField] private LayerMask groundLayers = ~0;
     [SerializeField] private Animator animator;
     [SerializeField] private Transform movementCamera;
 
     private static readonly int IsWalking = Animator.StringToHash("IsWalking");
+    private static readonly int IsRunning = Animator.StringToHash("IsRunning");
+    private static readonly int IsGrounded = Animator.StringToHash("IsGrounded");
+    private static readonly int JumpPhase = Animator.StringToHash("JumpPhase");
+    private const float JumpAnticipation = 0.12f;
+    private const float JumpRecovery = 0.18f;
+    private int jumpStage; // 0: locomotion, 1: anticipation, 2: airborne, 3: landing.
+    private float jumpStageStarted;
+    private float jumpFlightDuration;
+    private CapsuleCollider capsule;
+    private readonly RaycastHit[] groundHits = new RaycastHit[24];
+    private bool runHeld;
+    private float jumpRequestedUntil = -1f;
+    private float lastJumpTime = -10f;
     private Rigidbody body;
     private float forwardInput;
     private float turnInput;
@@ -17,6 +33,7 @@ public class MouseMovement : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
+        capsule = GetComponent<CapsuleCollider>();
         if (movementCamera == null && Camera.main != null)
             movementCamera = Camera.main.transform;
         if (animator == null)
@@ -32,6 +49,8 @@ public class MouseMovement : MonoBehaviour
         {
             forwardInput = 0f;
             turnInput = 0f;
+            runHeld = false;
+            jumpRequestedUntil = -1f;
             return;
         }
 
@@ -39,6 +58,9 @@ public class MouseMovement : MonoBehaviour
                          - (keyboard.aKey.isPressed ? 1f : 0f);
         forwardInput = (keyboard.wKey.isPressed ? 1f : 0f)
                        - (keyboard.sKey.isPressed ? 1f : 0f);
+        runHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+        if (keyboard.spaceKey.wasPressedThisFrame)
+            jumpRequestedUntil = Time.time + 0.15f;
     }
 
     private void FixedUpdate()
@@ -51,12 +73,56 @@ public class MouseMovement : MonoBehaviour
         // Read the velocity resolved by physics so walking stops against a wall.
         bool movingForward = direction.sqrMagnitude > 0f
             && Vector3.Dot(body.linearVelocity, direction.normalized) > 0.05f;
-        if (animator != null)
-            animator.SetBool(IsWalking, movingForward);
-
-        Vector3 velocity = direction * moveSpeed;
+        bool grounded = Time.time - lastJumpTime > 0.15f && body.linearVelocity.y <= 0.1f && CheckGrounded();
+        Vector3 velocity = direction * (runHeld ? runSpeed : moveSpeed);
         velocity.y = body.linearVelocity.y;
+        if (jumpStage == 0 && grounded && Time.time <= jumpRequestedUntil)
+        {
+            jumpRequestedUntil = -1f;
+            jumpStage = 1;
+            jumpStageStarted = Time.time;
+        }
+        float phase = 0.2f;
+        if (jumpStage == 1)
+        {
+            // The source clip leaves the floor at 0.50 s, not at its first frame.
+            phase = Mathf.Lerp(0.2f, 1f / 3f, (Time.time - jumpStageStarted) / JumpAnticipation);
+            if (!grounded) { jumpStage = 2; jumpStageStarted = Time.time; jumpFlightDuration = 0.3f; }
+            else if (Time.time - jumpStageStarted >= JumpAnticipation)
+            {
+                velocity.y = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * jumpHeight);
+                jumpFlightDuration = 2f * velocity.y / Mathf.Max(0.01f, Mathf.Abs(Physics.gravity.y));
+                lastJumpTime = Time.time;
+                jumpStageStarted = Time.time;
+                jumpStage = 2;
+                grounded = false;
+            }
+        }
+        if (jumpStage == 0 && !grounded)
+        {
+            jumpStage = 2;
+            jumpStageStarted = Time.time;
+            jumpFlightDuration = 0.3f;
+        }
+        if (jumpStage == 2)
+        {
+            phase = Mathf.Lerp(0.5f / 1.5f, 0.95f / 1.5f,
+                (Time.time - jumpStageStarted) / Mathf.Max(0.01f, jumpFlightDuration));
+            if (grounded) { jumpStage = 3; jumpStageStarted = Time.time; }
+        }
+        if (jumpStage == 3)
+        {
+            phase = Mathf.Lerp(0.95f / 1.5f, 1f, (Time.time - jumpStageStarted) / JumpRecovery);
+            if (Time.time - jumpStageStarted >= JumpRecovery) jumpStage = 0;
+        }
         body.linearVelocity = velocity;
+        if (animator != null)
+        {
+            animator.SetBool(IsWalking, movingForward);
+            animator.SetBool(IsRunning, movingForward && runHeld);
+            animator.SetFloat(JumpPhase, phase);
+            animator.SetBool(IsGrounded, grounded && jumpStage == 0);
+        }
         if (direction.sqrMagnitude > 0f)
         {
             body.MoveRotation(Quaternion.RotateTowards(body.rotation,
@@ -64,13 +130,33 @@ public class MouseMovement : MonoBehaviour
         }
     }
 
+    private bool CheckGrounded()
+    {
+        Bounds bounds = capsule.bounds;
+        float radius = Mathf.Min(bounds.extents.x, bounds.extents.z) * 0.8f;
+        Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + radius + 0.04f, bounds.center.z);
+        int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundHits,
+            0.12f, groundLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (groundHits[i].collider.attachedRigidbody != body && groundHits[i].normal.y > 0.55f)
+                return true;
+        return false;
+    }
+
     private void OnDisable()
     {
         forwardInput = 0f;
         turnInput = 0f;
+        runHeld = false;
+        jumpRequestedUntil = -1f;
+        jumpStage = 0;
         if (body != null && !body.isKinematic)
             body.linearVelocity = new Vector3(0f, body.linearVelocity.y, 0f);
         if (animator != null)
+        {
             animator.SetBool(IsWalking, false);
+            animator.SetBool(IsRunning, false);
+            animator.SetBool(IsGrounded, true);
+        }
     }
 }
