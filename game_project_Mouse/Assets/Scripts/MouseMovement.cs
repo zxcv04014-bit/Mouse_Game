@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 public class MouseMovement : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float moveSpeed = 3f;
-    [SerializeField, Min(0f)] private float turnSpeed = 180f;
+    [SerializeField, Min(0f)] private float rotationSpeed = 900f;
     [SerializeField, Min(0f)] private float runSpeed = 6f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.2f;
     [SerializeField] private LayerMask groundLayers = ~0;
@@ -82,7 +82,9 @@ public class MouseMovement : MonoBehaviour
             jumpStage = 1;
             jumpStageStarted = Time.time;
         }
-        float phase = 0.2f;
+        // Keep the landing pose while the Animator blends out of Jump.
+        // Only the anticipation stage rewinds the clip for a new jump.
+        float phase = 1f;
         if (jumpStage == 1)
         {
             // The source clip leaves the floor at 0.50 s, not at its first frame.
@@ -125,8 +127,9 @@ public class MouseMovement : MonoBehaviour
         }
         if (direction.sqrMagnitude > 0f)
         {
+            // Keep directional changes responsive while blending the visible turn.
             body.MoveRotation(Quaternion.RotateTowards(body.rotation,
-                Quaternion.LookRotation(direction), turnSpeed * Time.fixedDeltaTime));
+                Quaternion.LookRotation(direction), rotationSpeed * Time.fixedDeltaTime));
         }
     }
 
