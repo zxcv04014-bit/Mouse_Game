@@ -517,6 +517,35 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &508945564 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7157309607397930224, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+  m_PrefabInstance: {fileID: 1351757937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &508945566 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2664098864995057252, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+  m_PrefabInstance: {fileID: 1351757937}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &508945567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 508945564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46c5e4f8d7afe3646a42be73eb2e2e78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseWhiskerShape
+  target: {fileID: 508945566}
+  sourceMesh: {fileID: 4300000, guid: fe89fccbacb2d454b8a7f68b823c2eeb, type: 2}
+  regions: {fileID: 4900000, guid: 0f3187c6eec826a47b176ffd563561b9, type: 3}
+  whiskerMaterial: {fileID: 2100000, guid: df845c40fc18df04181f90c9168ec15c, type: 2}
+  thickness: 0.12
+  length: 0.85
+  downwardCurve: 0.2
 --- !u!134 &793621801
 PhysicsMaterial:
   m_ObjectHideFlags: 0
@@ -1183,7 +1212,19 @@ PrefabInstance:
     - target: {fileID: 2664098864995057252, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       propertyPath: m_Mesh
       value: 
-      objectReference: {fileID: 4300000, guid: 8eb328bb243066544a46b09bc33b07c6, type: 2}
+      objectReference: {fileID: 4300000, guid: fe89fccbacb2d454b8a7f68b823c2eeb, type: 2}
+    - target: {fileID: 2664098864995057252, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2664098864995057252, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6944995d167852d40a2ff5721d22ba58, type: 2}
+    - target: {fileID: 2664098864995057252, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: df845c40fc18df04181f90c9168ec15c, type: 2}
     - target: {fileID: 2716246238514753176, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: -0.23176837
@@ -1476,6 +1517,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1023915400}
+    - targetCorrespondingSourceObject: {fileID: 7157309607397930224, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 508945567}
     - targetCorrespondingSourceObject: {fileID: -3196511607817033700, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1351757939}
@@ -1521,7 +1565,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2671479265328316589, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: tailWidth
-      value: 0.0836
+      value: 0.06
       objectReference: {fileID: 0}
     - target: {fileID: 2671479265328316589, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: bandHeight
@@ -1529,15 +1573,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2671479265328316589, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: hangBehind
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2671479265328316589, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: tailLength
-      value: 0.358
+      value: 0.155
       objectReference: {fileID: 0}
     - target: {fileID: 2671479265328316589, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: tailOutset
-      value: 0.002
+      value: 0.032
       objectReference: {fileID: 0}
     - target: {fileID: 3712320987306557228, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_Mesh
@@ -1557,35 +1601,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -1.3160786e-12
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -0.000010924644
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -0.000041921725
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.9997357
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0.022991715
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -9.120098e-15
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: 4.357625e-15
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: -2.635
       objectReference: {fileID: 0}
     - target: {fileID: 8647034208085037558, guid: 5d0428b944c036544bcc1a5a7b3f5547, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
