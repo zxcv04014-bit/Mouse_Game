@@ -6,6 +6,8 @@ public class MouseMovement : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float moveSpeed = 3f;
     [SerializeField, Min(0f)] private float rotationSpeed = 900f;
+    [SerializeField, Tooltip("Prevent collisions from spinning the character. Movement still controls facing.")]
+    private bool preventCollisionRotation = true;
     [SerializeField, Min(0f)] private float runSpeed = 6f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.2f;
     [SerializeField] private LayerMask groundLayers = ~0;
@@ -29,11 +31,17 @@ public class MouseMovement : MonoBehaviour
     private Rigidbody body;
     private float forwardInput;
     private float turnInput;
+    private RigidbodyConstraints originalConstraints;
+    private bool collisionRotationLocked;
+    private MouseGrabber grabber;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
+        originalConstraints = body.constraints;
+        ConfigureRotationConstraints();
         capsule = GetComponent<CapsuleCollider>();
+        grabber = GetComponent<MouseGrabber>();
         if (movementCamera == null && Camera.main != null)
             movementCamera = Camera.main.transform;
         if (animator == null)
@@ -65,6 +73,10 @@ public class MouseMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        ConfigureRotationConstraints();
+        if (preventCollisionRotation && !body.isKinematic)
+            body.angularVelocity = Vector3.zero;
+
         // Camera yaw defines movement; camera pitch never adds vertical motion.
         float yaw = movementCamera != null ? movementCamera.eulerAngles.y : 0f;
         Vector3 input = Vector3.ClampMagnitude(new Vector3(turnInput, 0f, forwardInput), 1f);
@@ -133,6 +145,15 @@ public class MouseMovement : MonoBehaviour
         }
     }
 
+    private void ConfigureRotationConstraints()
+    {
+        if (preventCollisionRotation == collisionRotationLocked) return;
+        body.constraints = preventCollisionRotation
+            ? originalConstraints | RigidbodyConstraints.FreezeRotation
+            : originalConstraints;
+        collisionRotationLocked = preventCollisionRotation;
+    }
+
     private bool CheckGrounded()
     {
         Bounds bounds = capsule.bounds;
@@ -141,7 +162,10 @@ public class MouseMovement : MonoBehaviour
         int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundHits,
             0.12f, groundLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
-            if (groundHits[i].collider.attachedRigidbody != body && groundHits[i].normal.y > 0.55f)
+            if (groundHits[i].collider.attachedRigidbody != body
+                && (!grabber || !grabber.HeldBody
+                    || groundHits[i].collider.attachedRigidbody != grabber.HeldBody)
+                && groundHits[i].normal.y > 0.55f)
                 return true;
         return false;
     }
@@ -154,7 +178,10 @@ public class MouseMovement : MonoBehaviour
         jumpRequestedUntil = -1f;
         jumpStage = 0;
         if (body != null && !body.isKinematic)
+        {
             body.linearVelocity = new Vector3(0f, body.linearVelocity.y, 0f);
+            if (preventCollisionRotation) body.angularVelocity = Vector3.zero;
+        }
         if (animator != null)
         {
             animator.SetBool(IsWalking, false);
