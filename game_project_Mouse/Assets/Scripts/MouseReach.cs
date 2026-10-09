@@ -11,7 +11,9 @@ public sealed class MouseReach : MonoBehaviour
         public Transform upperArm;
         public Transform forearm;
         public Transform hand;
-        [NonSerialized] public Quaternion animatedUpper, animatedForearm;
+        [NonSerialized] public Quaternion animatedUpper, animatedForearm, animatedHand;
+        [NonSerialized] public Quaternion referenceUpper, referenceForearm, referenceHand;
+        [NonSerialized] public bool hasReferencePose;
         [NonSerialized] public bool applied;
         [NonSerialized] public Vector3 previousTarget;
         [NonSerialized] public bool hasPreviousTarget;
@@ -31,6 +33,8 @@ public sealed class MouseReach : MonoBehaviour
     [Tooltip("Arm extension while reaching without holding an object. A tiny bend prevents elbow locking.")]
     [SerializeField, Range(0.8f, 0.999f)] private float emptyHandExtension = 0.995f;
     [SerializeField, Min(0f)] private float handSeparation = 0.12f;
+    [SerializeField, Min(0f), Tooltip("Half the distance between the hands while holding an object.")]
+    private float heldHandSeparation = 0.035f;
     [SerializeField] private Vector3 elbowDirection = new Vector3(0.7f, -1f, -0.2f);
     [Header("Body penetration guard")]
     [SerializeField] private bool preventHandsInsideBody = true;
@@ -61,9 +65,22 @@ public sealed class MouseReach : MonoBehaviour
     [SerializeField, Min(0f)] private float bodyFollowSpeed = 8f;
     private readonly Transform[] bodyBones = new Transform[4];
     private readonly Quaternion[] animatedBody = new Quaternion[4];
+    private readonly Quaternion[] referenceBody = new Quaternion[4];
+    private bool hasReferenceBody;
     private readonly bool[] bodyApplied = new bool[4];
     private Vector3 bodyAngles;
     private float weight;
+    private GrabbableObject holdTargetObject;
+    private Vector3 holdTargetSum;
+    private int holdTargetCount;
+    private GrabbableObject previousHeldPoseObject;
+    private Vector3 heldCenterOffset;
+
+    public bool TryGetHoldOffset(GrabbableObject item, out Vector3 offset)
+    {
+        offset = holdTargetCount > 0 ? holdTargetSum / holdTargetCount : Vector3.zero;
+        return isActiveAndEnabled && item && holdTargetObject == item && holdTargetCount > 0;
+    }
 
     public bool HasRig => rightArm.IsValid && leftArm.IsValid;
     public Vector3 ShoulderCenter => HasRig
@@ -89,7 +106,26 @@ public sealed class MouseReach : MonoBehaviour
             if (!leftShoulder && bone.name == "shoulder.L") leftShoulder = bone;
             if (!headBone && bone.name == "spine.006") headBone = bone;
         }
+        CacheReferencePose(rightArm);
+        CacheReferencePose(leftArm);
+        if (!hasReferenceBody)
+        {
+            bodyBones[0] = lowerChest; bodyBones[1] = upperChest;
+            bodyBones[2] = rightShoulder; bodyBones[3] = leftShoulder;
+            for (int i = 0; i < bodyBones.Length; i++)
+                if (bodyBones[i]) referenceBody[i] = bodyBones[i].localRotation;
+            hasReferenceBody = true;
+        }
         if (headBone) headAxisCorrection = Quaternion.Inverse(headBone.rotation) * transform.rotation;
+    }
+
+    private static void CacheReferencePose(Arm arm)
+    {
+        if (!arm.IsValid || arm.hasReferencePose) return;
+        arm.referenceUpper = arm.upperArm.localRotation;
+        arm.referenceForearm = arm.forearm.localRotation;
+        arm.referenceHand = arm.hand.localRotation;
+        arm.hasReferencePose = true;
     }
 
     private static void Find(Arm arm, Transform[] bones, string suffix)
@@ -111,6 +147,9 @@ public sealed class MouseReach : MonoBehaviour
 
     private void LateUpdate()
     {
+        holdTargetObject = grabber ? grabber.HeldObject : null;
+        holdTargetSum = Vector3.zero;
+        holdTargetCount = 0;
         bool reaching = grabber && grabber.IsReaching;
         weight = Mathf.MoveTowards(weight, reaching ? poseWeight : 0f, blendSpeed * Time.deltaTime);
         ApplyBody(reaching);
@@ -119,8 +158,102 @@ public sealed class MouseReach : MonoBehaviour
             rightArm.hasPreviousTarget = leftArm.hasPreviousTarget = false;
             return;
         }
+        if (grabber.HeldObject && HasRig)
+        {
+            ApplyHeldPose();
+            return;
+        }
+        previousHeldPoseObject = null;
         Apply(rightArm, 1f);
         if (useBothHands) Apply(leftArm, -1f);
+    }
+
+    private void ApplyHeldPose()
+    {
+        // Both wrists share one smoothed center. Object size and rotation must
+        // not spread the hands apart or give them separate follow trajectories.
+        if (previousHeldPoseObject != grabber.HeldObject)
+        {
+            previousHeldPoseObject = grabber.HeldObject;
+            Vector3 initialGrip = grabber.HeldGrabPoint;
+            Vector3 initialSeparation = transform.right * heldHandSeparation;
+            rightArm.localContact = grabber.HeldBody.transform.InverseTransformPoint(
+                grabber.HeldObject.ClosestSurfacePoint(initialGrip + initialSeparation));
+            leftArm.localContact = grabber.HeldBody.transform.InverseTransformPoint(
+                grabber.HeldObject.ClosestSurfacePoint(initialGrip - initialSeparation));
+        }
+        // MouseGrabber already smooths the cursor target. Do not filter it again
+        // here before physics follows it, or three layers of lag hide hand motion.
+        heldCenterOffset = Quaternion.Inverse(transform.rotation)
+            * (grabber.ReachPoint - transform.position);
+        Vector3 center = transform.position + transform.rotation * heldCenterOffset;
+        Vector3 separation = transform.right * heldHandSeparation;
+        // Move the shared center when either hand hits a reach/body constraint,
+        // keeping the other hand alongside it instead of correcting each alone.
+        for (int i = 0; i < 16; i++)
+        {
+            Vector3 before = center;
+            ConstrainHeldCenter(rightArm, 1f, separation, ref center);
+            ConstrainHeldCenter(leftArm, -1f, -separation, ref center);
+            if ((center - before).sqrMagnitude < 0.0000001f) break;
+        }
+        heldCenterOffset = Quaternion.Inverse(transform.rotation) * (center - transform.position);
+        // The independent carry target drives physics; render the wrists at
+        // the actual near-side surface so spring lag never opens a visible gap.
+        holdTargetSum = heldCenterOffset;
+        holdTargetCount = 1;
+        // Keep contact points in object space; walking and turning must not
+        // jump the wrists between different faces of the collider.
+        Vector3 rightContact = grabber.HeldBody.transform.TransformPoint(rightArm.localContact);
+        Vector3 leftContact = grabber.HeldBody.transform.TransformPoint(leftArm.localContact);
+        SolveHeldArm(rightArm, rightContact, 1f);
+        SolveHeldArm(leftArm, leftContact, -1f);
+    }
+
+    private void ConstrainHeldCenter(Arm arm, float side, Vector3 separation, ref Vector3 center)
+    {
+        Vector3 shoulder = arm.upperArm.position;
+        float upper = Vector3.Distance(shoulder, arm.forearm.position);
+        float lower = Vector3.Distance(arm.forearm.position, arm.hand.position);
+        if (upper < 0.0001f || lower < 0.0001f) return;
+        Vector3 offset = center + separation - shoulder;
+        float distance = Mathf.Clamp(offset.magnitude, Mathf.Abs(upper - lower) + 0.001f,
+            (upper + lower) * armExtension);
+        Vector3 aim = offset.sqrMagnitude > 0.000001f ? offset.normalized : transform.forward;
+        aim = SafeHandDirection(shoulder, aim, distance, side);
+        aim = ForwardHeldDirection(aim);
+        center = shoulder + aim * distance - separation;
+    }
+
+    private void SolveHeldArm(Arm arm, Vector3 target, float side)
+    {
+        arm.animatedUpper = arm.upperArm.localRotation;
+        arm.animatedForearm = arm.forearm.localRotation;
+        arm.animatedHand = arm.hand.localRotation;
+        arm.applied = true;
+        arm.hasPreviousTarget = false;
+        // Solve from a stable rig pose, not the walk cycle's changing arm roll.
+        arm.upperArm.localRotation = arm.referenceUpper;
+        arm.forearm.localRotation = arm.referenceForearm;
+        arm.hand.localRotation = arm.referenceHand;
+        Vector3 shoulder = arm.upperArm.position;
+        float upper = Vector3.Distance(shoulder, arm.forearm.position);
+        float lower = Vector3.Distance(arm.forearm.position, arm.hand.position);
+        if (upper < 0.0001f || lower < 0.0001f) return;
+        Vector3 offset = target - shoulder;
+        float distance = Mathf.Clamp(offset.magnitude, Mathf.Abs(upper - lower) + 0.001f,
+            (upper + lower) * armExtension);
+        Vector3 aim = offset.sqrMagnitude > 0.000001f ? offset.normalized : transform.forward;
+        // A delayed/blocked object must not drag the arms behind the shoulders.
+        aim = ForwardHeldDirection(aim);
+        SolveArm(arm, shoulder, aim, distance, upper, lower, side);
+    }
+
+    private Vector3 ForwardHeldDirection(Vector3 aim)
+    {
+        // Keep at least ten degrees clear of the sideways plane while still
+        // allowing the requested lift/lower motion in front of the character.
+        return Vector3.RotateTowards(transform.forward, aim, 80f * Mathf.Deg2Rad, 0f).normalized;
     }
 
     private void ApplyBody(bool reaching)
@@ -129,8 +262,7 @@ public sealed class MouseReach : MonoBehaviour
         if (followWithUpperBody && reaching && HasRig)
         {
             // Read the unmodified shoulders so body rotation cannot feed back into its own aim.
-            Vector3 target = grabber.HeldObject
-                ? grabber.HeldObject.ClosestSurfacePoint(ShoulderCenter) : grabber.ReachPoint;
+            Vector3 target = grabber.ReachPoint;
             Vector3 aim = Quaternion.Inverse(transform.rotation) * (target - ShoulderCenter);
             float yaw = Mathf.Atan2(aim.x, Mathf.Max(0.05f, aim.z)) * Mathf.Rad2Deg;
             float side = Mathf.Clamp(yaw / 75f, -1f, 1f);
@@ -143,7 +275,7 @@ public sealed class MouseReach : MonoBehaviour
         bodyAngles = Vector3.Lerp(bodyAngles, desired, blend);
         bodyBones[0] = lowerChest; bodyBones[1] = upperChest;
         bodyBones[2] = rightShoulder; bodyBones[3] = leftShoulder;
-        if (bodyAngles.sqrMagnitude < 0.000001f) return;
+        if (bodyAngles.sqrMagnitude < 0.000001f && !grabber.HeldObject) return;
         RotateBodyBone(0, bodyAngles * (upperChest ? 0.45f : 1f));
         RotateBodyBone(1, bodyAngles * (lowerChest ? 0.55f : 1f));
         Vector3 shoulderAngles = new Vector3(-bodyAngles.x, bodyAngles.y, bodyAngles.z)
@@ -160,6 +292,8 @@ public sealed class MouseReach : MonoBehaviour
         bodyApplied[index] = true;
         // Rig bone axes differ from character axes; apply the offset in character space.
         Quaternion offset = transform.rotation * Quaternion.Euler(angles) * Quaternion.Inverse(transform.rotation);
+        if (grabber && grabber.HeldObject && hasReferenceBody)
+            bone.localRotation = referenceBody[index];
         bone.rotation = offset * bone.rotation;
     }
 
@@ -177,6 +311,7 @@ public sealed class MouseReach : MonoBehaviour
         if (!arm.IsValid) return;
         arm.animatedUpper = arm.upperArm.localRotation;
         arm.animatedForearm = arm.forearm.localRotation;
+        arm.animatedHand = arm.hand.localRotation;
         arm.applied = true;
         if (arm.contactObject != grabber.HeldObject)
         {
@@ -185,9 +320,12 @@ public sealed class MouseReach : MonoBehaviour
                 arm.localContact = arm.contactObject.Body.transform.InverseTransformPoint(
                     arm.contactObject.ClosestSurfacePoint(arm.upperArm.position));
         }
-        Vector3 target = arm.contactObject
-            ? arm.contactObject.Body.transform.TransformPoint(arm.localContact)
-            : grabber.ReachPoint + transform.right * (side * handSeparation);
+        // Preserve each hand's grip offset, but aim independently of the object's
+        // current position so a held object cannot freeze the pointing pose.
+        Vector3 gripOffset = arm.contactObject
+            ? arm.contactObject.Body.transform.TransformPoint(arm.localContact) - grabber.HeldGrabPoint
+            : transform.right * (side * handSeparation);
+        Vector3 target = grabber.ReachPoint + gripOffset;
         Vector3 shoulder = arm.upperArm.position;
         float upperLength = Vector3.Distance(shoulder, arm.forearm.position);
         float lowerLength = Vector3.Distance(arm.forearm.position, arm.hand.position);
@@ -195,7 +333,7 @@ public sealed class MouseReach : MonoBehaviour
         Vector3 offset = target - shoulder;
         Vector3 aim = offset.sqrMagnitude > 0.000001f ? offset.normalized : transform.forward;
         // Empty-hand pointing uses the full arm, independently of cursor distance and chest lean.
-        // Holding still targets the actual object's surface rather than pushing the hands through it.
+        // Holding keeps the grip offsets within the arm's reachable distance.
         float distance = grabber.HeldObject
             ? Mathf.Clamp(offset.magnitude, Mathf.Abs(upperLength - lowerLength) + 0.001f,
                 (upperLength + lowerLength) * armExtension)
@@ -216,6 +354,13 @@ public sealed class MouseReach : MonoBehaviour
         arm.previousTarget = Quaternion.Inverse(transform.rotation) * (aim * distance);
         arm.hasPreviousTarget = true;
         SolveArm(arm, shoulder, aim, distance, upperLength, lowerLength, side);
+        if (arm.contactObject)
+        {
+            // Physics follows the solved wrists, including smoothing and body guards.
+            holdTargetSum += Quaternion.Inverse(transform.rotation)
+                * (arm.hand.position - gripOffset - transform.position);
+            holdTargetCount++;
+        }
     }
 
     private void SolveArm(Arm arm, Vector3 shoulder, Vector3 aim, float distance,
@@ -229,6 +374,14 @@ public sealed class MouseReach : MonoBehaviour
         float along = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) / (2f * distance);
         float height = Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - along * along));
         Vector3 elbow = shoulder + aim * along + bend * height;
+        if (grabber && grabber.HeldObject && Vector3.Dot(elbow - shoulder, transform.forward) < 0f)
+        {
+            // Use the forward bend solution rather than hyperextending behind the body.
+            bend = Vector3.ProjectOnPlane(transform.forward, aim);
+            if (bend.sqrMagnitude < 0.000001f) bend = Vector3.ProjectOnPlane(transform.right * side, aim);
+            bend.Normalize();
+            elbow = shoulder + aim * along + bend * height;
+        }
         Quaternion upperPose = arm.upperArm.rotation;
         arm.upperArm.rotation = Quaternion.FromToRotation(arm.forearm.position - shoulder, elbow - shoulder) * upperPose;
         Vector3 limitedTarget = shoulder + aim * distance;
@@ -320,6 +473,7 @@ public sealed class MouseReach : MonoBehaviour
         if (!arm.applied || !arm.IsValid) return;
         arm.upperArm.localRotation = arm.animatedUpper;
         arm.forearm.localRotation = arm.animatedForearm;
+        arm.hand.localRotation = arm.animatedHand;
         arm.applied = false;
     }
 
@@ -327,6 +481,9 @@ public sealed class MouseReach : MonoBehaviour
     {
         Restore(rightArm);Restore(leftArm);RestoreBody();
         weight = 0f;bodyAngles = Vector3.zero;
+        holdTargetObject = null;
+        holdTargetCount = 0;
+        previousHeldPoseObject = null;
         rightArm.hasPreviousTarget = leftArm.hasPreviousTarget = false;
         rightArm.contactObject = leftArm.contactObject = null;
     }

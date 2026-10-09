@@ -1,41 +1,67 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[RequireComponent(typeof(Camera))]
+[ExecuteAlways, RequireComponent(typeof(Camera))]
 public class PlayerFreeCamera : MonoBehaviour
 {
+    [Header("Follow target")]
     [SerializeField] private Transform target;
     [SerializeField] private Vector3 targetOffset = new Vector3(0f, 0.3f, 0f);
-    [SerializeField] private float distance = 5f;
-    [SerializeField] private float minDistance = 2f;
-    [SerializeField] private float maxDistance = 10f;
-    [SerializeField] private float sensitivity = 0.15f;
-    [SerializeField] private float zoomSpeed = 0.01f;
-    [SerializeField] private float followSharpness = 12f;
+    [Header("View settings (preview in edit mode)")]
+    [SerializeField] private bool previewInEditor = true;
+    [SerializeField, Range(-180f, 180f), Tooltip("Starting horizontal angle relative to the character.")]
+    private float viewYaw = 0f;
+    [SerializeField, Range(-10f, 75f)] private float viewPitch = 20f;
+    [SerializeField, Min(0.1f)] private float distance = 5f;
+    [SerializeField, Tooltip("Additional camera position offset in camera axes. X shifts sideways, Y raises the view.")]
+    private Vector3 viewOffset = Vector3.zero;
+    [SerializeField, Range(20f, 100f)] private float fieldOfView = 60f;
+    [Header("Mouse controls")]
+    [SerializeField, Min(0.1f)] private float minDistance = 2f;
+    [SerializeField, Min(0.1f)] private float maxDistance = 10f;
+    [SerializeField, Min(0f)] private float sensitivity = 0.15f;
+    [SerializeField, Min(0f)] private float zoomSpeed = 0.01f;
+    [SerializeField, Min(0f)] private float followSharpness = 12f;
 
     private float yaw;
-    private float pitch = 20f;
+    private float pitch;
     private Vector3 focusPoint;
+    private bool viewSettingsChanged;
+    private Camera viewCamera;
 
     private void OnEnable()
     {
-        SnapToTarget();
+        if (Application.isPlaying || previewInEditor) SnapToTarget();
     }
 
+    private void OnValidate()
+    {
+        minDistance = Mathf.Max(0.1f, minDistance);
+        maxDistance = Mathf.Max(minDistance, maxDistance);
+        distance = Mathf.Clamp(distance, minDistance, maxDistance);
+        viewSettingsChanged = true;
+    }
+
+    [ContextMenu("Apply View Settings")]
     public void SnapToTarget()
     {
-        if (target == null)
-            return;
-
-        yaw = target.eulerAngles.y;
+        if (!target) return;
+        yaw = target.eulerAngles.y + viewYaw;
+        pitch = viewPitch;
         focusPoint = target.position + targetOffset;
+        viewSettingsChanged = false;
         ApplyPose();
     }
 
     private void LateUpdate()
     {
-        if (target == null)
+        if (!target) return;
+        if (!Application.isPlaying)
+        {
+            if (previewInEditor) SnapToTarget();
             return;
+        }
+        if (viewSettingsChanged) SnapToTarget();
 
         Mouse mouse = Mouse.current;
         if (mouse != null && Application.isFocused && Time.timeScale > 0f)
@@ -44,13 +70,11 @@ public class PlayerFreeCamera : MonoBehaviour
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw = Mathf.Repeat(yaw + delta.x * sensitivity, 360f);
-                pitch = Mathf.Clamp(pitch - delta.y * sensitivity, 0f, 75f);
+                pitch = Mathf.Clamp(pitch - delta.y * sensitivity, -10f, 75f);
             }
-
             distance = Mathf.Clamp(distance - mouse.scroll.ReadValue().y * zoomSpeed,
                 minDistance, maxDistance);
         }
-
         focusPoint = Vector3.Lerp(focusPoint, target.position + targetOffset,
             1f - Mathf.Exp(-followSharpness * Time.deltaTime));
         ApplyPose();
@@ -58,8 +82,10 @@ public class PlayerFreeCamera : MonoBehaviour
 
     private void ApplyPose()
     {
+        if (!viewCamera) viewCamera = GetComponent<Camera>();
+        viewCamera.fieldOfView = fieldOfView;
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         transform.SetPositionAndRotation(
-            focusPoint - rotation * Vector3.forward * distance, rotation);
+            focusPoint + rotation * (viewOffset - Vector3.forward * distance), rotation);
     }
 }

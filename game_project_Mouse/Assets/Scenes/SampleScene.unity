@@ -887,12 +887,6 @@ MonoBehaviour:
     m_Bits: 4294967295
   holdOffset: {x: 0, y: 0.8, z: 1.15}
   breakDistance: 3.5
-  followCursor: 1
-  cursorReach: 0.9
-  sidewaysAngle: 75
-  upwardAngle: 55
-  downwardAngle: 35
-  cursorFollowSpeed: 3
   pullStrength: 100
   damping: 24
   maxForce: 250

@@ -86,7 +86,8 @@ public class MouseMovement : MonoBehaviour
         bool movingForward = direction.sqrMagnitude > 0f
             && Vector3.Dot(body.linearVelocity, direction.normalized) > 0.05f;
         bool grounded = Time.time - lastJumpTime > 0.15f && body.linearVelocity.y <= 0.1f && CheckGrounded();
-        Vector3 velocity = direction * (runHeld ? runSpeed : moveSpeed);
+        float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
+        Vector3 velocity = direction * (runHeld ? runSpeed : moveSpeed) * loadSpeed;
         velocity.y = body.linearVelocity.y;
         if (jumpStage == 0 && grounded && Time.time <= jumpRequestedUntil)
         {
