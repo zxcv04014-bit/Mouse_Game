@@ -6,6 +6,11 @@ using UnityEngine;
 public sealed class MouseScarf : MonoBehaviour
 {
     public enum ScarfColor { Red, Blue, Yellow, Custom }
+    public void SetPlayerColor(int index)
+    {
+        color = (ScarfColor)Mathf.Clamp(index, 0, 2);
+        Refresh();
+    }
 
     [Header("Appearance")]
     [SerializeField] private ScarfColor color = ScarfColor.Red;

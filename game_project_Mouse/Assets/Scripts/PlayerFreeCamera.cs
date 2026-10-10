@@ -28,6 +28,12 @@ public class PlayerFreeCamera : MonoBehaviour
     private Vector3 focusPoint;
     private bool viewSettingsChanged;
     private Camera viewCamera;
+    public void Follow(Transform player)
+    {
+        target = player;
+        if (target) SnapToTarget();
+    }
+    public void StopFollowing(Transform player) { if (target == player) target = null; }
 
     private void OnEnable()
     {

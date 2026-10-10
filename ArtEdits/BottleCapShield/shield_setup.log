@@ -1,0 +1,40 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.3/staging' branch; Version is '6000.3.11f1 (3000ef702840) revision 3145967'; Using compiler version '194234433'; Build Type 'Release'
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-zxcv0" at "2026-10-10T14:18:47.6474956Z"
+OS: 'Windows 11  (10.0.26200) Core' Language: 'ko' Physical Memory: 16331 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-10-10T14:18:47Z
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 19912, path: "C:/Program Files/Unity Hub/UnityLicensingClient_V1/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.18.3+d7ffd15
+  Session Id:              2cf8a0b16d134ca386a88fb21cb61a49
+  Correlation Id:          7560ad9a4f77559d7381efeab40ba25b
+  External correlation Id: 8870575844315286738
+  Machine Id:              jZtOXCH6AOzNPf2WKsZTtXSdVnA=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-zxcv0" (connect: 0.00s, validation: 0.02s, handshake: 0.14s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-zxcv0-notifications" at "2026-10-10T14:18:47.8066354Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 14569738201260-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe
+-batchmode
+-nographics
+-quit
+-projectPath
+C:/git/Mouse_Game/game_project_Mouse
+-executeMethod
+SetupMouseShield.Setup
+-logFile
+C:/git/Mouse_Game/ArtEdits/BottleCapShield/shield_setup.log
+Successfully changed project path to: C:/git/Mouse_Game/game_project_Mouse
+C:/git/Mouse_Game/game_project_Mouse
+Exiting without the bug reporter. Application will terminate with return code 1
