@@ -33,12 +33,13 @@ Inspector 조절 위치:
 
 - 준비가 확정되기 전에는 올라가면 켜지고 내려오면 꺼집니다. 점프해서 높이 지나가거나 소품을 올리는 것은 준비로 세지 않습니다.
 - 접속 인원이 1/2/3명이면 발판도 1/2/3개만 표시하고 활성화합니다. 현재 전원이 서로 다른 발판에 동시에 서면 준비가 확정됩니다. 이후 내려와도 불은 유지되고 출구가 열립니다. 접속·퇴장으로 인원이 바뀌면 준비를 취소합니다.
-- 기본적으로 한 명이 출구에 들어가 .75초 동안 있으면 전원이 함께 다음 씬으로 이동합니다.
+- 기본적으로 준비 완료 후 문이 충분히 열렸을 때 한 명이 문턱을 넘으면 전원이 함께 즉시 다음 씬으로 이동합니다. `Departure Delay`는 0초이며 감지 구간은 문턱부터 바깥쪽 1.5m입니다. 문 앞에서 멈춰 서 있을 필요가 없습니다.
 - `Lobby Ready & Departure → Mouse Lobby Flow → Match Connected Players`는 기본 켜짐입니다. 혼자 테스트할 때도 변경할 필요가 없습니다. 끄면 `Required Players` 고정 인원 설정을 사용합니다.
 - 준비 완료 시 출구 문이 사라지지 않고 왼쪽 경첩을 중심으로 바깥으로 열립니다. `Exit Door Motion → Door Open Angle` 기본 -105도, `Door Opening Seconds` 기본 1.2초입니다. `Door Hinge`를 지정하면 경첩 위치를 직접 바꿀 수 있습니다. 인원 변경으로 준비가 취소되면 다시 닫히며, 충분히 열리기 전에는 출발 판정을 보류합니다. 늦게 들어온 클라이언트에도 현재 열림 상태를 적용합니다.
 - `test_exit_door.cs`로 닫힌 문 충돌, 열린 통로, 닫기 원위치 복귀를 검사합니다. 기존 문 메시와 충돌체를 그대로 사용합니다.
 - `Game Scene`은 임시로 `Assets/Scenes/MultiplayerTest.unity`입니다. 본게임 씬이 만들어지면 Build Profiles에 등록하고 이 경로를 변경합니다.
 - `Require Everyone At Exit`를 켜면 전원이 출구에 모여야 출발합니다. `Departure Delay`로 대기 시간을 바꿉니다.
+- `test_immediate_departure.cs`로 로컬 호스트의 발판 준비, 문이 열리는 중 이동 차단, 문턱 직전 비출발, 문턱 통과 첫 업데이트에서 씬 전환 요청을 확인했습니다. 이후 `MultiplayerTest` 씬 도착 및 플레이어 생성도 확인했습니다.
 - `Ready 1~3 → Lobby Ready Pad`에서 점등 색·강도·감지 반경을 바꿉니다.
 - 서버 판정은 테스트 플레이어로 3인 조건을 재현해 확인했습니다. 실제 씬 전환과 호스트 유지도 확인했으며, 별도 PC 3인 연결 테스트는 추가로 필요합니다.
 
@@ -48,7 +49,7 @@ Inspector 조절 위치:
 - 거치대는 소모되지 않으며 각 플레이어가 독립적으로 장비를 받습니다. 획득 전에는 Q로 장착할 수 없고, 획득한 뒤에는 Q로 맨손/검·방패를 전환합니다. 장비 획득은 현재 연결 세션에서 다음 씬으로 이어지며, 재접속 시에는 다시 획득해야 합니다.
 - 거치대는 기존 허수아비 메시를 재사용한 코르크 장비 마네킹입니다. 굽힌 팔과 손에 바늘검·방패를 들고 있으며 고정 오브젝트입니다. 원래 훈련용 허수아비는 변경하지 않았습니다. 표시용 검·방패에는 전투/잡기/네트워크 컴포넌트를 복제하지 않았습니다. 실제 장착은 기존 캐릭터 소켓과 공격·방어 동작을 사용합니다.
 - 외형은 거치대의 `Cork equipment mannequin` 및 `Display equipment - visual only` 자식에서 조정합니다. 이전 나무판 외형은 같은 프리팹의 비활성 `Timber frame`으로만 보존했습니다. 별도 백업 파일은 만들지 않았습니다.
-- `Cork equipment mannequin → Handcrafted details`에는 투구 테두리·고리, 꿰맨 얼굴, 코르크 바인딩·천 패치, 관절 나사, 팔 끈, 받침대 보강을 6개 부위로 나눴습니다. 각 부위 Transform/활성 상태/재질은 인스펙터에서 바꿀 수 있습니다. 바느질과 리벳은 부위별 메시로 합쳐 렌더러가 과도하게 늘어나지 않게 했습니다. 기존 배치, 검·방패 Transform, 상호작용 기준점과 충돌체는 변경하지 않았습니다.
+- 현재 외형은 처음의 단순한 코르크 장비 허수아비로 복원했습니다. 추가 장식 그룹 `Cork equipment mannequin → Handcrafted details`는 비활성 상태로 보존하며, 인스펙터에서 다시 켤 수 있습니다. 검의 12% 확대·정리된 재질, 현재 배치, 장착 기능은 유지합니다.
 - 검은 마네킹/캐릭터/무기 프리팹 모두 잡는 위치를 유지하며 12% 확대했습니다. 원본의 조각난 갈색·흰색 텍스처 대신 `Assets/Model/Weapons/Materials/NeedleSword_CleanSurface.asset`에서 칼날·가드를 금속, 손잡이를 짙은 갈색으로 분리했습니다. 원본 FBX와 텍스처는 보존합니다. `NeedleSword_BrushedSteel.mat`의 Base Color/Metallic/Smoothness, `NeedleSword_DarkGrip.mat`의 Base Color를 인스펙터에서 조정할 수 있습니다. 크기는 각 `Needle_Sword` Transform에서 조정합니다.
 - 씬의 거치대 → `Lobby Equipment Rack`: `Interaction Range`(기본 1.65m), `Interaction Point`, `Require Line Of Sight`, 안내 문구와 근접 조명 강도를 조정합니다.
 - `Assets/Prefabs/NetworkMouse.prefab` → `Network Mouse Player` → `Equipment`: `Equipment Interact Key`(E), `Equipment Toggle Key`(Q), `Show Equipment Prompt`를 조정합니다. `Start With Weapon`은 기본 꺼짐입니다.

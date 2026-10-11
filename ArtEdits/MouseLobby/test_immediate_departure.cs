@@ -1,0 +1,26 @@
+// Execute with a fresh local host in MouseLobby. Tests end with a real scene change.
+if(!UnityEditor.EditorApplication.isPlaying)throw new Exception("Play mode required");
+UnityEditor.EditorApplication.isPaused=true;
+var types=AppDomain.CurrentDomain.GetAssemblies().SelectMany(a=>a.GetTypes()).ToArray();
+var ft=types.First(t=>t.Name=="MouseLobbyFlow");var pt=types.First(t=>t.Name=="NetworkMousePlayer");
+var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+var flow=(UnityEngine.Component)UnityEngine.Object.FindObjectOfType(ft);
+var player=UnityEngine.Object.FindObjectsOfType(pt).Cast<UnityEngine.Component>().First(p=>(bool)pt.GetProperty("isLocalPlayer").GetValue(p,null));
+var update=ft.GetMethod("Update",flags);var cap=player.GetComponent<UnityEngine.CapsuleCollider>();
+System.Action<UnityEngine.Vector3> move=feet=>{UnityEngine.Physics.SyncTransforms();var b=cap.bounds;var current=new UnityEngine.Vector3(b.center.x,b.min.y,b.center.z);player.transform.position+=feet-current;UnityEngine.Physics.SyncTransforms();};
+System.Action<bool,string> check=(ok,label)=>{if(!ok)throw new Exception("FAIL: "+label);};
+var pads=(Array)ft.GetField("pads",flags).GetValue(flow);var pad=(UnityEngine.Component)pads.GetValue(0);
+update.Invoke(flow,null);move(pad.transform.position);update.Invoke(flow,null);
+check((bool)ft.GetProperty("ExitUnlocked").GetValue(flow,null),"Standing on active ready pad unlocks exit");
+var zone=(UnityEngine.BoxCollider)ft.GetField("exitZone",flags).GetValue(flow);
+var outside=zone.transform.TransformPoint(zone.center);outside.y=.05f;
+move(outside);update.Invoke(flow,null);
+check(((UnityEngine.Behaviour)flow).enabled&&!(bool)ft.GetField("departing",flags).GetValue(flow),"Door opening must finish before departure");
+ft.GetMethod("SetDoorPose",flags).Invoke(flow,new object[]{1f});
+var threshold=zone.transform.TransformPoint(zone.center)-zone.transform.forward*zone.size.z*.5f;threshold.y=.05f;
+move(threshold-zone.transform.forward*.15f);update.Invoke(flow,null);
+check(!(bool)ft.GetField("departing",flags).GetValue(flow),"Inside lobby before threshold does not depart");
+move(threshold+zone.transform.forward*.10f);update.Invoke(flow,null);
+check(!((UnityEngine.Behaviour)flow).enabled,"Crossing open threshold requests scene change on first update");
+UnityEditor.EditorApplication.isPaused=false;
+return "PASS: Ready unlock; opening door blocks departure; approach does not depart; one step past threshold immediately requests MultiplayerTest with no dwell.";

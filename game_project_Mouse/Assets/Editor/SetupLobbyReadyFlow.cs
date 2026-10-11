@@ -36,8 +36,8 @@ public static class SetupLobbyReadyFlow
         }
         var gate=GameObject.Find("Departure gate"); var gateBounds=gate.GetComponent<Renderer>().bounds;
         var outward=new Vector3(gateBounds.center.x,0,gateBounds.center.z).normalized;
-        var exit=new GameObject("Departure Zone"); exit.transform.SetParent(root.transform); exit.transform.position=new Vector3(gateBounds.center.x,1.1f,gateBounds.center.z)-outward;
-        exit.transform.rotation=Quaternion.LookRotation(outward); var zone=exit.AddComponent<BoxCollider>(); zone.size=new Vector3(2.4f,2.2f,.85f); zone.isTrigger=true;
+        var exit=new GameObject("Departure Zone"); exit.transform.SetParent(root.transform); exit.transform.position=new Vector3(gateBounds.center.x,1.1f,gateBounds.center.z)+outward*.75f;
+        exit.transform.rotation=Quaternion.LookRotation(outward); var zone=exit.AddComponent<BoxCollider>(); zone.size=new Vector3(2.4f,2.2f,1.5f); zone.isTrigger=true;
         var fs=new SerializedObject(flow); fs.FindProperty("closedGate").objectReferenceValue=gate; fs.FindProperty("exitZone").objectReferenceValue=zone;
         var list=fs.FindProperty("pads"); list.arraySize=3; for(int i=0;i<3;i++)list.GetArrayElementAtIndex(i).objectReferenceValue=pads[i]; fs.ApplyModifiedPropertiesWithoutUndo();
         var builds=EditorBuildSettings.scenes.ToList();

@@ -15,7 +15,7 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     [SerializeField] private BoxCollider exitZone;
     [SerializeField, Tooltip("Scene path registered in Build Profiles. Temporary destination is MultiplayerTest.")]
     private string gameScene = "Assets/Scenes/MultiplayerTest.unity";
-    [SerializeField, Min(0f)] private float departureDelay = .75f;
+    [SerializeField, Min(0f), Tooltip("0 starts the scene change as soon as a player enters the open doorway.")] private float departureDelay = 0f;
     [SerializeField, Tooltip("When enabled, every connected player must enter the exit together.")]
     private bool requireEveryoneAtExit;
     [Header("Exit door motion")]

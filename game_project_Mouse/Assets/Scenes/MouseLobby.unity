@@ -3691,7 +3691,7 @@ Transform:
   m_GameObject: {fileID: 988401599}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.425, y: 0.8737499, z: -6.1499996}
+  m_LocalPosition: {x: 0.86, y: 1.923, z: -0.704}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4788,7 +4788,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.4, y: 2.2, z: 0.85}
+  m_Size: {x: 2.4, y: 2.2, z: 1.5}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!4 &1307600783
 Transform:
@@ -4799,7 +4799,7 @@ Transform:
   m_GameObject: {fileID: 1307600781}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.9743701, z: -0, w: -0.22495107}
-  m_LocalPosition: {x: -4.033015, y: 1.1, z: -8.268904}
+  m_LocalPosition: {x: -4.800164, y: 1.1, z: -9.841794}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7171,7 +7171,7 @@ MonoBehaviour:
   closedGate: {fileID: 5206021204281754984}
   exitZone: {fileID: 1307600782}
   gameScene: Assets/Scenes/MultiplayerTest.unity
-  departureDelay: 0.75
+  departureDelay: 0
   requireEveryoneAtExit: 0
   doorOpenAngle: -105
   doorOpeningSeconds: 1.2
@@ -40408,8 +40408,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5206021204281754984}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
