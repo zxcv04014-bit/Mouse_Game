@@ -74,6 +74,7 @@ public sealed class MouseReach : MonoBehaviour
     private Vector3 holdTargetSum;
     private int holdTargetCount;
     private GrabbableObject previousHeldPoseObject;
+    private int previousHoldRevision = -1;
     private Vector3 heldCenterOffset;
 
     public bool TryGetHoldOffset(GrabbableObject item, out Vector3 offset)
@@ -172,9 +173,10 @@ public sealed class MouseReach : MonoBehaviour
     {
         // Both wrists share one smoothed center. Object size and rotation must
         // not spread the hands apart or give them separate follow trajectories.
-        if (previousHeldPoseObject != grabber.HeldObject)
+        if (previousHeldPoseObject != grabber.HeldObject || previousHoldRevision != grabber.HoldRevision)
         {
             previousHeldPoseObject = grabber.HeldObject;
+            previousHoldRevision = grabber.HoldRevision;
             Vector3 initialGrip = grabber.HeldGrabPoint;
             Vector3 initialSeparation = transform.right * heldHandSeparation;
             rightArm.localContact = grabber.HeldBody.transform.InverseTransformPoint(

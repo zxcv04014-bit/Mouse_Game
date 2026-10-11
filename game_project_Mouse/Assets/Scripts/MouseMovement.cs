@@ -41,6 +41,7 @@ public class MouseMovement : MonoBehaviour
         originalConstraints = body.constraints;
         ConfigureRotationConstraints();
         capsule = GetComponent<CapsuleCollider>();
+        LobbyFloorDecoration.IgnoreFor(capsule);
         grabber = GetComponent<MouseGrabber>();
         if (movementCamera == null && Camera.main != null)
             movementCamera = Camera.main.transform;
@@ -164,6 +165,7 @@ public class MouseMovement : MonoBehaviour
             0.12f, groundLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
             if (groundHits[i].collider.attachedRigidbody != body
+                && !Physics.GetIgnoreCollision(capsule, groundHits[i].collider)
                 && (!grabber || !grabber.HeldBody
                     || groundHits[i].collider.attachedRigidbody != grabber.HeldBody)
                 && groundHits[i].normal.y > 0.55f)

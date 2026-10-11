@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 [ExecuteAlways, RequireComponent(typeof(Camera))]
 public class PlayerFreeCamera : MonoBehaviour
@@ -17,6 +18,8 @@ public class PlayerFreeCamera : MonoBehaviour
     private Vector3 viewOffset = Vector3.zero;
     [SerializeField, Range(20f, 100f)] private float fieldOfView = 60f;
     [Header("Mouse controls")]
+    [SerializeField, Tooltip("Mouse button held while rotating the camera. Middle is the wheel click.")]
+    private MouseButton orbitButton = MouseButton.Middle;
     [SerializeField, Min(0.1f)] private float minDistance = 2f;
     [SerializeField, Min(0.1f)] private float maxDistance = 10f;
     [SerializeField, Min(0f)] private float sensitivity = 0.15f;
@@ -28,6 +31,15 @@ public class PlayerFreeCamera : MonoBehaviour
     private Vector3 focusPoint;
     private bool viewSettingsChanged;
     private Camera viewCamera;
+    public bool IsOrbiting => Mouse.current != null && IsOrbitButtonPressed(Mouse.current);
+    private bool IsOrbitButtonPressed(Mouse mouse)
+    {
+        var control = orbitButton == MouseButton.Left ? mouse.leftButton
+            : orbitButton == MouseButton.Right ? mouse.rightButton
+            : orbitButton == MouseButton.Forward ? mouse.forwardButton
+            : orbitButton == MouseButton.Back ? mouse.backButton : mouse.middleButton;
+        return control.isPressed;
+    }
     public void Follow(Transform player)
     {
         target = player;
@@ -72,7 +84,7 @@ public class PlayerFreeCamera : MonoBehaviour
         Mouse mouse = Mouse.current;
         if (mouse != null && Application.isFocused && Time.timeScale > 0f)
         {
-            if (mouse.rightButton.isPressed)
+            if (IsOrbitButtonPressed(mouse))
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw = Mathf.Repeat(yaw + delta.x * sensitivity, 360f);

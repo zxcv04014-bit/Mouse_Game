@@ -58,8 +58,70 @@ public sealed class MouseGrabber : MonoBehaviour
     [SerializeField] private bool compensateGravity = true;
     [Header("Carry while turning")]
     [SerializeField] private bool carryWithCharacterRotation = true;
+    [SerializeField, Min(0f), Tooltip("Allowed grip tracking error for a solo liftable prop, in meters.")]
+    private float gripPositionTolerance = .025f;
+    [SerializeField, Min(0f), Tooltip("Maximum collision-checked grip correction speed. Heavy/shared loads remain force-driven.")]
+    private float gripCorrectionSpeed = 12f;
+    [SerializeField, Min(0f), Tooltip("Minimum forward grip distance while walking into a blocked prop (meters).")]
+    private float minimumCarryForwardDistance = .26f;
     private Quaternion previousCarryRotation;
-    private Vector3 previousCarryPosition;
+    [Header("Carried object body clearance")]
+    [SerializeField, Min(.05f), Tooltip("Torso radius in meters. Separate from the forward-offset movement capsule.")]
+    private float carryBodyRadius = .26f;
+    [SerializeField, Min(.1f)] private float carryBodyHeight = .8f;
+    [SerializeField, Tooltip("Torso center relative to the shoulder midpoint, in character axes (meters).")]
+    private Vector3 carryBodyOffset = new Vector3(0f, -.23f, 0f);
+    private CapsuleCollider carryBodyGuard;
+
+    public CapsuleCollider CarryBodyGuard
+    {
+        get
+        {
+            if (!carryBodyGuard)
+            {
+                var guard = new GameObject("Carry torso query (not a physics collider)");
+                guard.transform.SetParent(transform, false);
+                carryBodyGuard = guard.AddComponent<CapsuleCollider>();
+                carryBodyGuard.isTrigger = true;
+                carryBodyGuard.enabled = false;
+            }
+            // Query-only shape uses world-meter dimensions, independent of model scale.
+            Vector3 scale = transform.lossyScale;
+            carryBodyGuard.transform.localScale = new Vector3(1f / Mathf.Max(.001f, Mathf.Abs(scale.x)),
+                1f / Mathf.Max(.001f, Mathf.Abs(scale.y)), 1f / Mathf.Max(.001f, Mathf.Abs(scale.z)));
+            carryBodyGuard.radius = carryBodyRadius;
+            carryBodyGuard.height = Mathf.Max(carryBodyHeight, 2f * carryBodyRadius);
+            return carryBodyGuard;
+        }
+    }
+    public Vector3 CarryBodyCenter
+    {
+        get
+        {
+            Vector3 shoulder = arms && arms.HasRig ? arms.ShoulderCenter : transform.position + Vector3.up * holdOffset.y;
+            Vector3 local = Quaternion.Inverse(transform.rotation) * (shoulder - transform.position) + carryBodyOffset;
+            return body.position + body.rotation * local;
+        }
+    }
+
+    public void YieldToBlockedHeldObject(Vector3 correction)
+    {
+        correction = Vector3.ProjectOnPlane(correction, Vector3.up);
+        float distance = correction.magnitude;
+        if (distance < .0001f || body.isKinematic) return;
+        Vector3 direction = correction / distance;
+        float safe = distance;
+        foreach (var hit in body.SweepTestAll(direction, distance + .005f, QueryTriggerInteraction.Ignore))
+        {
+            if (!hit.collider || hit.collider.attachedRigidbody == body
+                || heldObject && hit.collider.attachedRigidbody == heldObject.Body
+                || Vector3.Dot(direction, hit.normal) >= -.001f) continue;
+            safe = Mathf.Min(safe, Mathf.Max(0f, hit.distance - .005f));
+        }
+        body.position += direction * safe;
+        float intoObject = Vector3.Dot(body.linearVelocity, direction);
+        if (intoObject < 0f) body.linearVelocity -= direction * intoObject;
+    }
 
     private Rigidbody body;
     private GrabbableObject heldObject;
@@ -69,6 +131,7 @@ public sealed class MouseGrabber : MonoBehaviour
     private Vector3 heldShoulderOffset;
     private bool reachRequested;
     public GrabbableObject HeldObject => heldObject;
+    public int HoldRevision { get; private set; }
     public Rigidbody HeldBody => heldObject ? heldObject.Body : null;
     public bool IsReaching => reachRequested && isActiveAndEnabled;
     public Vector3 ReachPoint => transform.position + transform.rotation * aimOffset;
@@ -115,7 +178,8 @@ public sealed class MouseGrabber : MonoBehaviour
         {
             if (heldObject)
             {
-                Vector2 delta = Mouse.current.delta.ReadValue();
+                var orbitCamera = interactionCamera.GetComponent<PlayerFreeCamera>();
+                Vector2 delta = orbitCamera && orbitCamera.IsOrbiting ? Vector2.zero : Mouse.current.delta.ReadValue();
                 // Keep the acquired sideways direction; only vertical input lifts/lowers the grip.
                 heldPitch = Mathf.Clamp(heldPitch + delta.y * heldMouseSensitivity,
                     -downwardAngle, upwardAngle);
@@ -163,7 +227,7 @@ public sealed class MouseGrabber : MonoBehaviour
 
     public bool TryGrab(GrabbableObject item)
     {
-        if (heldObject || !item || !item.isActiveAndEnabled || !item.Body || item.Body.isKinematic) return false;
+        if (heldObject || !item || !item.isActiveAndEnabled || !item.Body) return false;
         Vector3 reachOrigin = body.position + Vector3.up * holdOffset.y;
         if (item.DistanceTo(reachOrigin) > grabDistance) return false;
         // Acquisition depends on the character's facing, never the camera's.
@@ -173,8 +237,11 @@ public sealed class MouseGrabber : MonoBehaviour
         if (toItem.sqrMagnitude < 0.0001f || forward.sqrMagnitude < 0.0001f
             || Vector3.Dot(forward.normalized, toItem.normalized)
                 < Mathf.Cos(grabFacingAngle * Mathf.Deg2Rad)) return false;
-        if (!item.TryAcquire(this)) return false;
+        var networkItem = item.GetComponent<NetworkGrabbable>();
+        if (networkItem && !networkItem.RequestControl()) return false;
+        if (item.Body.isKinematic || !item.TryAcquire(this)) return false;
         heldObject = item;
+        HoldRevision++;
         Vector3 shoulder = arms && arms.HasRig ? arms.ShoulderCenter : transform.position + Vector3.up * holdOffset.y;
         // Select the near surface at shoulder height, not the camera-facing click
         // or center of mass, so the object stays on the outside of the hands.
@@ -187,8 +254,9 @@ public sealed class MouseGrabber : MonoBehaviour
             * Mathf.Rad2Deg, -downwardAngle, upwardAngle);
         float limit = arms && arms.HasRig ? Mathf.Min(cursorReach, arms.MaximumReach) : cursorReach;
         heldReach = Mathf.Clamp(initial.magnitude, Mathf.Min(0.25f, limit), limit);
+        // Do not let the first physics tick use the old empty-hand target.
+        aimOffset = Quaternion.Inverse(transform.rotation) * (grip - transform.position);
         previousCarryRotation = body.rotation;
-        previousCarryPosition = body.position;
         return true;
     }
 
@@ -212,17 +280,31 @@ public sealed class MouseGrabber : MonoBehaviour
             if (Quaternion.Angle(turn, Quaternion.identity) > 0.001f)
             {
                 // Carry the previous local offset around the player instead of pulling across the torso.
-                cheese.position = body.position + turn * (cheese.position - previousCarryPosition);
-                cheese.rotation = turn * cheese.rotation;
-                cheese.linearVelocity = body.linearVelocity + turn * (cheese.linearVelocity - body.linearVelocity);
-                cheese.angularVelocity = turn * cheese.angularVelocity;
+                // Physics already integrated both bodies' forward movement. Only
+                // rotate around the current player, never add that translation again.
+                Vector3 desiredPosition = body.position + turn * (cheese.position - body.position);
+                float moved = heldObject.MoveWithWorldCollision(desiredPosition - cheese.position);
+                Quaternion allowedTurn = Quaternion.Slerp(Quaternion.identity, turn, moved);
+                // A wall-blocked orbit must not still apply the full rotation.
+                cheese.rotation = allowedTurn * cheese.rotation;
+                cheese.linearVelocity = body.linearVelocity + allowedTurn * (cheese.linearVelocity - body.linearVelocity);
+                cheese.angularVelocity = allowedTurn * cheese.angularVelocity;
             }
         }
         previousCarryRotation = body.rotation;
-        previousCarryPosition = body.position;
         Vector3 contact = cheese.position + cheese.rotation * Vector3.Scale(localGrabPoint, cheese.transform.lossyScale);
         Vector3 error = target - contact;
         if (error.sqrMagnitude > breakDistance * breakDistance) { Release(); return; }
+        if (heldObject.HolderCount == 1 && heldObject.CanLift && error.magnitude > gripPositionTolerance)
+        {
+            // Keep a carried prop within reach during walking starts/stops, but
+            // sweep against the world so a blocked object is never teleported through it.
+            float correction = Mathf.Min(error.magnitude - gripPositionTolerance,
+                gripCorrectionSpeed * Time.fixedDeltaTime);
+            heldObject.MoveWithWorldCollision(error.normalized * correction);
+            contact = cheese.position + cheese.rotation * Vector3.Scale(localGrabPoint, cheese.transform.lossyScale);
+            error = target - contact;
+        }
         Vector3 relativeVelocity = cheese.GetPointVelocity(contact) - body.GetPointVelocity(target);
         // Implicit critically damped tracking stays stable across fixed timesteps.
         // Scale by mass so heavier objects do not silently get slower hand response.
@@ -247,12 +329,46 @@ public sealed class MouseGrabber : MonoBehaviour
             ? Mathf.Min(force.y, MaxLiftMass * Mathf.Abs(Physics.gravity.y))
             : Mathf.Min(force.y, 0f);
         heldObject.KeepOutsideHolder(ref force);
+        ConstrainHolderVelocity();
         cheese.AddForce(Vector3.ClampMagnitude(force, maxForce * StrengthScale), ForceMode.Force);
+    }
+
+    private void ConstrainHolderVelocity()
+    {
+        if (!arms || !arms.HasRig) return;
+        Vector3 shoulderLocal = Quaternion.Inverse(transform.rotation) * (arms.ShoulderCenter - transform.position);
+        Vector3 shoulder = body.position + body.rotation * shoulderLocal;
+        Vector3 contact = HeldBody.position + HeldBody.rotation * Vector3.Scale(localGrabPoint, HeldBody.transform.lossyScale);
+        Vector3 forward = body.rotation * Vector3.forward;
+        Vector3 velocity = body.linearVelocity;
+        float currentForward = Vector3.Dot(contact - shoulder, forward);
+        float desiredForward = Vector3.Dot(ReachPoint - arms.ShoulderCenter, transform.forward);
+        float minimum = Mathf.Min(minimumCarryForwardDistance, Mathf.Max(.08f, desiredForward));
+        float available = Mathf.Max(0f, currentForward - minimum) / Time.fixedDeltaTime;
+        float closing = Vector3.Dot(velocity - HeldBody.linearVelocity, forward);
+        if (closing > available) velocity -= forward * (closing - available);
+        Vector3 toGrip = contact - shoulder;
+        float reach = arms.MaximumReach + gripPositionTolerance;
+        if (toGrip.magnitude > reach)
+        {
+            Vector3 direction = toGrip.normalized;
+            float pullingAway = Vector3.Dot(velocity - HeldBody.linearVelocity, direction);
+            if (pullingAway < 0f) velocity -= direction * pullingAway;
+        }
+        // World-blocked props hold the player back instead of letting the
+        // ignored collision pair pass through the torso and separate the hands.
+        velocity.y = body.linearVelocity.y;
+        body.linearVelocity = velocity;
     }
 
     public void Release()
     {
-        if (heldObject) heldObject.Release(this);
+        if (heldObject)
+        {
+            heldObject.Release(this);
+            var networkItem = heldObject.GetComponent<NetworkGrabbable>();
+            if (networkItem) networkItem.ReturnControl();
+        }
         heldObject = null;
     }
 

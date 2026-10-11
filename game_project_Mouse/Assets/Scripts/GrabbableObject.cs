@@ -17,6 +17,10 @@ public sealed class GrabbableObject : MonoBehaviour
     private Vector3 massScale;
     private RigidbodyConstraints originalConstraints;
     private bool rotationLocked;
+    [Header("World collision safety")]
+    [SerializeField, Min(0.001f), Tooltip("Gap left before a scripted carry movement hits the floor or a wall.")]
+    private float worldCollisionSkin = .01f;
+    private readonly Collider[] overlapBuffer = new Collider[64];
     private readonly List<MouseGrabber> holders = new List<MouseGrabber>();
     public int HolderCount => holders.Count;
     public bool IsHeldBy(MouseGrabber player) => holders.Contains(player);
@@ -116,6 +120,7 @@ public sealed class GrabbableObject : MonoBehaviour
             ignoredPairs.Add(new CollisionPair { item = item, player = pc, owner = player });
         }
         Body.WakeUp();
+        ResolveWorldOverlap();
         return true;
     }
 
@@ -153,18 +158,184 @@ public sealed class GrabbableObject : MonoBehaviour
                         * Vector3.Scale(playerLocalPosition, playerBody.transform.lossyScale);
                     playerRotation = playerBody.rotation * Quaternion.Inverse(playerBody.transform.rotation) * playerRotation;
                 }
+                // The movement capsule includes a forward clearance offset. It is
+                // deliberately larger than the torso and cannot be used as a grip barrier.
+                Collider playerShape = pair.player;
+                if (pair.player == pair.owner.GetComponent<CapsuleCollider>())
+                {
+                    playerShape = pair.owner.CarryBodyGuard;
+                    playerPosition = pair.owner.CarryBodyCenter;
+                    playerRotation = playerBody ? playerBody.rotation : pair.owner.transform.rotation;
+                }
                 if (!Physics.ComputePenetration(pair.item, itemPosition, itemRotation,
-                    pair.player, playerPosition, playerRotation, out Vector3 outward, out float depth)) continue;
-                Body.position += outward * (depth + 0.005f);
+                    playerShape, playerPosition, playerRotation, out Vector3 outward, out float depth)) continue;
+                // A large box around a mouse often has its shortest escape DOWN.
+                // Never use that escape: it teleports the whole box through the floor.
+                if (outward.y < -.05f)
+                {
+                    Vector3 horizontal = Vector3.ProjectOnPlane(itemPosition - playerPosition, Vector3.up);
+                    if (horizontal.sqrMagnitude < .0001f) horizontal = -pair.owner.transform.forward;
+                    horizontal = Vector3.ProjectOnPlane(horizontal, Vector3.up).normalized;
+                    float low = 0, high = (pair.item.bounds.size + pair.player.bounds.size).magnitude;
+                    for (int step = 0; step < 12; step++)
+                    {
+                        float mid = (low + high) * .5f;
+                        if (Physics.ComputePenetration(pair.item, itemPosition + horizontal * mid, itemRotation,
+                            playerShape, playerPosition, playerRotation, out _, out _)) low = mid;
+                        else high = mid;
+                    }
+                    outward = horizontal; depth = high;
+                }
+                Vector3 before = Body.position;
+                MoveWithWorldCollision(outward * (depth + .005f));
+                if (holders.Count == 1 && (Body.position - before).magnitude < depth - .001f)
+                {
+                    // If furniture/a wall blocks the prop, the holder must stop
+                    // against it rather than walking through the ignored collider.
+                    Vector3 movedPosition = itemPosition + Body.position - before;
+                    if (Physics.ComputePenetration(pair.item, movedPosition, itemRotation,
+                        playerShape, playerPosition, playerRotation, out _, out float remaining))
+                        pair.owner.YieldToBlockedHeldObject(-outward * (remaining + .005f));
+                }
                 Vector3 holderVelocity = playerBody ? playerBody.GetPointVelocity(itemPosition) : Vector3.zero;
                 float inwardSpeed = Vector3.Dot(Body.linearVelocity - holderVelocity, outward);
                 if (inwardSpeed < 0f) Body.linearVelocity -= outward * inwardSpeed;
                 float inwardForce = Vector3.Dot(force, outward);
                 if (inwardForce < 0f) force -= outward * inwardForce;
-                corrected = true;
+                corrected |= (Body.position - before).sqrMagnitude > .000001f;
             }
             if (!corrected) break;
         }
+        ResolveWorldOverlap();
+        PreventForceThroughSupport(ref force);
+    }
+
+    private void PreventForceThroughSupport(ref Vector3 force)
+    {
+        if (Body.isKinematic || force.y >= 0 && Body.linearVelocity.y >= 0) return;
+        float dt = Time.fixedDeltaTime;
+        float projectedFall = Mathf.Max(0, -Body.linearVelocity.y) * dt
+            + Mathf.Max(0, -force.y / Mathf.Max(.01f, Body.mass)) * dt * dt;
+        float probe = Mathf.Max(.025f, projectedFall + worldCollisionSkin);
+        foreach (var item in colliders)
+        {
+            if (!TryGetStaticSupport(item, probe, out float gap)) continue;
+            force.y = Mathf.Max(0, force.y);
+            if (gap <= worldCollisionSkin + .02f)
+            {
+                Vector3 velocity = Body.linearVelocity; velocity.y = Mathf.Max(0, velocity.y); Body.linearVelocity = velocity;
+            }
+            return;
+        }
+        foreach (var hit in Body.SweepTestAll(Vector3.down, probe, QueryTriggerInteraction.Ignore))
+        {
+            if (!hit.collider || hit.collider.attachedRigidbody == Body || IsHolderCollider(hit.collider)
+                || hit.normal.y < .5f || Physics.GetIgnoreLayerCollision(gameObject.layer, hit.collider.gameObject.layer)) continue;
+            // A low hand target should drag along a support, not press hundreds
+            // of newtons into a thin floor faster than the contact solver reacts.
+            force.y = Mathf.Max(0, force.y);
+            if (hit.distance <= worldCollisionSkin + .02f)
+            {
+                Vector3 velocity = Body.linearVelocity; velocity.y = Mathf.Max(0, velocity.y); Body.linearVelocity = velocity;
+            }
+            break;
+        }
+    }
+
+    private bool IsHolderCollider(Collider c)
+    {
+        foreach (var holder in holders)
+            if (holder && c.transform.IsChildOf(holder.transform)) return true;
+        return false;
+    }
+
+    // CCD only handles simulated motion. All scripted carry translations must
+    // sweep explicitly, including the fast repositioning used while turning.
+    public float MoveWithWorldCollision(Vector3 translation)
+    {
+        float distance = translation.magnitude;
+        if (distance < .00001f) return 1f;
+        if (Body.isKinematic) return 0f;
+        Vector3 direction = translation / distance;
+        float safe = distance;
+        foreach (var hit in Body.SweepTestAll(direction, distance + worldCollisionSkin, QueryTriggerInteraction.Ignore))
+        {
+            if (!hit.collider || hit.collider.attachedRigidbody == Body || IsHolderCollider(hit.collider)) continue;
+            if (Physics.GetIgnoreLayerCollision(gameObject.layer, hit.collider.gameObject.layer)) continue;
+            // Resting on a floor must not block movement parallel to that floor.
+            if (Vector3.Dot(direction, hit.normal) >= -.001f) continue;
+            safe = Mathf.Min(safe, Mathf.Max(0, hit.distance - worldCollisionSkin));
+        }
+        Body.position += direction * safe;
+        return safe / distance;
+    }
+
+    private void ResolveWorldOverlap()
+    {
+        // Some staged props initially touch/overlap rugs by a few millimeters.
+        // Separate those before sweeping, rather than treating them as a tunnel.
+        if (colliders == null) CacheColliders();
+        for (int pass = 0; pass < 4; pass++)
+        {
+            bool corrected = false;
+            foreach (var item in colliders)
+            {
+                if (!item || !item.enabled || item.isTrigger || item.attachedRigidbody != Body) continue;
+                // A non-convex floor can report the wrong penetration side after
+                // a fast turn. Recover from the support's top, not its mesh MTD.
+                if (TryGetStaticSupport(item, worldCollisionSkin, out float gap) && gap < 0f)
+                {
+                    Body.position += Vector3.up * (-gap + worldCollisionSkin);
+                    Vector3 velocity = Body.linearVelocity;
+                    velocity.y = Mathf.Max(0, velocity.y); Body.linearVelocity = velocity;
+                    corrected = true;
+                }
+                Bounds b = item.bounds;
+                int count = Physics.OverlapBoxNonAlloc(b.center, b.extents + Vector3.one * worldCollisionSkin,
+                    overlapBuffer, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                {
+                    Collider other = overlapBuffer[i];
+                    if (!other || other.attachedRigidbody != null || IsHolderCollider(other)
+                        || Physics.GetIgnoreLayerCollision(item.gameObject.layer, other.gameObject.layer)
+                        || Physics.GetIgnoreCollision(item, other)) continue;
+                    Vector3 localPosition = Body.transform.InverseTransformPoint(item.transform.position);
+                    Quaternion localRotation = Quaternion.Inverse(Body.transform.rotation) * item.transform.rotation;
+                    Vector3 itemPosition = Body.position + Body.rotation * Vector3.Scale(localPosition, Body.transform.lossyScale);
+                    Quaternion itemRotation = Body.rotation * localRotation;
+                    if (!Physics.ComputePenetration(item, itemPosition, itemRotation,
+                        other, other.transform.position, other.transform.rotation, out Vector3 normal, out float depth)) continue;
+                    if (depth <= .0001f) continue;
+                    // Prefer lifting out of a support surface, never digging down.
+                    if (normal.y < .5f) continue;
+                    Body.position += normal * (depth + worldCollisionSkin);
+                    corrected = true;
+                }
+            }
+            if (!corrected) break;
+        }
+    }
+
+    private bool TryGetStaticSupport(Collider item, float extra, out float gap)
+    {
+        gap = float.PositiveInfinity;
+        if (!item || !item.enabled || item.isTrigger || item.attachedRigidbody != Body) return false;
+        Bounds bounds = item.bounds;
+        Quaternion delta = Body.rotation * Quaternion.Inverse(Body.transform.rotation);
+        Vector3 center = Body.position + delta * (bounds.center - Body.transform.position);
+        Vector3 x = delta * new Vector3(bounds.extents.x, 0, 0);
+        Vector3 y = delta * new Vector3(0, bounds.extents.y, 0);
+        Vector3 z = delta * new Vector3(0, 0, bounds.extents.z);
+        float halfHeight = Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y);
+        foreach (var hit in Physics.RaycastAll(center, Vector3.down, halfHeight + extra,
+            ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (!hit.collider || hit.collider.attachedRigidbody != null || IsHolderCollider(hit.collider)
+                || hit.normal.y < .5f || Physics.GetIgnoreLayerCollision(item.gameObject.layer, hit.collider.gameObject.layer)
+                || Physics.GetIgnoreCollision(item, hit.collider)) continue;
+            gap = Mathf.Min(gap, hit.distance - halfHeight);
+        }
+        return !float.IsPositiveInfinity(gap);
     }
 
     private void FixedUpdate()
@@ -179,7 +350,7 @@ public sealed class GrabbableObject : MonoBehaviour
     private void RestoreRotation()
     {
         if (!rotationLocked) return;
-        Body.angularVelocity = Vector3.zero;
+        if (!Body.isKinematic) Body.angularVelocity = Vector3.zero;
         Body.constraints = originalConstraints;
         rotationLocked = false;
     }

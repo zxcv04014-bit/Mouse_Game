@@ -1227,33 +1227,36 @@ MonoBehaviour:
   syncDirection: 0
   syncMode: 0
   syncInterval: 0
-  startWithWeapon: 1
+  startWithWeapon: 0
   equipmentToggleKey: 31
+  equipmentInteractKey: 19
+  showEquipmentPrompt: 1
   weaponSocket: {fileID: 0}
   shieldSocket: {fileID: 7492237250563422670}
   weaponEquipped: 0
-  attackDuration: 0.45
-  attackCooldown: 0.55
-  guardBlendSpeed: 8
-  guardHandOffset: {x: 0.15, y: -0.25, z: 0.45}
+  equipmentUnlocked: 0
   preventShieldBodyOverlap: 1
   shieldContactMargin: 0.025
   shieldMaxAvoidanceAngle: 75
   shieldAvoidanceFollowSpeed: 12
+  attackDuration: 0.45
+  attackCooldown: 0.55
+  guardBlendSpeed: 8
+  guardHandOffset: {x: 0.15, y: -0.25, z: 0.45}
   guardFrontCorrection: 0
   guardFacingCorrection: 0
   guardShoulderProtraction: 0
   attackHandOffset: {x: 0.12, y: -0.06, z: 0.4}
   swingAngle: 65
-  useBlockAnimation: 1
   useFullBodyGuardWhenStationary: 1
   guardLowerBodyBlendSpeed: 6
   guardTransitionFootLift: 0.04
   guardLeftFootLowering: 0.0575
-  faceForwardWhileBlocking: 0
+  useBlockAnimation: 1
   guardBodyFacingWeight: 0.49
   guardMaxBodyYaw: 90
   guardBodyYawOffset: -5
+  faceForwardWhileBlocking: 0
   guardFaceWeight: 1
 --- !u!114 &802000000000000002
 MonoBehaviour:
@@ -1412,6 +1415,12 @@ MonoBehaviour:
   referenceBodyVolume: 0.6026622
   compensateGravity: 1
   carryWithCharacterRotation: 1
+  gripPositionTolerance: 0.025
+  gripCorrectionSpeed: 12
+  minimumCarryForwardDistance: 0.26
+  carryBodyRadius: 0.26
+  carryBodyHeight: 0.8
+  carryBodyOffset: {x: 0, y: -0.23, z: 0}
 --- !u!114 &8037888644797210125
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1506,6 +1515,46 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 4151641750627664363}
     m_Modifications:
+    - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 44.289127
+      objectReference: {fileID: 0}
+    - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 44.289127
+      objectReference: {fileID: 0}
+    - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 44.289127
+      objectReference: {fileID: 0}
+    - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.000731216
+      objectReference: {fileID: 0}
+    - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.31917095
+      objectReference: {fileID: 0}
+    - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.0008175291
+      objectReference: {fileID: 0}
+    - target: {fileID: 1641253152262591553, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1641253152262591553, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9c910fdb43f326544ace075b8e76a19d, type: 2}
+    - target: {fileID: 1641253152262591553, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 9a2ee055af5a94d43afe16af0ca1e5d9, type: 2}
+    - target: {fileID: 3540410133744640139, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 397be406c370fab49b48071a630abe60, type: 2}
     - target: {fileID: 4595543360087876291, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
       propertyPath: m_Name
       value: NeedleSword

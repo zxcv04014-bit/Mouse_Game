@@ -9,14 +9,20 @@ using UnityEngine.InputSystem;
 public sealed class NetworkMousePlayer : NetworkBehaviour
 {
     private static readonly HashSet<int> usedColors = new HashSet<int>();
+    // Connection references survive Mirror scene changes, but cannot be reused by a reconnect.
+    private static readonly HashSet<NetworkConnectionToClient> equipmentOwners = new HashSet<NetworkConnectionToClient>();
     [SyncVar(hook = nameof(OnColorChanged))] private int scarfColorIndex;
     [Header("Equipment")]
-    [SerializeField] private bool startWithWeapon = true;
+    [SerializeField] private bool startWithWeapon;
     [SerializeField] private Key equipmentToggleKey = Key.Q;
+    [SerializeField] private Key equipmentInteractKey = Key.E;
+    [SerializeField] private bool showEquipmentPrompt = true;
     [SerializeField] private Transform weaponSocket;
     [SerializeField] private Transform shieldSocket;
     [SyncVar(hook = nameof(OnWeaponChanged)), SerializeField] private bool weaponEquipped;
+    [SyncVar, SerializeField] private bool equipmentUnlocked;
     public bool HasWeapon => weaponEquipped;
+    public bool HasUnlockedEquipment => equipmentUnlocked;
     public bool CanAttack => isLocalPlayer && weaponEquipped;
     private bool localControl;
     private MouseMovement movement;
@@ -25,6 +31,17 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private Rigidbody physicsBody;
     private PlayerFreeCamera followCamera;
     private bool originalKinematic;
+    private LobbyEquipmentRack nearbyEquipmentRack;
+    private GUIStyle equipmentPromptStyle;
+    private double nextRackUseTime;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetEquipmentSession() => equipmentOwners.Clear();
+    private static void PruneEquipmentSession()
+    {
+        equipmentOwners.RemoveWhere(connection => connection == null
+            || !NetworkServer.connections.TryGetValue(connection.connectionId, out var current)
+            || !ReferenceEquals(connection, current));
+    }
     [Header("Shield Contact Avoidance")]
     [SerializeField] private bool preventShieldBodyOverlap = true;
     [Tooltip("Extra space before the shield touches the body or legs, in meters.")]
@@ -136,11 +153,13 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         while (usedColors.Contains(scarfColorIndex) && scarfColorIndex < 3) scarfColorIndex++;
         usedColors.Add(scarfColorIndex);
         ApplyColor();
-        weaponEquipped = startWithWeapon && weaponSocket;
+        PruneEquipmentSession();
+        equipmentUnlocked = weaponSocket && (startWithWeapon || (connectionToClient != null && equipmentOwners.Contains(connectionToClient)));
+        weaponEquipped = equipmentUnlocked;
         ApplyEquipment();
     }
 
-    public override void OnStopServer() => usedColors.Remove(scarfColorIndex);
+    public override void OnStopServer() { usedColors.Remove(scarfColorIndex); PruneEquipmentSession(); }
     public override void OnStartClient() { ApplyColor(); ApplyEquipment(); }
 
     public override void OnStartLocalPlayer()
@@ -171,12 +190,22 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             if (isServer) SetBlocking(wantsBlock); else CmdBlock(wantsBlock);
         }
         if (!isLocalPlayer || !localControl || !Application.isFocused || Time.timeScale <= 0f)
+        {
+            nearbyEquipmentRack = null;
             return;
+        }
+        nearbyEquipmentRack = LobbyEquipmentRack.FindNearest(this);
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && equipmentInteractKey != Key.None
+            && keyboard[equipmentInteractKey].wasPressedThisFrame && nearbyEquipmentRack && !weaponEquipped)
+        {
+            RequestEquipmentFromRack();
+            return; // Never attack or toggle on the same frame as an equip interaction.
+        }
         if (weaponEquipped && !wantsBlock && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             if (isServer) TryAttack(); else CmdAttack();
         }
-        Keyboard keyboard = Keyboard.current;
         if (keyboard == null || equipmentToggleKey == Key.None
             || !keyboard[equipmentToggleKey].wasPressedThisFrame) return;
         if (isServer) SetEquipmentOnServer(!weaponEquipped);
@@ -504,9 +533,39 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Server]
     private void SetEquipmentOnServer(bool equipped)
     {
-        weaponEquipped = equipped && weaponSocket;
+        weaponEquipped = equipped && equipmentUnlocked && weaponSocket;
         if (!weaponEquipped) { blocking = false; RpcCancelSwing(); }
         ApplyEquipment();
+    }
+    public void RequestEquipmentFromRack()
+    {
+        if (!isLocalPlayer || !localControl) return;
+        if (isServer) TryEquipFromNearbyRack(); else CmdUseEquipmentRack();
+    }
+    [Command] private void CmdUseEquipmentRack() => TryEquipFromNearbyRack();
+    [Server] private bool TryEquipFromNearbyRack()
+    {
+        if (weaponEquipped || !weaponSocket || !shieldSocket || NetworkTime.time < nextRackUseTime) return false;
+        nextRackUseTime = NetworkTime.time + .2;
+        // Do not trust a client-supplied position or station: validate against the server's scene.
+        if (!LobbyEquipmentRack.FindNearest(this)) return false;
+        equipmentUnlocked = true;
+        if (connectionToClient != null) equipmentOwners.Add(connectionToClient);
+        SetEquipmentOnServer(true);
+        return weaponEquipped;
+    }
+    private void OnGUI()
+    {
+        if (!isLocalPlayer || !localControl || !showEquipmentPrompt || !nearbyEquipmentRack
+            || !Application.isFocused || Time.timeScale <= 0f) return;
+        if (equipmentPromptStyle == null)
+            equipmentPromptStyle = new GUIStyle(GUI.skin.box)
+            { alignment = TextAnchor.MiddleCenter, fontSize = 18, wordWrap = true, padding = new RectOffset(12, 12, 8, 8) };
+        string message = weaponEquipped ? nearbyEquipmentRack.EquippedPrompt
+            : "[" + equipmentInteractKey + "] " + nearbyEquipmentRack.EquipPrompt;
+        if (weaponEquipped && equipmentToggleKey != Key.None) message += "  |  [" + equipmentToggleKey + "] Bare hands";
+        float width = Mathf.Min(560, Screen.width - 24);
+        GUI.Box(new Rect((Screen.width - width) * .5f, Screen.height - 100, width, 60), message, equipmentPromptStyle);
     }
     [ContextMenu("Equipment/Equip Weapon (Play Mode)")]
     private void EquipWeapon() => SetWeaponEquipped(true);
