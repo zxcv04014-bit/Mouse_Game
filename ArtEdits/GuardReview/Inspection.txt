@@ -1,9 +1,0 @@
-Geometry check: Mesh_0 baked=Center: (0.00, 0.00, 0.01), Extents: (0.01, 0.01, 0.01) renderer=Center: (-0.04, -0.38, -0.05), Extents: (1.12, 1.22, 1.16) scale=(100.00, 100.00, 100.00) centerInside=True
-idle phase 0: shield samples inside body=0, within body bounds=71
-idle phase 1: shield samples inside body=1, within body bounds=71
-idle phase 2: shield samples inside body=1, within body bounds=71
-idle phase 3: shield samples inside body=0, within body bounds=71
-walk phase 0: shield samples inside body=2, within body bounds=71
-walk phase 1: shield samples inside body=1, within body bounds=71
-walk phase 2: shield samples inside body=2, within body bounds=71
-walk phase 3: shield samples inside body=1, within body bounds=71

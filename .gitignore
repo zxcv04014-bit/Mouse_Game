@@ -60,4 +60,17 @@ Desktop.ini
 Desktop.ini.meta
 $RECYCLE.BIN/
 
+# Local art previews and inspection outputs (keep .blend sources and scripts)
+/ArtEdits/*Review/
+/ArtEdits/UnityGuardCheck.png
+/ArtEdits/**/*_preview.png
+/ArtEdits/**/*_Preview.png
+/ArtEdits/**/*.log
+/ArtEdits/**/*.blend[1-9]
+
+# Unity verification screenshots, not gameplay assets
+/game_project_Mouse/Captures/
+/game_project_Mouse/Assets/Screenshots/
+/game_project_Mouse/Assets/Screenshots.meta
+
 # Keep Assets (including .meta files), Packages, and ProjectSettings tracked.
