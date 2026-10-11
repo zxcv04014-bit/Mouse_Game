@@ -25,6 +25,20 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private Rigidbody physicsBody;
     private PlayerFreeCamera followCamera;
     private bool originalKinematic;
+    [Header("Shield Contact Avoidance")]
+    [SerializeField] private bool preventShieldBodyOverlap = true;
+    [Tooltip("Extra space before the shield touches the body or legs, in meters.")]
+    [SerializeField, Range(0f, .1f)] private float shieldContactMargin = .025f;
+    [Tooltip("Maximum outward arm correction. The original elbow and wrist animation is retained.")]
+    [SerializeField, Range(0f, 90f)] private float shieldMaxAvoidanceAngle = 75f;
+    [SerializeField, Min(.1f)] private float shieldAvoidanceFollowSpeed = 12f;
+    private MeshFilter contactShieldMesh;
+    private SkinnedMeshRenderer contactBody;
+    private Vector3[] contactSourceVertices, contactWorldVertices;
+    private BoneWeight[] contactWeights;
+    private Transform[] contactSkinBones;
+    private Matrix4x4[] contactBindPoses, contactSkinMatrices;
+    private float shieldAvoidanceAngle;
     [Header("Combat - Mouse Buttons")]
     [SerializeField, Min(.1f)] private float attackDuration = .45f;
     [SerializeField, Min(.1f)] private float attackCooldown = .55f;
@@ -110,6 +124,9 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (!shieldSocket)
             foreach (Transform child in GetComponentsInChildren<Transform>(true))
                 if (child.name == "LeftHandShieldSocket") { shieldSocket = child; break; }
+        if (shieldSocket)
+            foreach (MeshFilter mesh in shieldSocket.GetComponentsInChildren<MeshFilter>(true))
+                if (mesh.name == "BottleCapBody") { contactShieldMesh = mesh; break; }
         SetLocalControl(false);
     }
 
@@ -242,7 +259,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             guardHead.rotation = Quaternion.Slerp(guardHead.rotation,
                 transform.rotation * headRestInCharacter, guardWeight * guardFaceWeight);
         }
-        if (!weaponEquipped || (guardWeight <= 0f && swingRemaining <= 0f)) return;
+        if (!weaponEquipped) { shieldAvoidanceAngle = 0f; return; }
+        if (guardWeight <= 0f && swingRemaining <= 0f && !preventShieldBodyOverlap) return;
         for (int i = 0; i < combatBones.Length; i++) if (combatBones[i]) animatedCombat[i] = combatBones[i].localRotation;
         combatOverlay = true;
         if (guardWeight > 0f)
@@ -270,6 +288,120 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             var target = Quaternion.AngleAxis(Mathf.Lerp(-swingAngle, swingAngle, phase), Vector3.up) * attackHandOffset;
             PoseArm(3, target, envelope);
         }
+        ApplyShieldContactAvoidance();
+    }
+    private void ApplyShieldContactAvoidance()
+    {
+        if (!preventShieldBodyOverlap || !contactShieldMesh
+            || !combatBones[0] || !combatBones[3]) { shieldAvoidanceAngle = 0f; return; }
+        // Blocking keeps the authored pose. No fixed carry target or independent sway timer.
+        if (guardWeight >= .999f) { shieldAvoidanceAngle = 0f; return; }
+        CaptureShieldBodySurface();
+        if (contactWorldVertices == null) return;
+        float hardAngle = FindShieldClearAngle(.012f);
+        float softAngle = FindShieldClearAngle(shieldContactMargin);
+        float blend = 1f - Mathf.Exp(-shieldAvoidanceFollowSpeed * Time.deltaTime);
+        shieldAvoidanceAngle = Mathf.Max(hardAngle, Mathf.Lerp(shieldAvoidanceAngle, softAngle, blend));
+        // A previously safe angle can become blocked as the legs move; never retain that old pose.
+        if (ShieldWouldOverlap(shieldAvoidanceAngle, .012f)) shieldAvoidanceAngle = hardAngle;
+        Quaternion animatedWrist = combatBones[2].rotation;
+        combatBones[0].rotation = Quaternion.AngleAxis(shieldAvoidanceAngle * (1f - guardWeight), ShieldAvoidanceAxis())
+            * combatBones[0].rotation;
+        combatBones[2].rotation = animatedWrist;
+    }
+    private void CaptureShieldBodySurface()
+    {
+        if (contactSourceVertices == null)
+        {
+            // The whisker shaping component assigns the body mesh after this component's Awake.
+            foreach (SkinnedMeshRenderer renderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (renderer.sharedMesh && (!contactBody || renderer.sharedMesh.vertexCount > contactBody.sharedMesh.vertexCount)) contactBody = renderer;
+            if (!contactBody || !contactBody.sharedMesh.isReadable) return;
+            Mesh mesh = contactBody.sharedMesh;
+            contactSkinBones = contactBody.bones;
+            contactBindPoses = mesh.bindposes;
+            contactSkinMatrices = new Matrix4x4[contactSkinBones.Length];
+            var vertices = mesh.vertices;
+            var weights = mesh.boneWeights;
+            var selected = new List<int>();
+            for (int i = 0; i < weights.Length; i++)
+            {
+                BoneWeight w = weights[i];
+                float bodyWeight = ContactBoneWeight(w.boneIndex0, w.weight0) + ContactBoneWeight(w.boneIndex1, w.weight1)
+                    + ContactBoneWeight(w.boneIndex2, w.weight2) + ContactBoneWeight(w.boneIndex3, w.weight3);
+                if (bodyWeight > .5f) selected.Add(i);
+            }
+            int count = Mathf.Min(selected.Count, 1024);
+            contactSourceVertices = new Vector3[count]; contactWeights = new BoneWeight[count];
+            contactWorldVertices = new Vector3[count];
+            for (int i = 0; i < count; i++)
+            {
+                int index = selected[i * selected.Count / count];
+                contactSourceVertices[i] = vertices[index]; contactWeights[i] = weights[index];
+            }
+        }
+        for (int i = 0; i < contactSkinBones.Length; i++)
+            contactSkinMatrices[i] = contactSkinBones[i] ? contactSkinBones[i].localToWorldMatrix * contactBindPoses[i] : Matrix4x4.identity;
+        for (int i = 0; i < contactSourceVertices.Length; i++)
+        {
+            BoneWeight w = contactWeights[i]; Vector3 v = contactSourceVertices[i];
+            contactWorldVertices[i] = contactSkinMatrices[w.boneIndex0].MultiplyPoint3x4(v) * w.weight0
+                + contactSkinMatrices[w.boneIndex1].MultiplyPoint3x4(v) * w.weight1
+                + contactSkinMatrices[w.boneIndex2].MultiplyPoint3x4(v) * w.weight2
+                + contactSkinMatrices[w.boneIndex3].MultiplyPoint3x4(v) * w.weight3;
+        }
+    }
+    private float ContactBoneWeight(int index, float weight)
+    {
+        if (weight <= 0f || index >= contactSkinBones.Length || !contactSkinBones[index]) return 0f;
+        string name = contactSkinBones[index].name;
+        return name == "spine" || name == "spine.001" || name == "spine.002"
+            || name.StartsWith("thigh.") || name.StartsWith("shin.") || name.StartsWith("foot.") || name.StartsWith("toe.") ? weight : 0f;
+    }
+    private Vector3 ShieldAvoidanceAxis()
+    {
+        Vector3 axis = Vector3.Cross(combatBones[2].position - combatBones[0].position, -transform.right);
+        return axis.sqrMagnitude > .000001f ? axis.normalized : -transform.forward;
+    }
+    private float FindShieldClearAngle(float margin)
+    {
+        if (!ShieldWouldOverlap(0f, margin)) return 0f;
+        // Find the first clear interval: contact is not necessarily monotonic over a large arc.
+        float previous = 0f;
+        for (int i = 1; i <= 12; i++)
+        {
+            float angle = shieldMaxAvoidanceAngle * i / 12f;
+            if (!ShieldWouldOverlap(angle, margin))
+            {
+                for (int step = 0; step < 5; step++)
+                {
+                    float mid = (previous + angle) * .5f;
+                    if (ShieldWouldOverlap(mid, margin)) previous = mid; else angle = mid;
+                }
+                return angle;
+            }
+            previous = angle;
+        }
+        return shieldMaxAvoidanceAngle;
+    }
+    private bool ShieldWouldOverlap(float angle, float margin)
+    {
+        if (contactWorldVertices == null) return false;
+        Vector3 shoulder = combatBones[0].position;
+        Quaternion rotation = Quaternion.AngleAxis(angle, ShieldAvoidanceAxis());
+        Vector3 displacement = rotation * (combatBones[2].position - shoulder) - (combatBones[2].position - shoulder);
+        Matrix4x4 toShield = contactShieldMesh.transform.worldToLocalMatrix;
+        Bounds bounds = contactShieldMesh.sharedMesh.bounds;
+        Vector3 scale = contactShieldMesh.transform.lossyScale;
+        Vector3 extents = bounds.extents + new Vector3(margin / Mathf.Max(.0001f, Mathf.Abs(scale.x)),
+            margin / Mathf.Max(.0001f, Mathf.Abs(scale.y)), margin / Mathf.Max(.0001f, Mathf.Abs(scale.z)));
+        foreach (Vector3 point in contactWorldVertices)
+        {
+            Vector3 local = toShield.MultiplyPoint3x4(point - displacement) - bounds.center;
+            if (Mathf.Abs(local.y) <= extents.y && local.x * local.x / (extents.x * extents.x)
+                + local.z * local.z / (extents.z * extents.z) <= 1f) return true;
+        }
+        return false;
     }
     private void ApplyGuardFootLift(float weight)
     {

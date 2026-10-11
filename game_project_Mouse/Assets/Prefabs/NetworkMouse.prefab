@@ -1236,6 +1236,10 @@ MonoBehaviour:
   attackCooldown: 0.55
   guardBlendSpeed: 8
   guardHandOffset: {x: 0.15, y: -0.25, z: 0.45}
+  preventShieldBodyOverlap: 1
+  shieldContactMargin: 0.025
+  shieldMaxAvoidanceAngle: 75
+  shieldAvoidanceFollowSpeed: 12
   guardFrontCorrection: 0
   guardFacingCorrection: 0
   guardShoulderProtraction: 0
