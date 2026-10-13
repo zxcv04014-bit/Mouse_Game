@@ -8,6 +8,8 @@ public class MouseMovement : MonoBehaviour
     [SerializeField, Min(0f)] private float rotationSpeed = 900f;
     [SerializeField, Tooltip("Prevent collisions from spinning the character. Movement still controls facing.")]
     private bool preventCollisionRotation = true;
+    [SerializeField, Tooltip("Remove capsule friction so holding movement into a wall cannot suspend the player in midair.")]
+    private bool preventWallSticking = true;
     [SerializeField, Min(0f)] private float runSpeed = 6f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.2f;
     [SerializeField] private LayerMask groundLayers = ~0;
@@ -18,8 +20,10 @@ public class MouseMovement : MonoBehaviour
     private static readonly int IsRunning = Animator.StringToHash("IsRunning");
     private static readonly int IsGrounded = Animator.StringToHash("IsGrounded");
     private static readonly int JumpPhase = Animator.StringToHash("JumpPhase");
-    private const float JumpAnticipation = 0.12f;
-    private const float JumpRecovery = 0.18f;
+    [Header("Jump timing")]
+    [SerializeField, Min(.01f)] private float jumpAnticipation = .12f;
+    [SerializeField, Min(.01f)] private float jumpRecovery = .18f;
+    [SerializeField, Min(0f)] private float jumpInputBuffer = .15f;
     private int jumpStage; // 0: locomotion, 1: anticipation, 2: airborne, 3: landing.
     private float jumpStageStarted;
     private float jumpFlightDuration;
@@ -34,6 +38,8 @@ public class MouseMovement : MonoBehaviour
     private RigidbodyConstraints originalConstraints;
     private bool collisionRotationLocked;
     private MouseGrabber grabber;
+    private PhysicsMaterial originalCapsuleMaterial;
+    private PhysicsMaterial wallSlideMaterial;
 
     private void Awake()
     {
@@ -41,6 +47,8 @@ public class MouseMovement : MonoBehaviour
         originalConstraints = body.constraints;
         ConfigureRotationConstraints();
         capsule = GetComponent<CapsuleCollider>();
+        originalCapsuleMaterial = capsule.sharedMaterial;
+        ConfigureWallFriction();
         LobbyFloorDecoration.IgnoreFor(capsule);
         grabber = GetComponent<MouseGrabber>();
         if (movementCamera == null && Camera.main != null)
@@ -69,12 +77,14 @@ public class MouseMovement : MonoBehaviour
                        - (keyboard.sKey.isPressed ? 1f : 0f);
         runHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
         if (keyboard.spaceKey.wasPressedThisFrame)
-            jumpRequestedUntil = Time.time + 0.15f;
+            jumpRequestedUntil = Mathf.Max(Time.time + jumpInputBuffer,
+                jumpStage == 3 ? jumpStageStarted + jumpRecovery + jumpInputBuffer : 0f);
     }
 
     private void FixedUpdate()
     {
         ConfigureRotationConstraints();
+        ConfigureWallFriction();
         if (preventCollisionRotation && !body.isKinematic)
             body.angularVelocity = Vector3.zero;
 
@@ -102,9 +112,9 @@ public class MouseMovement : MonoBehaviour
         if (jumpStage == 1)
         {
             // The source clip leaves the floor at 0.50 s, not at its first frame.
-            phase = Mathf.Lerp(0.2f, 1f / 3f, (Time.time - jumpStageStarted) / JumpAnticipation);
+            phase = Mathf.Lerp(0.2f, 1f / 3f, (Time.time - jumpStageStarted) / jumpAnticipation);
             if (!grounded) { jumpStage = 2; jumpStageStarted = Time.time; jumpFlightDuration = 0.3f; }
-            else if (Time.time - jumpStageStarted >= JumpAnticipation)
+            else if (Time.time - jumpStageStarted >= jumpAnticipation)
             {
                 velocity.y = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * jumpHeight);
                 jumpFlightDuration = 2f * velocity.y / Mathf.Max(0.01f, Mathf.Abs(Physics.gravity.y));
@@ -124,12 +134,19 @@ public class MouseMovement : MonoBehaviour
         {
             phase = Mathf.Lerp(0.5f / 1.5f, 0.95f / 1.5f,
                 (Time.time - jumpStageStarted) / Mathf.Max(0.01f, jumpFlightDuration));
-            if (grounded) { jumpStage = 3; jumpStageStarted = Time.time; }
+            if (grounded)
+            {
+                jumpStage = 3; jumpStageStarted = Time.time;
+                // Preserve only a still-valid landing input through recovery.
+                // Do not rewind Jump while its landing blend is still active.
+                if (Time.time <= jumpRequestedUntil)
+                    jumpRequestedUntil = Time.time + jumpRecovery + jumpInputBuffer;
+            }
         }
         if (jumpStage == 3)
         {
-            phase = Mathf.Lerp(0.95f / 1.5f, 1f, (Time.time - jumpStageStarted) / JumpRecovery);
-            if (Time.time - jumpStageStarted >= JumpRecovery) jumpStage = 0;
+            phase = Mathf.Lerp(0.95f / 1.5f, 1f, (Time.time - jumpStageStarted) / jumpRecovery);
+            if (Time.time - jumpStageStarted >= jumpRecovery) jumpStage = 0;
         }
         body.linearVelocity = velocity;
         if (animator != null)
@@ -137,13 +154,17 @@ public class MouseMovement : MonoBehaviour
             animator.SetBool(IsWalking, movingForward);
             animator.SetBool(IsRunning, movingForward && runHeld);
             animator.SetFloat(JumpPhase, phase);
-            animator.SetBool(IsGrounded, grounded && jumpStage == 0);
+            // Start blending back on touchdown, not after recovery. Otherwise
+            // a buffered second jump interrupts that exit and rewinds the clip.
+            animator.SetBool(IsGrounded, grounded && (jumpStage == 0 || jumpStage == 3));
         }
         if (direction.sqrMagnitude > 0f)
         {
             // Keep directional changes responsive while blending the visible turn.
-            body.MoveRotation(Quaternion.RotateTowards(body.rotation,
-                Quaternion.LookRotation(direction), rotationSpeed * Time.fixedDeltaTime));
+            Quaternion requested = Quaternion.RotateTowards(body.rotation,
+                Quaternion.LookRotation(direction), rotationSpeed * Time.fixedDeltaTime);
+            if (grabber && grabber.HeldObject) requested = grabber.ConstrainCarryRotation(requested);
+            body.MoveRotation(requested);
         }
     }
 
@@ -154,6 +175,40 @@ public class MouseMovement : MonoBehaviour
             ? originalConstraints | RigidbodyConstraints.FreezeRotation
             : originalConstraints;
         collisionRotationLocked = preventCollisionRotation;
+    }
+
+    private void ConfigureWallFriction()
+    {
+        if (!capsule) return;
+        if (!preventWallSticking)
+        {
+            if (wallSlideMaterial && capsule.sharedMaterial == wallSlideMaterial)
+                capsule.sharedMaterial = originalCapsuleMaterial;
+            return;
+        }
+        if (!wallSlideMaterial)
+        {
+            wallSlideMaterial = new PhysicsMaterial("Mouse frictionless capsule (runtime)")
+            {
+                staticFriction = 0f,
+                dynamicFriction = 0f,
+                frictionCombine = PhysicsMaterialCombine.Minimum,
+                bounciness = 0f,
+                bounceCombine = PhysicsMaterialCombine.Minimum
+            };
+        }
+        capsule.sharedMaterial = wallSlideMaterial;
+    }
+
+    private void OnDestroy()
+    {
+        if (capsule && capsule.sharedMaterial == wallSlideMaterial)
+            capsule.sharedMaterial = originalCapsuleMaterial;
+        if (wallSlideMaterial)
+        {
+            if (Application.isPlaying) Destroy(wallSlideMaterial);
+            else DestroyImmediate(wallSlideMaterial);
+        }
     }
 
     private bool CheckGrounded()

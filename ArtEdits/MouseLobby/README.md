@@ -45,6 +45,18 @@ Inspector 조절 위치:
 
 ### 검·방패 장비 거치대
 
+- 검을 든 상태에서 좌클릭을 이어 누르면 `1Hand_Up_Attack_A_1/2/3.fbx` 기반 3연격이 진행됩니다. 각 타격 중 다음 클릭은 하나만 예약합니다. 입력이 끊기면 복귀하고, 마지막 타격 후에는 짧은 회복 시간이 있습니다. 맨손 좌클릭은 기존 잡기 기능입니다. 방패 막기 또는 맨손 전환은 진행 중인 콤보를 취소합니다.
+- 원본 공격 FBX를 임시 Humanoid 관절 기준으로 변환한 `MouseSwordAttack1~3.anim`(이동 중 상체)과 `MouseSwordAttack1~3_FullBody.anim`(정지 전신)을 사용합니다. `Sword Attack`/`Sword Attack Full Body` 레이어를 사용하며 걷기·달리기·점프 및 방어 레이어는 유지합니다. 공격 방패 팔은 원본 클립에서 제외해 기존 들고 있는 자세가 몸통을 따라가도록 했습니다.
+- `NetworkMouse.prefab → Network Mouse Player → Sword three-hit combo`에서 공격 클립, `Sword Attack Speed`(기본 1.9), `Combo Queue Start`(입력 예약 시작 시점), `Combo Link Point`(다음 타격 연결 시점), `Combo Reset Window`, `Combo Finisher Recovery`, `Attack Blend Seconds`를 조정합니다. 시간 비율은 0~1입니다. `Use Full Body Attack When Stationary`가 켜져 있으면 지상 정지 중 발·골반을 쓰며, 이동/공중에서는 상체 공격으로 전환합니다.
+- 공격 변환은 기존의 월드 회전 복사 대신 임시 Humanoid 아바타와 `HumanPoseHandler`로 인체 관절별 동작을 쥐 리그로 옮깁니다. 플레이어 자체는 기존 Generic 리그를 유지합니다. 원본 FBX는 수정하지 않습니다. 원본 근육 범위 밖의 동작을 제한하고 척추·목 회전을 나눠, 고개가 뒤로 돌아가는 자세를 줄였습니다.
+- `Attack torso correction`의 `Attack Torso Motion`(기본 .85), `Attack Max Torso Lean`(24도), `Attack Max Torso Twist`(50도)로 상체 반동을 조절합니다. `Attack weapon alignment`의 `Correct Attack Blade Axis` 및 `Attack Blade Axis In Hand`(기본 0,1,0)는 공격 중 칼날 방향만 맞춥니다. 손잡이의 잡는 지점과 평소/방어 시 장비 위치는 유지합니다.
+- `ReviewMouseSwordCombo.Capture`는 원래 클립 전 구간과 실제 Animator 3연격 블렌딩을 정면·옆면에서 렌더링합니다. GPU의 오래된 기본 자세가 보이지 않도록 각 프레임의 변형 메시를 명시적으로 BakeMesh해 검수합니다. `Captures/SwordTimelineFront.png`, `SwordTimelineSide.png`, `SwordComboReviewed.gif`는 로컬 확인용이며 Git에서는 제외됩니다. GIF는 같은 연속 캡처의 정면/옆면을 붙인 것입니다.
+- `test_attack_torso.cs`의 각 타격 121개 시점 검사에서 현재 최대 기울기 12.8~16.9도, 비틀림 22.5~27.3도입니다. 런타임 상체 보정은 팔 로컬 회전을 건드리지 않으며, 공격 칼날 보정의 손잡이 위치 오차는 0.000001m 이내였습니다. 이 수치 검사만으로 시각적 완성도를 판단하지 않고 전 구간 화면 검수와 함께 사용합니다.
+- 정지 전신 공격에서는 골반과 가슴을 다시 이중 제한하지 않도록 상체 전용 보정을 생략합니다. 임시 Humanoid 골반과 Rigify 골반의 90도 기준 축 차이를 보정하고, 기존 Idle의 루트 높이와 같은 기준에서 골반 위치를 구웠습니다. 원본 전체 길이 중 2%~82%를 사용해 긴 대기 구간을 줄였습니다.
+- 발 접지는 실제 저장된 Generic 클립을 다시 샘플링해 보정합니다(접지 위치 곡선 약 240Hz). `test_sword_grounding.cs`의 121시점 검사에서 발 높이 오차는 1타 1.56mm, 2타 .26mm, 3타 .63mm였습니다. 이 검사는 각 단독 클립의 접지 검사이며, 모든 이동·전환 상황에서 완벽한 발 고정을 보장하는 것은 아닙니다.
+- 현재 화면 검수 자료는 `Captures/SwordStanceFinalFront.png`, `SwordStanceFinalSide.png`, `SwordMovingFinal.png`, `SwordComboStanceReviewed.gif`입니다. 바닥을 함께 표시했고, 정지 전신 3연격과 이동 중 상체 공격을 따로 검수했습니다. 기존 `SwordComboReviewed.gif`는 이전 상체-only 버전입니다.
+- `test_sword_combo.cs`로 실제 로컬 호스트의 장비 획득, 1→2→3 진행, 4타 예약 방지, 마무리 대기, 입력 중단·초기화, 방어/맨손 취소, Animator 재생을 검증했습니다. 각 타격은 서버 판정 후 ClientRpc로 재생합니다. 별도 PC 클라이언트 동기화는 추가 검사가 필요합니다. 이번 변경은 공격 모션과 연계 입력 연결이며 새 데미지·피격 판정은 추가하지 않았습니다.
+
 - 캐릭터는 맨손으로 시작합니다. 출구 옆 `Sword and Shield Equipment Rack` 앞으로 다가가 E를 누르면 기존 바늘검·병뚜껑 방패를 한 세트로 장착합니다.
 - 거치대는 소모되지 않으며 각 플레이어가 독립적으로 장비를 받습니다. 획득 전에는 Q로 장착할 수 없고, 획득한 뒤에는 Q로 맨손/검·방패를 전환합니다. 장비 획득은 현재 연결 세션에서 다음 씬으로 이어지며, 재접속 시에는 다시 획득해야 합니다.
 - 거치대는 기존 허수아비 메시를 재사용한 코르크 장비 마네킹입니다. 굽힌 팔과 손에 바늘검·방패를 들고 있으며 고정 오브젝트입니다. 원래 훈련용 허수아비는 변경하지 않았습니다. 표시용 검·방패에는 전투/잡기/네트워크 컴포넌트를 복제하지 않았습니다. 실제 장착은 기존 캐릭터 소켓과 공격·방어 동작을 사용합니다.

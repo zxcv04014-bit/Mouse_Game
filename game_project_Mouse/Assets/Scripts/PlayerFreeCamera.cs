@@ -18,6 +18,12 @@ public class PlayerFreeCamera : MonoBehaviour
     private Vector3 viewOffset = Vector3.zero;
     [SerializeField, Range(20f, 100f)] private float fieldOfView = 60f;
     [Header("Mouse controls")]
+    [SerializeField, Tooltip("Rotate the view with mouse movement without holding an orbit button.")]
+    private bool freeLook = true;
+    [SerializeField, Tooltip("Reserve mouse movement for hands while bare-hand left click is held. The orbit button still rotates the view.")]
+    private bool pauseFreeLookWhileReaching = false;
+    [SerializeField, Tooltip("Capture the cursor for unlimited free-look rotation. Escape releases it; click the game view to resume.")]
+    private bool captureCursorForFreeLook = true;
     [SerializeField, Tooltip("Mouse button held while rotating the camera. Middle is the wheel click.")]
     private MouseButton orbitButton = MouseButton.Middle;
     [SerializeField, Min(0.1f)] private float minDistance = 2f;
@@ -31,7 +37,20 @@ public class PlayerFreeCamera : MonoBehaviour
     private Vector3 focusPoint;
     private bool viewSettingsChanged;
     private Camera viewCamera;
-    public bool IsOrbiting => Mouse.current != null && IsOrbitButtonPressed(Mouse.current);
+    private MouseGrabber targetGrabber;
+    private bool viewInputSuspended;
+    private bool cursorCaptured;
+    private CursorLockMode previousCursorLock;
+    private bool previousCursorVisible;
+    public bool IsViewInputSuspended => viewInputSuspended;
+    public bool IsOrbiting => target && Mouse.current != null
+        && ShouldRotateCamera(IsOrbitButtonPressed(Mouse.current), HandInputActive(Mouse.current));
+
+    private bool HandInputActive(Mouse mouse) => pauseFreeLookWhileReaching && targetGrabber
+        && targetGrabber.isActiveAndEnabled && mouse.leftButton.isPressed;
+
+    private bool ShouldRotateCamera(bool orbitPressed, bool handInput) => !viewInputSuspended
+        && (orbitPressed || freeLook && !handInput);
     private bool IsOrbitButtonPressed(Mouse mouse)
     {
         var control = orbitButton == MouseButton.Left ? mouse.leftButton
@@ -43,9 +62,34 @@ public class PlayerFreeCamera : MonoBehaviour
     public void Follow(Transform player)
     {
         target = player;
+        targetGrabber = target ? target.GetComponent<MouseGrabber>() : null;
+        viewInputSuspended = false;
         if (target) SnapToTarget();
     }
-    public void StopFollowing(Transform player) { if (target == player) target = null; }
+    public void StopFollowing(Transform player)
+    {
+        if (target != player) return;
+        target = null; targetGrabber = null;
+        SetCursorCaptured(false);
+    }
+
+    private void SetCursorCaptured(bool capture)
+    {
+        if (capture == cursorCaptured) return;
+        if (capture)
+        {
+            previousCursorLock = Cursor.lockState; previousCursorVisible = Cursor.visible;
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+        }
+        else
+        {
+            Cursor.lockState = previousCursorLock; Cursor.visible = previousCursorVisible;
+        }
+        cursorCaptured = capture;
+    }
+
+    private void OnDisable() => SetCursorCaptured(false);
+    private void OnApplicationFocus(bool focused) { if (!focused) SetCursorCaptured(false); }
 
     private void OnEnable()
     {
@@ -63,7 +107,7 @@ public class PlayerFreeCamera : MonoBehaviour
     [ContextMenu("Apply View Settings")]
     public void SnapToTarget()
     {
-        if (!target) return;
+        if (!target) { SetCursorCaptured(false); return; }
         yaw = target.eulerAngles.y + viewYaw;
         pitch = viewPitch;
         focusPoint = target.position + targetOffset;
@@ -73,7 +117,7 @@ public class PlayerFreeCamera : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!target) return;
+        if (!target) { SetCursorCaptured(false); return; }
         if (!Application.isPlaying)
         {
             if (previewInEditor) SnapToTarget();
@@ -84,15 +128,26 @@ public class PlayerFreeCamera : MonoBehaviour
         Mouse mouse = Mouse.current;
         if (mouse != null && Application.isFocused && Time.timeScale > 0f)
         {
-            if (IsOrbitButtonPressed(mouse))
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                viewInputSuspended = true;
+            else if (viewInputSuspended && mouse.leftButton.wasPressedThisFrame
+                && GetComponent<Camera>().pixelRect.Contains(mouse.position.ReadValue()))
+                viewInputSuspended = false;
+            // Cursor capture/release can warp its position. Discard that frame's
+            // delta so starting or ending a grab cannot jerk the camera.
+            bool wasCaptured = cursorCaptured;
+            SetCursorCaptured(freeLook && captureCursorForFreeLook && !viewInputSuspended && !HandInputActive(mouse));
+            if (IsOrbiting && wasCaptured == cursorCaptured)
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw = Mathf.Repeat(yaw + delta.x * sensitivity, 360f);
                 pitch = Mathf.Clamp(pitch - delta.y * sensitivity, -10f, 75f);
             }
-            distance = Mathf.Clamp(distance - mouse.scroll.ReadValue().y * zoomSpeed,
-                minDistance, maxDistance);
+            if (!viewInputSuspended)
+                distance = Mathf.Clamp(distance - mouse.scroll.ReadValue().y * zoomSpeed,
+                    minDistance, maxDistance);
         }
+        else SetCursorCaptured(false);
         focusPoint = Vector3.Lerp(focusPoint, target.position + targetOffset,
             1f - Mathf.Exp(-followSharpness * Time.deltaTime));
         ApplyPose();

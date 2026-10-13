@@ -34,7 +34,12 @@ public sealed class MouseReach : MonoBehaviour
     [SerializeField, Range(0.8f, 0.999f)] private float emptyHandExtension = 0.995f;
     [SerializeField, Min(0f)] private float handSeparation = 0.12f;
     [SerializeField, Min(0f), Tooltip("Half the distance between the hands while holding an object.")]
-    private float heldHandSeparation = 0.035f;
+    private float heldHandSeparation = 0.1f;
+    [SerializeField, Tooltip("Spread the two grip points across the object's width instead of pinching one point.")]
+    private bool fitHeldHandsToObject = true;
+    [SerializeField, Min(.01f), Tooltip("Maximum half-spacing between held hands, in meters.")]
+    private float maximumHeldHandSeparation = .16f;
+    [SerializeField, Range(.1f, .95f)] private float heldWidthCoverage = .75f;
     [SerializeField] private Vector3 elbowDirection = new Vector3(0.7f, -1f, -0.2f);
     [Header("Body penetration guard")]
     [SerializeField] private bool preventHandsInsideBody = true;
@@ -148,12 +153,18 @@ public sealed class MouseReach : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (grabber) grabber.ReleaseOverstretchedHeavyGrip();
         holdTargetObject = grabber ? grabber.HeldObject : null;
         holdTargetSum = Vector3.zero;
         holdTargetCount = 0;
         bool reaching = grabber && grabber.IsReaching;
         weight = Mathf.MoveTowards(weight, reaching ? poseWeight : 0f, blendSpeed * Time.deltaTime);
         ApplyBody(reaching);
+        if (grabber && grabber.IsGripInputBlocked)
+        {
+            previousHeldPoseObject = null;
+            return; // Follow the jump animation after contact breaks, not an empty-hand grip.
+        }
         if (weight <= 0f || !grabber)
         {
             rightArm.hasPreviousTarget = leftArm.hasPreviousTarget = false;
@@ -171,14 +182,13 @@ public sealed class MouseReach : MonoBehaviour
 
     private void ApplyHeldPose()
     {
-        // Both wrists share one smoothed center. Object size and rotation must
-        // not spread the hands apart or give them separate follow trajectories.
+        // Share one carry center, with separate surface contacts sized to the prop.
         if (previousHeldPoseObject != grabber.HeldObject || previousHoldRevision != grabber.HoldRevision)
         {
             previousHeldPoseObject = grabber.HeldObject;
             previousHoldRevision = grabber.HoldRevision;
             Vector3 initialGrip = grabber.HeldGrabPoint;
-            Vector3 initialSeparation = transform.right * heldHandSeparation;
+            Vector3 initialSeparation = transform.right * GetHeldHandSeparation();
             rightArm.localContact = grabber.HeldBody.transform.InverseTransformPoint(
                 grabber.HeldObject.ClosestSurfacePoint(initialGrip + initialSeparation));
             leftArm.localContact = grabber.HeldBody.transform.InverseTransformPoint(
@@ -189,14 +199,18 @@ public sealed class MouseReach : MonoBehaviour
         heldCenterOffset = Quaternion.Inverse(transform.rotation)
             * (grabber.ReachPoint - transform.position);
         Vector3 center = transform.position + transform.rotation * heldCenterOffset;
-        Vector3 separation = transform.right * heldHandSeparation;
+        Vector3 grip = grabber.HeldGrabPoint;
+        Vector3 rightContact = grabber.HeldBody.transform.TransformPoint(rightArm.localContact);
+        Vector3 leftContact = grabber.HeldBody.transform.TransformPoint(leftArm.localContact);
+        Vector3 rightOffset = rightContact - grip;
+        Vector3 leftOffset = leftContact - grip;
         // Move the shared center when either hand hits a reach/body constraint,
         // keeping the other hand alongside it instead of correcting each alone.
         for (int i = 0; i < 16; i++)
         {
             Vector3 before = center;
-            ConstrainHeldCenter(rightArm, 1f, separation, ref center);
-            ConstrainHeldCenter(leftArm, -1f, -separation, ref center);
+            ConstrainHeldCenter(rightArm, 1f, rightOffset, ref center);
+            ConstrainHeldCenter(leftArm, -1f, leftOffset, ref center);
             if ((center - before).sqrMagnitude < 0.0000001f) break;
         }
         heldCenterOffset = Quaternion.Inverse(transform.rotation) * (center - transform.position);
@@ -206,10 +220,63 @@ public sealed class MouseReach : MonoBehaviour
         holdTargetCount = 1;
         // Keep contact points in object space; walking and turning must not
         // jump the wrists between different faces of the collider.
-        Vector3 rightContact = grabber.HeldBody.transform.TransformPoint(rightArm.localContact);
-        Vector3 leftContact = grabber.HeldBody.transform.TransformPoint(leftArm.localContact);
         SolveHeldArm(rightArm, rightContact, 1f);
         SolveHeldArm(leftArm, leftContact, -1f);
+    }
+
+    private float GetHeldHandSeparation()
+    {
+        if (!fitHeldHandsToObject || !grabber || !grabber.HeldBody) return heldHandSeparation;
+        float low = float.PositiveInfinity, high = float.NegativeInfinity;
+        Vector3 axis = transform.right;
+        foreach (var collider in grabber.HeldBody.GetComponentsInChildren<Collider>())
+        {
+            if (!collider.enabled || collider.isTrigger || collider.attachedRigidbody != grabber.HeldBody) continue;
+            Bounds bounds = collider.bounds;
+            float middle = Vector3.Dot(bounds.center, axis);
+            float extent = Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(axis.x), Mathf.Abs(axis.y), Mathf.Abs(axis.z)));
+            low = Mathf.Min(low, middle - extent); high = Mathf.Max(high, middle + extent);
+        }
+        if (float.IsInfinity(low)) return heldHandSeparation;
+        float halfWidth = Mathf.Max(0f, (high - low) * .5f);
+        return Mathf.Min(halfWidth * .95f, Mathf.Clamp(halfWidth * heldWidthCoverage,
+            heldHandSeparation, Mathf.Max(heldHandSeparation, maximumHeldHandSeparation)));
+    }
+
+    public bool AreHeldContactsReachable(float tolerance)
+    {
+        if (!HasRig || !grabber || !grabber.HeldObject) return true;
+        bool ready = previousHeldPoseObject == grabber.HeldObject && previousHoldRevision == grabber.HoldRevision;
+        Vector3 right = ready ? grabber.HeldBody.transform.TransformPoint(rightArm.localContact) : grabber.HeldGrabPoint;
+        Vector3 left = ready ? grabber.HeldBody.transform.TransformPoint(leftArm.localContact) : grabber.HeldGrabPoint;
+        return ContactWithinReach(rightArm, right, tolerance) && ContactWithinReach(leftArm, left, tolerance);
+    }
+
+    private bool ContactWithinReach(Arm arm, Vector3 contact, float tolerance)
+    {
+        Vector3 localShoulder = Quaternion.Inverse(transform.rotation) * (arm.upperArm.position - transform.position);
+        Vector3 shoulder = grabber.GetComponent<Rigidbody>().position + transform.rotation * localShoulder;
+        float length = Vector3.Distance(arm.upperArm.position, arm.forearm.position)
+            + Vector3.Distance(arm.forearm.position, arm.hand.position);
+        return Vector3.Distance(shoulder, contact) <= length * armExtension + tolerance;
+    }
+
+    public bool IsHeldRotationSafe(Quaternion rotation, float maxAngle)
+    {
+        if (!HasRig || !grabber || !grabber.HeldObject) return true;
+        bool contactsReady = previousHeldPoseObject == grabber.HeldObject && previousHoldRevision == grabber.HoldRevision;
+        Vector3 right = contactsReady ? grabber.HeldBody.transform.TransformPoint(rightArm.localContact) : grabber.HeldGrabPoint;
+        Vector3 left = contactsReady ? grabber.HeldBody.transform.TransformPoint(leftArm.localContact) : grabber.HeldGrabPoint;
+        return IsArmFacingSafe(rightArm, right, rotation, maxAngle) && IsArmFacingSafe(leftArm, left, rotation, maxAngle);
+    }
+
+    private bool IsArmFacingSafe(Arm arm, Vector3 contact, Quaternion rotation, float maxAngle)
+    {
+        Vector3 localShoulder = Quaternion.Inverse(transform.rotation) * (arm.upperArm.position - transform.position);
+        var rootBody = grabber.GetComponent<Rigidbody>();
+        Vector3 shoulder = rootBody.position + rotation * localShoulder;
+        Vector3 toContact = Vector3.ProjectOnPlane(contact - shoulder, Vector3.up);
+        return toContact.sqrMagnitude > .0001f && Vector3.Angle(rotation * Vector3.forward, toContact) <= maxAngle;
     }
 
     private void ConstrainHeldCenter(Arm arm, float side, Vector3 separation, ref Vector3 center)

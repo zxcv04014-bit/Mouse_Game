@@ -1,0 +1,53 @@
+var types=AppDomain.CurrentDomain.GetAssemblies().SelectMany(a=>a.GetTypes()).ToArray();
+var grabType=types.First(t=>t.Name=="MouseGrabber");var itemType=types.First(t=>t.Name=="GrabbableObject");
+var flags=System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance;
+var player=new UnityEngine.GameObject("Grab safety test player");
+var prop=UnityEngine.GameObject.CreatePrimitive(UnityEngine.PrimitiveType.Cube);
+var log=new System.Collections.Generic.List<string>();
+try
+{
+    player.transform.position=new UnityEngine.Vector3(20000,1.5f,.3f);
+    var capsule=player.AddComponent<UnityEngine.CapsuleCollider>();capsule.height=2;capsule.radius=.3f;
+    var body=player.AddComponent<UnityEngine.Rigidbody>();body.useGravity=false;
+    var grab=player.AddComponent(grabType);
+    grabType.GetField("limitGrabToArmReach",flags).SetValue(grab,true);
+    prop.transform.position=new UnityEngine.Vector3(20000,0,0);prop.transform.localScale=new UnityEngine.Vector3(2,1,2);
+    var item=prop.AddComponent(itemType);var itemBody=prop.GetComponent<UnityEngine.Rigidbody>();itemBody.useGravity=false;
+    UnityEngine.Physics.SyncTransforms();
+    Func<bool> standing=()=> (bool)grabType.GetMethod("IsStandingOn").Invoke(grab,new object[]{item});
+    Func<bool> acquire=()=> (bool)grabType.GetMethod("TryGrab").Invoke(grab,new object[]{item});
+    Action<string,bool> check=(name,ok)=>{if(!ok)throw new Exception(name);log.Add("PASS "+name);};
+    check("Detect supporting prop",standing());
+    check("Reject grabbing prop under feet",!acquire());
+    check("Direct acquisition also rejects support",!(bool)itemType.GetMethod("TryAcquire").Invoke(item,new object[]{grab}));
+    check("Support collision stays enabled",!UnityEngine.Physics.GetIgnoreCollision(capsule,prop.GetComponent<UnityEngine.Collider>()));
+    player.transform.position=new UnityEngine.Vector3(20000,1,0);
+    prop.transform.localScale=new UnityEngine.Vector3(.2f,.5f,.2f);
+    prop.transform.position=new UnityEngine.Vector3(20000,-.25f,.25f);UnityEngine.Physics.SyncTransforms();
+    check("Prop edge in front of feet is not standing support",!standing());
+    player.transform.position=new UnityEngine.Vector3(20000,1,0);
+    prop.transform.localScale=UnityEngine.Vector3.one*.5f;prop.transform.position=new UnityEngine.Vector3(20000,1.8f,1.4f);
+    UnityEngine.Physics.SyncTransforms();
+    check("Reject prop beyond hand reach",!acquire());
+    grabType.GetField("limitGrabToArmReach",flags).SetValue(grab,false);
+    check("Normal grab range restored",acquire());
+    grabType.GetMethod("Release").Invoke(grab,null);
+    prop.transform.position=new UnityEngine.Vector3(20000,1.8f,2f);UnityEngine.Physics.SyncTransforms();
+    check("Reject beyond configured 1.2m range",!acquire());
+    prop.transform.position=new UnityEngine.Vector3(20000,1.8f,.95f);UnityEngine.Physics.SyncTransforms();
+    check("Nearby front prop remains grabbable",acquire());
+    prop.transform.localScale=new UnityEngine.Vector3(2,1,2);prop.transform.position=new UnityEngine.Vector3(20000,0,0);
+    player.transform.position=new UnityEngine.Vector3(20000,1.5f,.3f);UnityEngine.Physics.SyncTransforms();
+    grabType.GetMethod("FixedUpdate",flags).Invoke(grab,null);
+    check("Brief support detection does not drop grip",grabType.GetProperty("HeldObject").GetValue(grab,null)!=null);
+    prop.transform.position=new UnityEngine.Vector3(20000,0,0);
+    itemBody.position=prop.transform.position;
+    player.transform.position=new UnityEngine.Vector3(20000,1.5f,.3f);body.position=player.transform.position;UnityEngine.Physics.SyncTransforms();
+    check("Repositioned on top of held prop",standing());
+    grabType.GetField("heldSupportTime",flags).SetValue(grab,.15f);
+    grabType.GetMethod("FixedUpdate",flags).Invoke(grab,null);
+    check("Climbing onto held prop releases it",grabType.GetProperty("HeldObject").GetValue(grab,null)==null);
+    check("Released support collision restored",!UnityEngine.Physics.GetIgnoreCollision(capsule,prop.GetComponent<UnityEngine.Collider>()));
+    return string.Join("\n",log.ToArray());
+}
+finally{UnityEngine.Object.DestroyImmediate(player);UnityEngine.Object.DestroyImmediate(prop);}

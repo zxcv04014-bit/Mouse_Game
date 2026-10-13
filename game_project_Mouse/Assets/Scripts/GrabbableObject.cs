@@ -100,6 +100,7 @@ public sealed class GrabbableObject : MonoBehaviour
     public bool TryAcquire(MouseGrabber player)
     {
         if (!player || IsHeldBy(player) || !isActiveAndEnabled || Body.isKinematic) return false;
+        if (player.IsStandingOn(this)) return false;
         if (colliders == null) CacheColliders();
         RefreshMass();
         if (holders.Count == 0)

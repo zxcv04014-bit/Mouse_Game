@@ -1241,6 +1241,22 @@ MonoBehaviour:
   shieldAvoidanceFollowSpeed: 12
   attackDuration: 0.45
   attackCooldown: 0.55
+  swordAttackClips:
+  - {fileID: 7400000, guid: 9ddb1e3fe59cf944cb39a509231f8311, type: 2}
+  - {fileID: 7400000, guid: 831941e183fde874c85709505174c8d1, type: 2}
+  - {fileID: 7400000, guid: 084f96f0ac3084f40a09ccbaf0cf32b1, type: 2}
+  swordAttackSpeed: 1.9
+  comboQueueStart: 0.12
+  comboLinkPoint: 0.82
+  comboResetWindow: 0.45
+  comboFinisherRecovery: 0.25
+  attackBlendSeconds: 0.1
+  useFullBodyAttackWhenStationary: 1
+  attackTorsoMotion: 0.85
+  attackMaxTorsoLean: 24
+  attackMaxTorsoTwist: 50
+  correctAttackBladeAxis: 1
+  attackBladeAxisInHand: {x: 0, y: 1, z: 0}
   guardBlendSpeed: 8
   guardHandOffset: {x: 0.15, y: -0.25, z: 0.45}
   guardFrontCorrection: 0
@@ -1376,6 +1392,9 @@ MonoBehaviour:
   preventCollisionRotation: 1
   runSpeed: 6
   jumpHeight: 1.2
+  jumpAnticipation: 0.12
+  jumpRecovery: 0.18
+  jumpInputBuffer: 0.15
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -1394,7 +1413,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseGrabber
   interactionCamera: {fileID: 0}
-  grabDistance: 2.2
+  grabInFront: 1
+  grabDistance: 1.2
+  limitGrabToArmReach: 0
+  grabReachAllowance: 0.15
+  preventGrabbingSupport: 1
+  supportProbeDistance: 0.12
   selectionLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -1408,6 +1432,8 @@ MonoBehaviour:
   cursorFollowSpeed: 3
   heldMouseSensitivity: 0.2
   heldSidewaysAngle: 45
+  heldReachFraction: 0.9
+  heavyGripReachTolerance: 0.035
   holdFollowFrequency: 6
   maxForce: 250
   maxPullForce: 120
@@ -1415,6 +1441,8 @@ MonoBehaviour:
   referenceBodyVolume: 0.6026622
   compensateGravity: 1
   carryWithCharacterRotation: 1
+  constrainHeavyCarryFacing: 1
+  heavyCarryFacingAngle: 60
   gripPositionTolerance: 0.025
   gripCorrectionSpeed: 12
   minimumCarryForwardDistance: 0.26
@@ -1445,10 +1473,13 @@ MonoBehaviour:
   useBothHands: 1
   poseWeight: 1
   blendSpeed: 6
-  armExtension: 0.96
+  armExtension: 0.98
   emptyHandExtension: 0.995
   handSeparation: 0.12
-  heldHandSeparation: 0.035
+  heldHandSeparation: 0.1
+  fitHeldHandsToObject: 1
+  maximumHeldHandSeparation: 0.16
+  heldWidthCoverage: 0.75
   elbowDirection: {x: 0.7, y: -1, z: -0.2}
   preventHandsInsideBody: 1
   bodyGuardOffset: {x: 0, y: -0.23, z: 0}
