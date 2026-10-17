@@ -1,5 +1,5 @@
 param([string]$Method='tools/list',[string]$Json='{}')
-$headers=@{Accept='application/json, text/event-stream';'mcp-session-id'='09bd65755db147399de500b03d7958ea'}
+$headers=@{Accept='application/json, text/event-stream';'mcp-session-id'='9b114295b31e4348aba8398dc3d504d5'}
 $payload=@{jsonrpc='2.0';id=2;method=$Method;params=($Json | ConvertFrom-Json)} | ConvertTo-Json -Depth 40 -Compress
 $response=Invoke-WebRequest -Uri 'http://127.0.0.1:8080/mcp' -Method Post -ContentType 'application/json' -Headers $headers -Body $payload -TimeoutSec 50
 $lines=$response.Content -split "`n" | Where-Object { $_.StartsWith('data: ') }

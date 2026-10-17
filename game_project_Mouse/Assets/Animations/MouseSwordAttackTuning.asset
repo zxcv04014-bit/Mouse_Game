@@ -1,0 +1,745 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 235c2085ceba9ec40805efe437699c7e, type: 3}
+  m_Name: MouseSwordAttackTuning
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::MouseSwordAttackTuning
+  useUniversalLibrary2: 0
+  useAuthoredFirstStrike: 0
+  rebuildFirstStrikeOnly: 1
+  universalLibraryPath: Assets/Animations/UniversalAnimationLibrary2/UAL2_Standard.fbx
+  universalStrikeNames:
+  - Sword_Regular_A
+  - Sword_Regular_B
+  - Sword_Regular_C
+  useDirectionalCuts: 0
+  directionalCutSeconds: {x: 0.433333, y: 0.533333, z: 0.8}
+  cutLoadHands:
+  - {x: 0.27, y: -0.05, z: 0.12}
+  - {x: 0, y: -0.2, z: 0.22}
+  - {x: 0.27, y: -0.05, z: 0.12}
+  cutPassHands:
+  - {x: 0.1, y: -0.1, z: 0.36}
+  - {x: 0.15, y: -0.1, z: 0.36}
+  - {x: 0.1, y: -0.1, z: 0.36}
+  cutFinishHands:
+  - {x: -0.03, y: -0.18, z: 0.28}
+  - {x: 0.3, y: -0.1, z: 0.1}
+  - {x: -0.03, y: -0.18, z: 0.28}
+  cutLoadBlades:
+  - {x: 0.8, y: 0.6, z: 0.15}
+  - {x: -0.9, y: -0.1, z: 0.25}
+  - {x: 0.8, y: 0.6, z: 0.15}
+  cutFinishBlades:
+  - {x: -0.85, y: -0.45, z: 0.3}
+  - {x: 0.95, y: 0.1, z: 0.1}
+  - {x: -0.65, y: -0.6, z: 0.4}
+  cutLoadHipYaw: {x: 10, y: -10, z: 8}
+  cutFinishHipYaw: {x: -12, y: 12, z: -8}
+  cutLoadChestYaw: {x: 8, y: -12, z: 6}
+  cutFinishChestYaw: {x: -14, y: 14, z: -10}
+  fitUniversalReach: 0
+  universalReachMin: {x: 0.04, y: -0.22, z: 0.25}
+  universalReachMax: {x: 0.25, y: -0.06, z: 0.36}
+  universalBladeForward: 0.55
+  universalArmOutward: 35
+  universalHeadCenterOffset: {x: 0, y: 0.18, z: 0.03}
+  universalHeadRadius: 0.42
+  useMouseCombatPoses: 0
+  maximumCombatWristBend: 40
+  maximumCombatForearmRoll: 75
+  combatElbowGripAlignment: 0.85
+  combatForearmTurnSpeed: 900
+  combatJointTurnSpeed: 1080
+  combatStepDistance: 0.065
+  firstStrike:
+  - time: 0
+    hand: {x: 0.35, y: 0.86, z: 0.28}
+    blade: {x: 0.3, y: 0.65, z: 0.7}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 2
+    crouch: 0.025
+  - time: 0.2
+    hand: {x: 0.55, y: 1.08, z: 0.06}
+    blade: {x: 0.8, y: 0.65, z: -0.1}
+    hipYaw: 12
+    chestYaw: 10
+    lean: -2
+    crouch: 0.035
+  - time: 0.34
+    hand: {x: 0.3, y: 0.89, z: 0.34}
+    blade: {x: -0.15, y: -0.25, z: 1}
+    hipYaw: -6
+    chestYaw: -10
+    lean: 6
+    crouch: 0.055
+  - time: 0.5
+    hand: {x: 0.25, y: 0.74, z: 0.31}
+    blade: {x: -0.75, y: -0.55, z: 0.35}
+    hipYaw: -12
+    chestYaw: -16
+    lean: 5
+    crouch: 0.045
+  - time: 0.72
+    hand: {x: 0.35, y: 0.86, z: 0.28}
+    blade: {x: 0.3, y: 0.65, z: 0.7}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 2
+    crouch: 0.025
+  - time: 1
+    hand: {x: 0.361, y: 0.538, z: 0.038}
+    blade: {x: 0.3, y: 0.3, z: 1}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 0
+    crouch: 0
+  secondStrike:
+  - time: 0
+    hand: {x: 0.35, y: 0.86, z: 0.28}
+    blade: {x: 0.3, y: 0.65, z: 0.7}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 2
+    crouch: 0.025
+  - time: 0.18
+    hand: {x: 0.36, y: 0.76, z: 0.32}
+    blade: {x: -0.85, y: -0.3, z: 0.4}
+    hipYaw: -10
+    chestYaw: -14
+    lean: 3
+    crouch: 0.04
+  - time: 0.33
+    hand: {x: 0.35, y: 0.86, z: 0.34}
+    blade: {x: 0.6, y: 0.05, z: 0.8}
+    hipYaw: 5
+    chestYaw: 8
+    lean: 5
+    crouch: 0.05
+  - time: 0.5
+    hand: {x: 0.52, y: 0.8, z: 0.13}
+    blade: {x: 0.95, y: -0.1, z: 0.1}
+    hipYaw: 14
+    chestYaw: 16
+    lean: 3
+    crouch: 0.035
+  - time: 0.72
+    hand: {x: 0.35, y: 0.86, z: 0.28}
+    blade: {x: 0.3, y: 0.65, z: 0.7}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 2
+    crouch: 0.025
+  - time: 1
+    hand: {x: 0.361, y: 0.538, z: 0.038}
+    blade: {x: 0.3, y: 0.3, z: 1}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 0
+    crouch: 0
+  thirdStrike:
+  - time: 0
+    hand: {x: 0.35, y: 0.86, z: 0.28}
+    blade: {x: 0.3, y: 0.65, z: 0.7}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 2
+    crouch: 0.025
+  - time: 0.24
+    hand: {x: 0.49, y: 1.14, z: 0.06}
+    blade: {x: 0.45, y: 0.9, z: -0.05}
+    hipYaw: 7
+    chestYaw: 8
+    lean: -3
+    crouch: 0.035
+  - time: 0.39
+    hand: {x: 0.31, y: 0.86, z: 0.34}
+    blade: {x: 0.05, y: -0.3, z: 1}
+    hipYaw: -4
+    chestYaw: -5
+    lean: 9
+    crouch: 0.065
+  - time: 0.55
+    hand: {x: 0.36, y: 0.67, z: 0.29}
+    blade: {x: 0.05, y: -0.8, z: 0.6}
+    hipYaw: -6
+    chestYaw: -8
+    lean: 7
+    crouch: 0.055
+  - time: 0.72
+    hand: {x: 0.35, y: 0.86, z: 0.28}
+    blade: {x: 0.3, y: 0.65, z: 0.7}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 2
+    crouch: 0.025
+  - time: 1
+    hand: {x: 0.361, y: 0.538, z: 0.038}
+    blade: {x: 0.3, y: 0.3, z: 1}
+    hipYaw: 0
+    chestYaw: 0
+    lean: 0
+    crouch: 0
+  retimeAttacks: 1
+  attackClipSeconds: {x: 1.55, y: 1.05, z: 1.3}
+  attackTiming:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.08
+      value: 0.12
+      inSlope: 1.6666666
+      outSlope: 1.6666666
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.18
+      value: 0.3
+      inSlope: 1.2083334
+      outSlope: 1.2083334
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.32
+      value: 0.41
+      inSlope: 0.7727272
+      outSlope: 0.7727272
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.4
+      value: 0.47
+      inSlope: 1.3125001
+      outSlope: 1.3125001
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.48
+      value: 0.62
+      inSlope: 1.2692307
+      outSlope: 1.2692307
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.66
+      value: 0.8
+      inSlope: 0.7307693
+      outSlope: 0.7307693
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  attackTransitionSeconds: 0.055
+  strikeForwardLean: 0
+  firstStrikeBodyDrive: 1
+  firstStrikeHipYaw:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.12
+      value: 5
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.28
+      value: -10
+      inSlope: -76.66667
+      outSlope: -76.66667
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.42
+      value: -18
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.62
+      value: -7
+      inSlope: 39.130436
+      outSlope: 39.130436
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.88
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  firstStrikeChestYaw:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.14
+      value: 4
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.3
+      value: -12
+      inSlope: -24.999998
+      outSlope: -24.999998
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.46
+      value: -14
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.65
+      value: -5
+      inSlope: 31.818184
+      outSlope: 31.818184
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.9
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  firstStrikeForwardLean:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.12
+      value: -3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.3
+      value: 6
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.48
+      value: 4
+      inSlope: -12.500001
+      outSlope: -12.500001
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.7
+      value: 1
+      inSlope: -9.523809
+      outSlope: -9.523809
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.9
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  firstStrikeWeightShift:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.12
+      value: 0.012
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.3
+      value: -0.035
+      inSlope: -0.060606036
+      outSlope: -0.060606036
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.45
+      value: -0.04
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.68
+      value: -0.015
+      inSlope: 0.08888889
+      outSlope: 0.08888889
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.9
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  pelvisYaw: 20
+  pelvisLean: 6
+  continuousPelvisTurn: 1
+  sourceHeadingScale: 0.35
+  torsoMuscleScale: 0.45
+  torsoMuscleLimit: 0.22
+  neckMuscleScale: 0.25
+  neckMuscleLimit: 0.15
+  preserveSourceTorso: 1
+  sourceTorsoMotion: 0.85
+  maximumTorsoYaw: 26
+  maximumTorsoLean: 12
+  legMotion: 0.6
+  plantAttackFeet: 1
+  preserveAttackSteps: 1
+  attackStepMotion: 0.5
+  maximumAttackStep: 0.095
+  maximumAttackFootLift: 0.04
+  stanceLowering: 0.025
+  stanceRecoil: 0.024
+  sourceCrouchScale: 0.35
+  maximumSourceCrouch: 0.03
+  planarFirstStrike: 1
+  planarArmPoseSample: 0.28
+  planarElbowOutwardBias: 1.2
+  planarLoadBlade: {x: 0.65, y: -0.65, z: 0.4}
+  planarFinishBlade: {x: -0.6, y: 0.7, z: 0.4}
+  planarStrikePhases: {x: 0.16, y: 0.35, z: 0.46, w: 0.9}
+  preserveSourceSwordArc: 1
+  useAnatomicalSourceArm: 1
+  sourceArmOutwardDegrees: 25
+  sourceArmForwardDegrees: -30
+  sourceArmYawDegrees: -25
+  sourceArmWindupYaw:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.075
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.14
+      value: -40
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.18
+      value: -40
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.27
+      value: -10
+      inSlope: 235.29413
+      outSlope: 235.29413
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.35
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  sourceArmDiagonalRoll:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.05
+      value: 30
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.14
+      value: 15
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.32
+      value: 65
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.52
+      value: 60
+      inSlope: -45.454548
+      outSlope: -45.454548
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.76
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 137
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  sourceStart: 0
+  sourceEnd: 1
+  entryBlendFraction: 0.08
+  blendOnlyFirstStrikeEntry: 1
+  recoveryBlendStart: 0.95
+  swordArmMotion: 1
+  bakeWeaponGrip: 0
+  bladeDirectionInRetargetedHand: {x: 0, y: 0, z: 1}
+  fitSwordToHead: 0
+  headClearance: 0.045
+  maximumArmClearanceAngle: 60
+  maximumWristClearanceAngle: 35
+  clearanceSmoothingSeconds: 0.03
+  horizontalTravelScale: 0.2
+  maximumHorizontalTravel: 0.095
+  constrainSwordToFront: 0
+  filterSwordArm: 1
+  maximumSwordHandYaw: 80
+  maximumBladeBackswing: 110
+  armAngularSpeed: 900
+  armSmoothingSeconds: 0.015
+  bodyAngularSpeed: 200
+  pelvisAngularSpeed: 180
+  travelSpeed: 0.35

@@ -59,18 +59,34 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Header("Combat - Mouse Buttons")]
     [SerializeField, Min(.1f)] private float attackDuration = .45f;
     [SerializeField, Min(.1f)] private float attackCooldown = .55f;
-    [Header("Sword three-hit combo")]
-    [SerializeField] private AnimationClip[] swordAttackClips = new AnimationClip[3];
-    [SerializeField, Range(.5f, 3f)] private float swordAttackSpeed = 1.9f;
-    [SerializeField, Range(0f, .6f)] private float comboQueueStart = .12f;
-    [SerializeField, Range(.6f, 1f)] private float comboLinkPoint = .82f;
-    [SerializeField, Min(0f)] private float comboResetWindow = .45f;
-    [SerializeField, Min(0f)] private float comboFinisherRecovery = .25f;
-    [SerializeField, Min(.01f)] private float attackBlendSeconds = .1f;
+    [Header("Sword attack")]
+    [SerializeField] private AnimationClip[] swordAttackClips = new AnimationClip[1];
+    [SerializeField, HideInInspector] private int swordComboLength = 1;
+    [SerializeField, Tooltip("Play the retargeted original attacks without procedural pose overlays.")] private bool useUnmodifiedSwordAttacks;
+    public bool UsesUnmodifiedSwordAttack => useUnmodifiedSwordAttacks && weaponEquipped && !blocking && attackLayerWeight > .001f;
+    [SerializeField, Range(.5f, 3f)] private float swordAttackSpeed = 1.25f;
+    [SerializeField, HideInInspector, Range(0f, .6f)] private float comboQueueStart = .08f;
+    [SerializeField, HideInInspector, Range(.6f, 1f)] private float comboLinkPoint = .72f;
+    [Tooltip("Per-strike normalized link times; 0 uses Combo Link Point. Allows separate source attack/recovery clips.")]
+    [SerializeField, HideInInspector] private Vector3 comboLinkPoints;
+    public float GetComboLinkPoint(int step) => step>=1&&step<=3&&comboLinkPoints[step-1]>0 ? Mathf.Clamp01(comboLinkPoints[step-1]) : comboLinkPoint;
+    [SerializeField, HideInInspector, Min(0f)] private float comboResetWindow = .45f;
+    [SerializeField, HideInInspector, Min(0f)] private float comboFinisherRecovery = .25f;
+    [SerializeField, Min(.01f)] private float attackBlendSeconds = .065f;
     [SerializeField] private bool useFullBodyAttackWhenStationary = true;
+    [SerializeField, Range(0f,1f), Tooltip("How strongly stationary attacks replace the idle legs. Does not affect the sword arm.")]
+    private float fullBodyAttackMotion = 1f;
+    [SerializeField, Range(0f,1f), Tooltip("Keep the head looking ahead during sword attacks instead of following all torso recoil.")]
+    private float attackHeadStability = .2f;
     private int fullBodyAttackLayer = -1;
     private float fullBodyAttackWeight;
+    [Header("Sword head clearance during Animator blends")]
+    [SerializeField] private bool preventAttackHeadOverlap;
+    [SerializeField] private Vector3 swordHeadCenterOffset = new Vector3(0,.18f,.03f);
+    [SerializeField, Range(.15f,.6f)] private float swordHeadRadius = .5f;
+    [SerializeField] private Vector3 swordClearanceHandOffset = new Vector3(.22f,-.16f,.18f);
     [Header("Attack torso correction")]
+    [SerializeField] private bool correctAttackTorso = true;
     [Tooltip("Retains authored torso recoil; 1 keeps all motion within the limits below.")]
     [SerializeField, Range(0f, 1f)] private float attackTorsoMotion = .85f;
     [SerializeField, Range(5f, 60f)] private float attackMaxTorsoLean = 24f;
@@ -81,9 +97,10 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private readonly Quaternion[] attackTorsoDesired = new Quaternion[3];
     private bool attackTorsoOverlay;
     [Header("Attack weapon alignment")]
-    [SerializeField] private bool correctAttackBladeAxis = true;
-    [Tooltip("Blade direction in the right-hand bone's local axes during imported attacks. Idle/guard grip is unchanged.")]
-    [SerializeField] private Vector3 attackBladeAxisInHand = Vector3.up;
+    [Tooltip("Legacy runtime socket alignment. Leave disabled when grip is baked into the attack clips.")]
+    [SerializeField] private bool correctAttackBladeAxis = false;
+    [Tooltip("Legacy socket blade direction. Current authored grip is configured in MouseSwordAttackTuning.")]
+    [SerializeField] private Vector3 attackBladeAxisInHand = Vector3.forward;
     private MeshFilter attackWeaponMesh;
     private Quaternion attackWeaponAnimatedRotation;
     private Vector3 attackWeaponAnimatedPosition;
@@ -145,6 +162,45 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private Transform guardHead;
     private Quaternion headRestInCharacter, animatedHead;
     private bool headOverlay;
+    [Header("Equipped sword carry")]
+    [SerializeField, Tooltip("Whole-arm holding-pose rotation in character axes. Keeps the equipped blade in front of the belly without twisting the wrist. Also used when baking attack entry/recovery.")]
+    private Vector3 holdingSwordArmEuler;
+    [SerializeField, Tooltip("Use the separately reviewed carry pose below; attack rebuilds do not overwrite it.")] private bool useAuthoredSwordHold;
+    [SerializeField, Tooltip("Right upper-arm local rotation for equipped carry.")] private Vector3 authoredSwordUpperEuler;
+    [SerializeField, Tooltip("Right forearm local rotation: elbow bends forward, with a comfortable grip roll.")] private Vector3 authoredSwordForearmEuler;
+    [SerializeField, Tooltip("Neutral right wrist local rotation for equipped carry.")] private Vector3 authoredSwordHandEuler;
+    [SerializeField, Tooltip("Separate weapon grip for carry only. Original attack grip is restored before attacks.")] private bool useCarrySwordSocketPose;
+    [SerializeField] private Vector3 carrySwordSocketEuler, carrySwordSocketPosition;
+    public void FitSwordHoldingArm(Transform upperArm,float weight)
+    {
+        if(!upperArm||weight<=0f)return;
+        if(useAuthoredSwordHold)
+        {
+            upperArm.localRotation=Quaternion.Slerp(upperArm.localRotation,Quaternion.Euler(authoredSwordUpperEuler),weight);
+            var lower=combatBones[4];var hand=combatBones[5];
+            if(lower)lower.localRotation=Quaternion.Slerp(lower.localRotation,Quaternion.Euler(authoredSwordForearmEuler),weight);
+            if(hand)hand.localRotation=Quaternion.Slerp(hand.localRotation,Quaternion.Euler(authoredSwordHandEuler),weight);
+            if(useCarrySwordSocketPose && weaponSocket)
+            {
+                if(!attackWeaponOverlay)
+                {
+                    attackWeaponAnimatedRotation=weaponSocket.localRotation;
+                    attackWeaponAnimatedPosition=weaponSocket.localPosition;
+                    attackWeaponOverlay=true;
+                }
+                weaponSocket.localRotation=Quaternion.Slerp(attackWeaponAnimatedRotation,Quaternion.Euler(carrySwordSocketEuler),weight);
+                weaponSocket.localPosition=Vector3.Lerp(attackWeaponAnimatedPosition,carrySwordSocketPosition,weight);
+            }
+            return;
+        }
+        var offset=transform.rotation*Quaternion.Euler(holdingSwordArmEuler)*Quaternion.Inverse(transform.rotation);
+        upperArm.rotation=Quaternion.Slerp(Quaternion.identity,offset,Mathf.Clamp01(weight))*upperArm.rotation;
+    }
+    [SerializeField] private bool stabilizeWalkingSword = true;
+    [SerializeField] private Vector3 walkingSwordHandOffset = new Vector3(.12f,-.28f,.14f);
+    [SerializeField] private Vector3 walkingSwordDirection = new Vector3(.6f,-.15f,1f);
+    [SerializeField, Range(0f,1f)] private float walkingSwordArmWeight = .65f;
+    private float walkingSwordBlend;
 
     private void Awake()
     {
@@ -264,12 +320,12 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         {
             if (serverComboActive)
             {
-                if (serverComboStep < 3 && NetworkTime.time >= comboStartedAt + comboDuration * comboQueueStart)
+                if (serverComboStep < Mathf.Clamp(swordComboLength,1,3) && NetworkTime.time >= comboStartedAt + comboDuration * comboQueueStart)
                     comboQueued = true;
                 return;
             }
             if (NetworkTime.time < nextAttackTime) return;
-            int next = serverComboStep > 0 && serverComboStep < 3 && NetworkTime.time <= comboContinuesUntil
+            int next = serverComboStep > 0 && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && NetworkTime.time <= comboContinuesUntil
                 ? serverComboStep + 1 : 1;
             BeginComboOnServer(next);
             return;
@@ -278,8 +334,14 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         nextAttackTime = NetworkTime.time + Mathf.Max(attackCooldown, attackDuration);
         RpcSwing(1, attackDuration);
     }
-    private bool HasSwordAnimations() => swordAttackClips != null && swordAttackClips.Length >= 3
-        && swordAttackClips[0] && swordAttackClips[1] && swordAttackClips[2];
+    private bool HasSwordAnimations()
+    {
+        int required = Mathf.Clamp(swordComboLength, 1, 3);
+        if (swordAttackClips == null || swordAttackClips.Length < required) return false;
+        for (int i = 0; i < required; i++)
+            if (!swordAttackClips[i]) return false;
+        return true;
+    }
     [Server] private void BeginComboOnServer(int step)
     {
         serverComboStep = step; comboQueued = false; serverComboActive = true;
@@ -292,12 +354,12 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     {
         if (!serverComboActive) return;
         if (!weaponEquipped || blocking) { ResetComboOnServer(); return; }
-        if (comboQueued && serverComboStep < 3 && NetworkTime.time >= comboStartedAt + comboDuration * comboLinkPoint)
+        if (comboQueued && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && NetworkTime.time >= comboStartedAt + comboDuration * GetComboLinkPoint(serverComboStep))
         { BeginComboOnServer(serverComboStep + 1); return; }
         if (NetworkTime.time < comboEndsAt) return;
         serverComboActive = comboQueued = false;
         comboContinuesUntil = NetworkTime.time + comboResetWindow;
-        if (serverComboStep == 3)
+        if (serverComboStep >= Mathf.Clamp(swordComboLength,1,3))
         { nextAttackTime = NetworkTime.time + comboFinisherRecovery; serverComboStep = 0; }
     }
     [Server] private void ResetComboOnServer()
@@ -316,7 +378,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         {
             bool planted = useFullBodyAttackWhenStationary && combatAnimator.GetBool("IsGrounded")
                 && !combatAnimator.GetBool("IsWalking") && !combatAnimator.GetBool("IsRunning");
-            fullBodyAttackWeight = Mathf.MoveTowards(fullBodyAttackWeight, planted ? attackLayerWeight : 0f,
+            fullBodyAttackWeight = Mathf.MoveTowards(fullBodyAttackWeight, planted ? attackLayerWeight * fullBodyAttackMotion : 0f,
                 Time.deltaTime / Mathf.Max(.01f, attackBlendSeconds));
             combatAnimator.SetLayerWeight(fullBodyAttackLayer, fullBodyAttackWeight);
         }
@@ -379,7 +441,23 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
     private void LateUpdate()
     {
+        if (UsesUnmodifiedSwordAttack)
+        {
+            guardWeight = lowerBodyGuardWeight = 0f;
+            if (combatAnimator)
+            {
+                if (blockLayer >= 0) combatAnimator.SetLayerWeight(blockLayer, 0f);
+                if (fullBodyBlockLayer >= 0) combatAnimator.SetLayerWeight(fullBodyBlockLayer, 0f);
+            }
+            return;
+        }
         ApplyAttackTorsoCorrection();
+        if (weaponEquipped && !blocking && guardWeight < .05f && attackLayerWeight > .001f && guardHead && attackHeadStability > 0f)
+        {
+            animatedHead = guardHead.localRotation; headOverlay = true;
+            guardHead.rotation = Quaternion.Slerp(guardHead.rotation, transform.rotation * headRestInCharacter,
+                attackLayerWeight * attackHeadStability);
+        }
         ApplyAttackWeaponCorrection();
         guardWeight = Mathf.MoveTowards(guardWeight, IsBlocking ? 1f : 0f, guardBlendSpeed * Time.deltaTime);
         if (combatAnimator && blockLayer < 0) blockLayer = combatAnimator.GetLayerIndex("Shield Block");
@@ -409,10 +487,14 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             guardHead.rotation = Quaternion.Slerp(guardHead.rotation,
                 transform.rotation * headRestInCharacter, guardWeight * guardFaceWeight);
         }
-        if (!weaponEquipped) { shieldAvoidanceAngle = 0f; return; }
-        if (guardWeight <= 0f && swingRemaining <= 0f && !preventShieldBodyOverlap) return;
+        if (!weaponEquipped) { shieldAvoidanceAngle = 0f; walkingSwordBlend = 0f; return; }
+        if (guardWeight <= 0f && swingRemaining <= 0f && !preventShieldBodyOverlap && !stabilizeWalkingSword && !useAuthoredSwordHold && holdingSwordArmEuler.sqrMagnitude<.001f) return;
         for (int i = 0; i < combatBones.Length; i++) if (combatBones[i]) animatedCombat[i] = combatBones[i].localRotation;
         combatOverlay = true;
+        // Safe holding pose also underlies the walking carry blend. Otherwise a
+        // partially faded attack briefly exposes the old belly-crossing Idle arm.
+        FitSwordHoldingArm(combatBones[3],(1f-attackLayerWeight)*(1f-guardWeight));
+        ApplyWalkingSwordCarry();
         if (guardWeight > 0f)
         {
             if (guardShoulderProtraction > 0f && combatBones[0] && combatBones[0].parent)
@@ -439,6 +521,51 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             PoseArm(3, target, envelope);
         }
         ApplyShieldContactAvoidance();
+        ApplySwordHeadClearance();
+    }
+    private void ApplySwordHeadClearance()
+    {
+        if(!preventAttackHeadOverlap||guardWeight>.05f||!guardHead||!attackWeaponMesh||!combatBones[5])return;
+        var bounds=attackWeaponMesh.sharedMesh.bounds;var start=bounds.center;
+        start.x=Mathf.Lerp(bounds.min.x,bounds.max.x,.24f);
+        for(int iteration=0;iteration<3;iteration++)
+        {
+        var point=attackWeaponMesh.transform.TransformPoint(start);
+        var headDelta=guardHead.rotation*Quaternion.Inverse(transform.rotation*headRestInCharacter);
+        var center=guardHead.position+headDelta*transform.TransformDirection(swordHeadCenterOffset);
+        var toward=center-point;float distance=toward.magnitude;
+        if(distance<.001f)return;
+        if(distance<swordHeadRadius+.015f)
+        {
+            var hand=combatBones[5];var wrist=hand.rotation;
+            float intrusion=Mathf.SmoothStep(0,1,(swordHeadRadius+.015f-distance)/.1f);
+            PoseArm(3,swordClearanceHandOffset,intrusion);
+            hand.rotation=wrist;
+            point=attackWeaponMesh.transform.TransformPoint(start);
+            toward=center-point;distance=toward.magnitude;
+            if(distance<.001f)return;
+        }
+        var blade=attackWeaponMesh.transform.TransformDirection(Vector3.right).normalized;
+        var axis=toward/distance;
+        float limit=Mathf.Asin(Mathf.Clamp01(swordHeadRadius/distance))*Mathf.Rad2Deg+5;
+        if(Vector3.Angle(blade,axis)>=limit)return;
+        var outward=Vector3.ProjectOnPlane(blade,axis).normalized;
+        if(outward.sqrMagnitude<.001f)outward=Vector3.ProjectOnPlane(transform.forward,axis).normalized;
+        var safe=Quaternion.AngleAxis(limit,Vector3.Cross(axis,outward))*axis;
+        combatBones[5].rotation=Quaternion.FromToRotation(blade,safe)*combatBones[5].rotation;
+        }
+    }
+    private void ApplyWalkingSwordCarry()
+    {
+        bool moving=combatAnimator&&(combatAnimator.GetBool("IsWalking")||combatAnimator.GetBool("IsRunning"));
+        walkingSwordBlend=Mathf.MoveTowards(walkingSwordBlend,stabilizeWalkingSword&&moving?1f:0f,Time.deltaTime*8f);
+        float weight=walkingSwordBlend*(1f-attackLayerWeight)*(1f-guardWeight);
+        if(weight<=.001f||!combatBones[5]||!attackWeaponMesh||walkingSwordDirection.sqrMagnitude<.001f)return;
+        PoseArm(3,walkingSwordHandOffset,weight*walkingSwordArmWeight);
+        var hand=combatBones[5];
+        var blade=attackWeaponMesh.transform.TransformDirection(Vector3.right);
+        var desired=transform.TransformDirection(walkingSwordDirection.normalized);
+        hand.rotation=Quaternion.Slerp(hand.rotation,Quaternion.FromToRotation(blade,desired)*hand.rotation,weight);
     }
     private void ApplyAttackWeaponCorrection()
     {
@@ -459,7 +586,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
     private void ApplyAttackTorsoCorrection()
     {
-        if (!weaponEquipped || blocking || guardWeight > .05f || attackLayerWeight <= .001f || fullBodyAttackWeight > .01f) return;
+        if (!correctAttackTorso || !weaponEquipped || blocking || guardWeight > .05f || attackLayerWeight <= .001f || fullBodyAttackWeight > .01f) return;
         // Snapshot the complete chain before modifying parents. This avoids repeated attenuation
         // and preserves the authored arm/hand rotations relative to the moving chest.
         for (int i = 0; i < 3; i++) if (attackTorsoBones[i])

@@ -14,11 +14,17 @@ public static class ConnectMouseSwordAnimator
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/Mouse.controller");
         if (!controller.parameters.Any(p => p.name == "SwordAttackStep"))
             controller.AddParameter("SwordAttackStep", AnimatorControllerParameterType.Int);
+        var idle = controller.layers[0].stateMachine.states.First(s => s.state.name == "Idle").state.motion;
+        var tuning = AssetDatabase.LoadAssetAtPath<MouseSwordAttackTuning>("Assets/Animations/MouseSwordAttackTuning.asset");
         foreach (var layer in controller.layers.Where(l => l.name == "Sword Attack" || l.name == "Sword Attack Full Body"))
         {
             var machine = layer.stateMachine;
             var names = new[] { "Empty", "Attack 1", "Attack 2", "Attack 3" };
             var states = names.Select(n => machine.states.First(s => s.state.name == n).state).ToArray();
+            // A null-motion state blends from the imported bind-pose root height,
+            // sinking the mouse during attack entry. Use the same authored idle
+            // as locomotion while this otherwise-zero-weight layer waits.
+            states[0].motion = idle;
             foreach (var transition in machine.anyStateTransitions) machine.RemoveAnyStateTransition(transition);
             for (int from = 0; from < states.Length; from++)
             {
@@ -29,7 +35,7 @@ public static class ConnectMouseSwordAnimator
                     var transition = states[from].AddTransition(states[to]);
                     transition.hasExitTime = false;
                     transition.hasFixedDuration = true;
-                    transition.duration = .1f;
+                    transition.duration = tuning ? tuning.attackTransitionSeconds : .1f;
                     transition.offset = 0f;
                     transition.interruptionSource = TransitionInterruptionSource.Destination;
                     transition.orderedInterruption = false;
