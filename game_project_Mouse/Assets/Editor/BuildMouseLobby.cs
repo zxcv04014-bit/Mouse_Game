@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
-using Mirror;
+using Unity.Netcode;
 
 public static class BuildMouseLobby
 {
@@ -81,12 +81,12 @@ public static class BuildMouseLobby
             foreach (var t in environment.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Spawn_")).OrderBy(t => t.name))
             {
                 var spawn = new GameObject("Player " + t.name); spawn.transform.position = new Vector3(t.position.x, t.position.y, 5f);
-                spawn.transform.rotation = Quaternion.Euler(0, 180, 0); spawn.AddComponent<NetworkStartPosition>();
+                spawn.transform.rotation = Quaternion.Euler(0, 180, 0); spawn.AddComponent<MouseNetworkSpawnPoint>();
             }
             var network = UnityEngine.Object.Instantiate(manager.gameObject);
             network.name = "NetworkManager";
-            var nm = network.GetComponent<NetworkManager>(); nm.maxConnections = 3;
-            nm.offlineScene = ""; nm.onlineScene = "";
+            var session = network.GetComponent<MouseNetworkSession>();
+            if (session) session.MaxPlayers = 3;
             var cam = new GameObject("Main Camera"); cam.tag = "MainCamera";
             cam.AddComponent<Camera>().nearClipPlane = .05f; cam.GetComponent<Camera>().farClipPlane = 60;
             cam.AddComponent<AudioListener>();

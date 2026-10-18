@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Mirror;
+using Unity.Netcode;
 using UnityEngine;
 
-[RequireComponent(typeof(NetworkIdentity))]
+[RequireComponent(typeof(NetworkObject))]
 public sealed class MouseLobbyFlow : NetworkBehaviour
 {
     [Header("Ready together")]
@@ -28,19 +28,35 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     private Quaternion closedDoorRotation;
     private float doorProgress;
     private bool doorCached;
-    [SyncVar(hook = nameof(OnReadyChanged))] private int readyMask;
-    [SyncVar(hook = nameof(OnUnlockedChanged))] private bool exitUnlocked;
-    [SyncVar] private bool departing;
-    [SyncVar(hook = nameof(OnPadCountChanged))] private int activePadCount;
+    private readonly NetworkVariable<int> readyMaskState = new NetworkVariable<int>();
+    private int readyMask { get => readyMaskState.Value; set => readyMaskState.Value = value; }
+    private readonly NetworkVariable<bool> exitUnlockedState = new NetworkVariable<bool>();
+    private bool exitUnlocked { get => exitUnlockedState.Value; set => exitUnlockedState.Value = value; }
+    private readonly NetworkVariable<bool> departingState = new NetworkVariable<bool>();
+    private bool departing { get => departingState.Value; set => departingState.Value = value; }
+    private readonly NetworkVariable<int> activePadCountState = new NetworkVariable<int>();
+    private int activePadCount { get => activePadCountState.Value; set => activePadCountState.Value = value; }
     private int previousPlayerCount = -1;
     private double departAt;
     private bool missingSceneReported;
-    private readonly List<NetworkIdentity> players = new List<NetworkIdentity>(3);
+    private readonly List<NetworkObject> players = new List<NetworkObject>(3);
     public bool ExitUnlocked => exitUnlocked;
     public int ReadyMask => readyMask;
 
-    public override void OnStartClient() { ApplyVisuals(); SetDoorPose(exitUnlocked ? 1f : 0f); }
-    public override void OnStartServer() { previousPlayerCount = -1; activePadCount = readyMask = 0; exitUnlocked = departing = false; ApplyVisuals(); SetDoorPose(0f); }
+    public override void OnNetworkSpawn()
+    {
+        readyMaskState.OnValueChanged += OnReadyChanged;
+        exitUnlockedState.OnValueChanged += OnUnlockedChanged;
+        activePadCountState.OnValueChanged += OnPadCountChanged;
+        if (IsServer) { previousPlayerCount = -1; activePadCount = readyMask = 0; exitUnlocked = departing = false; }
+        ApplyVisuals(); SetDoorPose(exitUnlocked ? 1f : 0f);
+    }
+    public override void OnNetworkDespawn()
+    {
+        readyMaskState.OnValueChanged -= OnReadyChanged;
+        exitUnlockedState.OnValueChanged -= OnUnlockedChanged;
+        activePadCountState.OnValueChanged -= OnPadCountChanged;
+    }
     private void Awake() { CacheDoor(); ApplyVisuals(); }
     private void OnPadCountChanged(int oldValue, int newValue) { ApplyVisuals(); }
     private void OnReadyChanged(int oldValue, int newValue) { ApplyVisuals(); }
@@ -72,8 +88,21 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
             // FBX origin is at the room origin, not the door; use actual mesh vertices.
             foreach (var filter in closedGate.GetComponentsInChildren<MeshFilter>())
                 if (filter.sharedMesh)
-                    foreach (var vertex in filter.sharedMesh.vertices)
-                        edge = Mathf.Min(edge, Vector3.Dot(filter.transform.TransformPoint(vertex) - hingePosition, right));
+                {
+                    if (filter.sharedMesh.isReadable)
+                        foreach (var vertex in filter.sharedMesh.vertices)
+                            edge = Mathf.Min(edge, Vector3.Dot(filter.transform.TransformPoint(vertex) - hingePosition, right));
+                    else
+                    {
+                        Bounds bounds = filter.sharedMesh.bounds;
+                        for (int corner = 0; corner < 8; corner++)
+                        {
+                            Vector3 vertex = bounds.center + Vector3.Scale(bounds.extents,
+                                new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                            edge = Mathf.Min(edge, Vector3.Dot(filter.transform.TransformPoint(vertex) - hingePosition, right));
+                        }
+                    }
+                }
             if (float.IsPositiveInfinity(edge))
                 edge = -Vector3.Dot(renderer.bounds.extents, new Vector3(Mathf.Abs(right.x), Mathf.Abs(right.y), Mathf.Abs(right.z)));
             hingePosition += right * edge;
@@ -95,7 +124,7 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
         SetDoorPose(Mathf.MoveTowards(doorProgress, exitUnlocked ? 1f : 0f,
             deltaTime / Mathf.Max(.1f, doorOpeningSeconds)));
     }
-    private static Vector3 Feet(NetworkIdentity player)
+    private static Vector3 Feet(NetworkObject player)
     {
         var capsule = player.GetComponent<CapsuleCollider>();
         if (!capsule) return player.transform.position;
@@ -105,10 +134,10 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     {
         // Every peer animates from the server's synchronized ready state.
         AnimateDoor(Time.deltaTime);
-        if (!isServer) return;
+        if (!IsSpawned || !IsServer) return;
         players.Clear();
-        foreach (var connection in NetworkServer.connections.Values)
-            if (connection.isReady && connection.identity && connection.identity.GetComponent<NetworkMousePlayer>()) players.Add(connection.identity);
+        foreach (var connection in NetworkManager.ConnectedClients.Values)
+            if (connection.PlayerObject && connection.PlayerObject.GetComponent<NetworkMousePlayer>()) players.Add(connection.PlayerObject);
         int needed = matchConnectedPlayers ? players.Count : requiredPlayers;
         int count = Mathf.Clamp(needed, 0, pads.Length);
         if (previousPlayerCount != players.Count || activePadCount != count)
@@ -125,13 +154,13 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
         if (!exitUnlocked)
         {
             int mask = 0;
-            var assigned = new HashSet<uint>();
+            var assigned = new HashSet<ulong>();
             for (int i = 0; i < activePadCount; i++)
             {
                 if (!pads[i]) continue;
                 foreach (var player in players)
-                    if (!assigned.Contains(player.netId) && pads[i].ContainsFoot(Feet(player)))
-                    { mask |= 1 << i; assigned.Add(player.netId); break; }
+                    if (!assigned.Contains(player.NetworkObjectId) && pads[i].ContainsFoot(Feet(player)))
+                    { mask |= 1 << i; assigned.Add(player.NetworkObjectId); break; }
             }
             readyMask = mask;
             if (needed > 0 && needed <= pads.Length && players.Count >= needed && assigned.Count >= needed) exitUnlocked = true;
@@ -147,14 +176,15 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
         }
         bool canDepart = atExit > 0 && (!requireEveryoneAtExit || atExit == players.Count);
         if (!canDepart) { departing = false; return; }
-        if (!departing) { departing = true; departAt = NetworkTime.time + departureDelay; }
-        if (NetworkTime.time < departAt) return;
+        if (!departing) { departing = true; departAt = NetworkManager.ServerTime.Time + departureDelay; }
+        if (NetworkManager.ServerTime.Time < departAt) return;
         if (string.IsNullOrWhiteSpace(gameScene) || !Application.CanStreamedLevelBeLoaded(gameScene))
         {
             if (!missingSceneReported) Debug.LogWarning("Lobby destination is missing from Build Profiles. Set MouseLobbyFlow.Game Scene.", this);
             missingSceneReported = true; departing = false; return;
         }
-        NetworkManager.singleton.ServerChangeScene(gameScene);
+        if (NetworkManager.SceneManager.LoadScene(System.IO.Path.GetFileNameWithoutExtension(gameScene), UnityEngine.SceneManagement.LoadSceneMode.Single) != SceneEventProgressStatus.Started)
+        { departing = false; return; }
         enabled = false; // One scene change, even while loading asynchronously.
     }
 }

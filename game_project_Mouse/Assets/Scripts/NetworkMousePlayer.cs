@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Mirror;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,9 +9,9 @@ using UnityEngine.InputSystem;
 public sealed class NetworkMousePlayer : NetworkBehaviour
 {
     private static readonly HashSet<int> usedColors = new HashSet<int>();
-    // Connection references survive Mirror scene changes, but cannot be reused by a reconnect.
-    private static readonly HashSet<NetworkConnectionToClient> equipmentOwners = new HashSet<NetworkConnectionToClient>();
-    [SyncVar(hook = nameof(OnColorChanged))] private int scarfColorIndex;
+    private readonly NetworkVariable<int> scarfColor = new NetworkVariable<int>();
+    private int scarfColorIndex { get => scarfColor.Value; set => scarfColor.Value = value; }
+    private double ServerNow => NetworkManager ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
     [Header("Equipment")]
     [SerializeField] private bool startWithWeapon;
     [SerializeField] private Key equipmentToggleKey = Key.Q;
@@ -19,11 +19,13 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [SerializeField] private bool showEquipmentPrompt = true;
     [SerializeField] private Transform weaponSocket;
     [SerializeField] private Transform shieldSocket;
-    [SyncVar(hook = nameof(OnWeaponChanged)), SerializeField] private bool weaponEquipped;
-    [SyncVar, SerializeField] private bool equipmentUnlocked;
+    private readonly NetworkVariable<bool> equippedState = new NetworkVariable<bool>();
+    private readonly NetworkVariable<bool> unlockedState = new NetworkVariable<bool>();
+    private bool weaponEquipped { get => equippedState.Value; set => equippedState.Value = value; }
+    private bool equipmentUnlocked { get => unlockedState.Value; set => unlockedState.Value = value; }
     public bool HasWeapon => weaponEquipped;
     public bool HasUnlockedEquipment => equipmentUnlocked;
-    public bool CanAttack => isLocalPlayer && weaponEquipped;
+    public bool CanAttack => IsSpawned && IsOwner && weaponEquipped;
     private bool localControl;
     private MouseMovement movement;
     private MouseGrabber grabber;
@@ -35,13 +37,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private GUIStyle equipmentPromptStyle;
     private double nextRackUseTime;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetEquipmentSession() => equipmentOwners.Clear();
-    private static void PruneEquipmentSession()
-    {
-        equipmentOwners.RemoveWhere(connection => connection == null
-            || !NetworkServer.connections.TryGetValue(connection.connectionId, out var current)
-            || !ReferenceEquals(connection, current));
-    }
+    private static void ResetEquipmentSession() => usedColors.Clear();
     [Header("Shield Contact Avoidance")]
     [SerializeField] private bool preventShieldBodyOverlap = true;
     [Tooltip("Extra space before the shield touches the body or legs, in meters.")]
@@ -122,7 +118,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private bool guardShoulderOverlay;
     [SerializeField] private Vector3 attackHandOffset = new Vector3(.12f, -.06f, .40f);
     [SerializeField, Range(0f, 90f)] private float swingAngle = 65f;
-    [SyncVar] private bool blocking;
+    private readonly NetworkVariable<bool> blockingState = new NetworkVariable<bool>();
+    private bool blocking { get => blockingState.Value; set => blockingState.Value = value; }
     public bool IsBlocking => weaponEquipped && blocking;
     private double nextAttackTime;
     private float swingRemaining, guardWeight;
@@ -239,32 +236,47 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         SetLocalControl(false);
     }
 
-    public override void OnStartServer()
+    public override void OnNetworkSpawn()
+    {
+        scarfColor.OnValueChanged += OnColorChanged;
+        equippedState.OnValueChanged += OnWeaponChanged;
+        if (IsServer) InitializeServerPlayer();
+        ApplyColor(); ApplyEquipment();
+        if (IsOwner) StartLocalPlayer();
+    }
+
+    private void InitializeServerPlayer()
     {
         scarfColorIndex = 0;
         while (usedColors.Contains(scarfColorIndex) && scarfColorIndex < 3) scarfColorIndex++;
         usedColors.Add(scarfColorIndex);
         ApplyColor();
-        PruneEquipmentSession();
-        equipmentUnlocked = weaponSocket && (startWithWeapon || (connectionToClient != null && equipmentOwners.Contains(connectionToClient)));
+        equipmentUnlocked = weaponSocket && startWithWeapon;
         weaponEquipped = equipmentUnlocked;
         ApplyEquipment();
     }
 
-    public override void OnStopServer() { usedColors.Remove(scarfColorIndex); PruneEquipmentSession(); }
-    public override void OnStartClient() { ApplyColor(); ApplyEquipment(); }
+    public override void OnNetworkDespawn()
+    {
+        if (IsServer) usedColors.Remove(scarfColorIndex);
+        scarfColor.OnValueChanged -= OnColorChanged;
+        equippedState.OnValueChanged -= OnWeaponChanged;
+        StopLocalPlayer();
+    }
 
-    public override void OnStartLocalPlayer()
+    public void StartLocalPlayer()
     {
         SetLocalControl(true);
         Camera camera = Camera.main;
         if (!camera) { Debug.LogWarning("Local mouse needs a camera tagged MainCamera.", this); return; }
+        if (movement) movement.SetMovementCamera(camera);
+        if (grabber) grabber.SetInteractionCamera(camera);
         followCamera = camera.GetComponent<PlayerFreeCamera>();
         if (!followCamera) followCamera = camera.gameObject.AddComponent<PlayerFreeCamera>();
         followCamera.Follow(transform);
     }
 
-    public override void OnStopLocalPlayer()
+    private void StopLocalPlayer()
     {
         SetLocalControl(false);
         if (followCamera) followCamera.StopFollowing(transform);
@@ -272,18 +284,19 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
 
     private void Update()
     {
+        if (!IsSpawned) return;
         RestoreCombatPose();
         swingRemaining = Mathf.Max(0f, swingRemaining - Time.deltaTime);
-        if (isServer) UpdateComboOnServer();
+        if (IsServer) UpdateComboOnServer();
         UpdateAttackAnimation();
-        bool wantsBlock = isLocalPlayer && localControl && weaponEquipped && Application.isFocused
+        bool wantsBlock = IsOwner && localControl && weaponEquipped && Application.isFocused
             && Time.timeScale > 0f && Mouse.current != null && Mouse.current.rightButton.isPressed;
-        if (isLocalPlayer && requestedBlock != wantsBlock)
+        if (IsOwner && requestedBlock != wantsBlock)
         {
             requestedBlock = wantsBlock;
-            if (isServer) SetBlocking(wantsBlock); else CmdBlock(wantsBlock);
+            if (IsServer) SetBlocking(wantsBlock); else BlockRpc(wantsBlock);
         }
-        if (!isLocalPlayer || !localControl || !Application.isFocused || Time.timeScale <= 0f)
+        if (!IsOwner || !localControl || !Application.isFocused || Time.timeScale <= 0f)
         {
             nearbyEquipmentRack = null;
             return;
@@ -298,41 +311,41 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         }
         if (weaponEquipped && !wantsBlock && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
-            if (isServer) TryAttack(); else CmdAttack();
+            if (IsServer) TryAttack(); else AttackRpc();
         }
         if (keyboard == null || equipmentToggleKey == Key.None
             || !keyboard[equipmentToggleKey].wasPressedThisFrame) return;
-        if (isServer) SetEquipmentOnServer(!weaponEquipped);
-        else CmdToggleWeapon();
+        if (IsServer) SetEquipmentOnServer(!weaponEquipped);
+        else ToggleWeaponRpc();
     }
 
-    [Command] private void CmdBlock(bool value) => SetBlocking(value);
-    [Server] private void SetBlocking(bool value)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void BlockRpc(bool value) => SetBlocking(value);
+    private void SetBlocking(bool value)
     {
         blocking = value && weaponEquipped && shieldSocket;
-        if (blocking) { ResetComboOnServer(); RpcCancelSwing(); }
+        if (blocking) { ResetComboOnServer(); CancelSwingRpc(); }
     }
-    [Command] private void CmdAttack() => TryAttack();
-    [Server] private void TryAttack()
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void AttackRpc() => TryAttack();
+    private void TryAttack()
     {
         if (!weaponEquipped || blocking) return;
         if (HasSwordAnimations())
         {
             if (serverComboActive)
             {
-                if (serverComboStep < Mathf.Clamp(swordComboLength,1,3) && NetworkTime.time >= comboStartedAt + comboDuration * comboQueueStart)
+                if (serverComboStep < Mathf.Clamp(swordComboLength,1,3) && ServerNow >= comboStartedAt + comboDuration * comboQueueStart)
                     comboQueued = true;
                 return;
             }
-            if (NetworkTime.time < nextAttackTime) return;
-            int next = serverComboStep > 0 && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && NetworkTime.time <= comboContinuesUntil
+            if (ServerNow < nextAttackTime) return;
+            int next = serverComboStep > 0 && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && ServerNow <= comboContinuesUntil
                 ? serverComboStep + 1 : 1;
             BeginComboOnServer(next);
             return;
         }
-        if (NetworkTime.time < nextAttackTime) return;
-        nextAttackTime = NetworkTime.time + Mathf.Max(attackCooldown, attackDuration);
-        RpcSwing(1, attackDuration);
+        if (ServerNow < nextAttackTime) return;
+        nextAttackTime = ServerNow + Mathf.Max(attackCooldown, attackDuration);
+        SwingRpc(1, attackDuration);
     }
     private bool HasSwordAnimations()
     {
@@ -342,27 +355,27 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             if (!swordAttackClips[i]) return false;
         return true;
     }
-    [Server] private void BeginComboOnServer(int step)
+    private void BeginComboOnServer(int step)
     {
         serverComboStep = step; comboQueued = false; serverComboActive = true;
-        comboStartedAt = NetworkTime.time;
+        comboStartedAt = ServerNow;
         comboDuration = Mathf.Max(.1f, swordAttackClips[step - 1].length / Mathf.Max(.1f, swordAttackSpeed));
         comboEndsAt = comboStartedAt + comboDuration;
-        RpcSwing(step, comboDuration);
+        SwingRpc(step, comboDuration);
     }
-    [Server] private void UpdateComboOnServer()
+    private void UpdateComboOnServer()
     {
         if (!serverComboActive) return;
         if (!weaponEquipped || blocking) { ResetComboOnServer(); return; }
-        if (comboQueued && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && NetworkTime.time >= comboStartedAt + comboDuration * GetComboLinkPoint(serverComboStep))
+        if (comboQueued && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && ServerNow >= comboStartedAt + comboDuration * GetComboLinkPoint(serverComboStep))
         { BeginComboOnServer(serverComboStep + 1); return; }
-        if (NetworkTime.time < comboEndsAt) return;
+        if (ServerNow < comboEndsAt) return;
         serverComboActive = comboQueued = false;
-        comboContinuesUntil = NetworkTime.time + comboResetWindow;
+        comboContinuesUntil = ServerNow + comboResetWindow;
         if (serverComboStep >= Mathf.Clamp(swordComboLength,1,3))
-        { nextAttackTime = NetworkTime.time + comboFinisherRecovery; serverComboStep = 0; }
+        { nextAttackTime = ServerNow + comboFinisherRecovery; serverComboStep = 0; }
     }
-    [Server] private void ResetComboOnServer()
+    private void ResetComboOnServer()
     { serverComboStep = 0; serverComboActive = comboQueued = false; comboContinuesUntil = 0; }
     private void UpdateAttackAnimation()
     {
@@ -383,7 +396,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             combatAnimator.SetLayerWeight(fullBodyAttackLayer, fullBodyAttackWeight);
         }
     }
-    [ClientRpc] private void RpcSwing(int step, float duration)
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void SwingRpc(int step, float duration)
     {
         swingRemaining = currentSwingDuration = duration;
         if (!combatAnimator || !HasSwordAnimations()) return;
@@ -392,7 +405,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         combatAnimator.SetFloat("SwordAttackSpeed", swordAttackClips[step - 1].length / duration);
         combatAnimator.SetInteger("SwordAttackStep", step);
     }
-    [ClientRpc] private void RpcCancelSwing()
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void CancelSwingRpc()
     {
         swingRemaining = 0f;
         if (combatAnimator && attackLayer >= 0) combatAnimator.SetInteger("SwordAttackStep", 0);
@@ -796,15 +809,22 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
 
     // Toggle on the server so repeated presses do not use a stale replicated state.
-    [Command]
-    private void CmdToggleWeapon() => SetEquipmentOnServer(!weaponEquipped);
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void ToggleWeaponRpc() => SetEquipmentOnServer(!weaponEquipped);
 
     private void SetLocalControl(bool local)
     {
         localControl = local;
         if (movement) movement.enabled = local;
         ApplyEquipment();
-        if (physicsBody) physicsBody.isKinematic = !local || originalKinematic;
+        if (physicsBody)
+        {
+            Vector3 position = transform.position;
+            Quaternion rotation = transform.rotation;
+            physicsBody.isKinematic = !local || originalKinematic;
+            physicsBody.position = position;
+            physicsBody.rotation = rotation;
+        }
     }
 
     private void OnWeaponChanged(bool previous, bool current) => ApplyEquipment();
@@ -820,39 +840,37 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
 
     public void SetWeaponEquipped(bool equipped)
     {
-        if (isServer) SetEquipmentOnServer(equipped);
-        else if (isLocalPlayer) CmdSetWeaponEquipped(equipped);
+        if (IsServer) SetEquipmentOnServer(equipped);
+        else if (IsOwner) SetWeaponEquippedRpc(equipped);
     }
 
-    [Command]
-    private void CmdSetWeaponEquipped(bool equipped) => SetEquipmentOnServer(equipped);
-    [Server]
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void SetWeaponEquippedRpc(bool equipped) => SetEquipmentOnServer(equipped);
     private void SetEquipmentOnServer(bool equipped)
     {
         weaponEquipped = equipped && equipmentUnlocked && weaponSocket;
-        if (!weaponEquipped) { blocking = false; ResetComboOnServer(); RpcCancelSwing(); }
+        if (!weaponEquipped) { blocking = false; ResetComboOnServer(); CancelSwingRpc(); }
         ApplyEquipment();
     }
     public void RequestEquipmentFromRack()
     {
-        if (!isLocalPlayer || !localControl) return;
-        if (isServer) TryEquipFromNearbyRack(); else CmdUseEquipmentRack();
+        if (!IsOwner || !localControl) return;
+        if (IsServer) TryEquipFromNearbyRack(); else UseEquipmentRackRpc();
     }
-    [Command] private void CmdUseEquipmentRack() => TryEquipFromNearbyRack();
-    [Server] private bool TryEquipFromNearbyRack()
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void UseEquipmentRackRpc() => TryEquipFromNearbyRack();
+    private bool TryEquipFromNearbyRack()
     {
-        if (weaponEquipped || !weaponSocket || !shieldSocket || NetworkTime.time < nextRackUseTime) return false;
-        nextRackUseTime = NetworkTime.time + .2;
+        if (weaponEquipped || !weaponSocket || !shieldSocket || ServerNow < nextRackUseTime) return false;
+        nextRackUseTime = ServerNow + .2;
         // Do not trust a client-supplied position or station: validate against the server's scene.
         if (!LobbyEquipmentRack.FindNearest(this)) return false;
         equipmentUnlocked = true;
-        if (connectionToClient != null) equipmentOwners.Add(connectionToClient);
         SetEquipmentOnServer(true);
         return weaponEquipped;
     }
     private void OnGUI()
     {
-        if (!isLocalPlayer || !localControl || !showEquipmentPrompt || !nearbyEquipmentRack
+        if (!IsOwner || !localControl || !showEquipmentPrompt || !nearbyEquipmentRack
             || !Application.isFocused || Time.timeScale <= 0f) return;
         if (equipmentPromptStyle == null)
             equipmentPromptStyle = new GUIStyle(GUI.skin.box)

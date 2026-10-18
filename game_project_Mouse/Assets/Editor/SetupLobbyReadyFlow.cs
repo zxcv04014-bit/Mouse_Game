@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using Mirror;
+using Unity.Netcode;
 
 public static class SetupLobbyReadyFlow
 {
@@ -14,7 +14,7 @@ public static class SetupLobbyReadyFlow
         var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
         if (Application.isPlaying || scene.path != "Assets/Scenes/MouseLobby.unity") throw new InvalidOperationException("Open MouseLobby in edit mode.");
         if (UnityEngine.Object.FindFirstObjectByType<MouseLobbyFlow>()) throw new InvalidOperationException("Ready flow already exists; preserve Inspector edits.");
-        var root = new GameObject("Lobby Ready & Departure"); root.AddComponent<NetworkIdentity>();
+        var root = new GameObject("Lobby Ready & Departure"); root.AddComponent<NetworkObject>();
         var flow = root.AddComponent<MouseLobbyFlow>(); var pads = new LobbyReadyPad[3];
         var colors = new[] {new Color(1f,.2f,.09f),new Color(.1f,.65f,1f),new Color(1f,.65f,.1f)};
         var renderers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);

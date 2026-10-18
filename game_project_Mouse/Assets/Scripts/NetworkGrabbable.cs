@@ -1,9 +1,9 @@
-using Mirror;
+using Unity.Netcode;
 using UnityEngine;
 
 // Exclusive, server-approved control lease. Props are never owned by a connection,
 // so disconnecting a holder cannot destroy scene furniture.
-[DefaultExecutionOrder(-50), RequireComponent(typeof(GrabbableObject), typeof(NetworkIdentity))]
+[DefaultExecutionOrder(-50), RequireComponent(typeof(GrabbableObject), typeof(NetworkObject))]
 public sealed class NetworkGrabbable : NetworkBehaviour
 {
     [SerializeField, Min(.1f)] private float serverGrabRange = 2.6f;
@@ -11,47 +11,52 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     [SerializeField, Min(1f)] private float remoteFollowSharpness = 22f;
     [SerializeField, Tooltip("Keep the staged arrangement until this prop is first grabbed or its support is moved.")]
     private bool keepInitialArrangement = true;
-    [SyncVar] private bool activated;
-    [SyncVar] private uint holderId;
-    [SyncVar] private Vector3 syncedPosition;
-    [SyncVar] private Quaternion syncedRotation = Quaternion.identity;
+    private readonly NetworkVariable<bool> activatedState = new NetworkVariable<bool>(false);
+    private bool activated { get => activatedState.Value; set => activatedState.Value = value; }
+    private readonly NetworkVariable<ulong> holderIdState = new NetworkVariable<ulong>(ulong.MaxValue);
+    private ulong holderId { get => holderIdState.Value; set => holderIdState.Value = value; }
+    private readonly NetworkVariable<Vector3> syncedPositionState = new NetworkVariable<Vector3>(Vector3.zero);
+    private Vector3 syncedPosition { get => syncedPositionState.Value; set => syncedPositionState.Value = value; }
+    private readonly NetworkVariable<Quaternion> syncedRotationState = new NetworkVariable<Quaternion>(Quaternion.identity);
+    private Quaternion syncedRotation { get => syncedRotationState.Value; set => syncedRotationState.Value = value; }
     private GrabbableObject item;
     private double lastPublish;
     private float nextRequest, nextPublish, acquiredAt;
     private bool wasController;
     private GrabbableObject Item => item ? item : item = GetComponent<GrabbableObject>();
-    private bool LocalController => NetworkClient.localPlayer && holderId == NetworkClient.localPlayer.netId;
+    private bool LocalController => IsSpawned && IsClient && holderId == NetworkManager.LocalClientId;
+    private NetworkObject Sender(ulong clientId) => NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) ? client.PlayerObject : null;
 
-    public override void OnStartServer()
+    public override void OnNetworkSpawn()
     {
-        syncedPosition = transform.position; syncedRotation = transform.rotation;
-        activated = !keepInitialArrangement;
-        UpdatePhysicsRole();
-    }
-    public override void OnStartClient()
-    {
-        if (!isServer) transform.SetPositionAndRotation(syncedPosition, syncedRotation);
+        if (IsServer)
+        {
+            syncedPosition = transform.position; syncedRotation = transform.rotation;
+            activated = !keepInitialArrangement;
+        }
+        else transform.SetPositionAndRotation(syncedPosition, syncedRotation);
         UpdatePhysicsRole();
     }
 
     public bool RequestControl()
     {
-        if (!NetworkClient.active || netId == 0) return true;
+        if (!(NetworkManager && NetworkManager.IsClient) || !IsSpawned) return true;
         if (LocalController) { UpdatePhysicsRole(); return true; }
-        if (holderId == 0 && Time.unscaledTime >= nextRequest)
+        if (holderId == ulong.MaxValue && Time.unscaledTime >= nextRequest)
         {
-            nextRequest = Time.unscaledTime + .25f; CmdRequest();
+            nextRequest = Time.unscaledTime + .25f; RequestRpc();
         }
         return LocalController;
     }
 
-    [Command(requiresAuthority = false)]
-    private void CmdRequest(NetworkConnectionToClient sender = null)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void RequestRpc(RpcParams rpc = default)
     {
-        if (holderId != 0 || sender == null || !sender.identity) return;
-        var player = sender.identity.GetComponent<NetworkMousePlayer>();
-        if (!player || player.HasWeapon || Item.DistanceTo(sender.identity.transform.position + Vector3.up * .8f) > serverGrabRange) return;
-        holderId = sender.identity.netId; lastPublish = NetworkTime.time;
+        var sender = Sender(rpc.Receive.SenderClientId);
+        if (holderId != ulong.MaxValue || !sender) return;
+        var player = sender.GetComponent<NetworkMousePlayer>();
+        if (!player || player.HasWeapon || Item.DistanceTo(sender.transform.position + Vector3.up * .8f) > serverGrabRange) return;
+        holderId = sender.OwnerClientId; lastPublish = NetworkManager.ServerTime.Time;
         activated = true;
         ActivateSupportedProps();
         UpdatePhysicsRole();
@@ -59,43 +64,44 @@ public sealed class NetworkGrabbable : NetworkBehaviour
 
     public void ReturnControl()
     {
-        if (NetworkClient.active && netId != 0 && LocalController)
-            CmdRelease(Item.Body.position, Item.Body.rotation, Item.Body.linearVelocity);
+        if ((NetworkManager && NetworkManager.IsClient) && IsSpawned && LocalController)
+            ReleaseRpc(Item.Body.position, Item.Body.rotation, Item.Body.linearVelocity);
     }
 
-    [Command(requiresAuthority = false)]
-    private void CmdRelease(Vector3 position, Quaternion rotation, Vector3 velocity, NetworkConnectionToClient sender = null)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ReleaseRpc(Vector3 position, Quaternion rotation, Vector3 velocity, RpcParams rpc = default)
     {
+        var sender = Sender(rpc.Receive.SenderClientId);
         if (!IsHolder(sender)) return;
         AcceptPose(position, rotation, sender);
-        holderId = 0; UpdatePhysicsRole();
+        holderId = ulong.MaxValue; UpdatePhysicsRole();
         Item.Body.linearVelocity = IsFinite(velocity) ? Vector3.ClampMagnitude(velocity, 15) : Vector3.zero;
     }
-    private bool IsHolder(NetworkConnectionToClient sender) => sender != null && sender.identity && sender.identity.netId == holderId;
+    private bool IsHolder(NetworkObject sender) => sender && sender.OwnerClientId == holderId;
     private static bool IsFinite(Vector3 v) => !float.IsNaN(v.x + v.y + v.z) && !float.IsInfinity(v.x + v.y + v.z);
-    private bool AcceptPose(Vector3 position, Quaternion rotation, NetworkConnectionToClient sender)
+    private bool AcceptPose(Vector3 position, Quaternion rotation, NetworkObject sender)
     {
-        if (!IsFinite(position) || (position - sender.identity.transform.position).sqrMagnitude > 100f) return false;
+        if (!IsFinite(position) || (position - sender.transform.position).sqrMagnitude > 100f) return false;
         float norm = rotation.x*rotation.x + rotation.y*rotation.y + rotation.z*rotation.z + rotation.w*rotation.w;
         if (float.IsNaN(norm) || float.IsInfinity(norm) || norm < .1f || norm > 4f) return false;
         syncedPosition = position; syncedRotation = rotation.normalized;
         if (!LocalController) { Item.Body.position = syncedPosition; Item.Body.rotation = syncedRotation; }
         return true;
     }
-    [Command(requiresAuthority = false)]
-    private void CmdPublish(Vector3 position, Quaternion rotation, NetworkConnectionToClient sender = null)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void PublishRpc(Vector3 position, Quaternion rotation, RpcParams rpc = default)
     {
+        var sender = Sender(rpc.Receive.SenderClientId);
         if (!IsHolder(sender)) return;
-        var player = sender.identity.GetComponent<NetworkMousePlayer>();
-        if (!player || player.HasWeapon) { holderId = 0; UpdatePhysicsRole(); return; }
-        if (AcceptPose(position, rotation, sender)) lastPublish = NetworkTime.time;
+        var player = sender.GetComponent<NetworkMousePlayer>();
+        if (!player || player.HasWeapon) { holderId = ulong.MaxValue; UpdatePhysicsRole(); return; }
+        if (AcceptPose(position, rotation, sender)) lastPublish = NetworkManager.ServerTime.Time;
     }
     private void UpdatePhysicsRole()
     {
-        bool simulate = !NetworkClient.active && !NetworkServer.active || LocalController || isServer && holderId == 0 && activated;
+        bool simulate = !(NetworkManager && NetworkManager.IsClient) && !(NetworkManager && NetworkManager.IsServer) || LocalController || IsServer && holderId == ulong.MaxValue && activated;
         Item.Body.isKinematic = !simulate;
     }
-    [Server]
     private void ActivateSupportedProps()
     {
         var colliders = GetComponentsInChildren<Collider>();
@@ -115,10 +121,10 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     }
     private void FixedUpdate()
     {
-        if (!isServer && !isClient) return;
+        if (!IsSpawned) return;
         UpdatePhysicsRole();
-        if (isServer && holderId != 0 && (!NetworkServer.spawned.ContainsKey(holderId) || NetworkTime.time - lastPublish > abandonedLeaseTimeout))
-        { holderId = 0; UpdatePhysicsRole(); }
+        if (IsServer && holderId != ulong.MaxValue && (!NetworkManager.ConnectedClients.ContainsKey(holderId) || NetworkManager.ServerTime.Time - lastPublish > abandonedLeaseTimeout))
+        { holderId = ulong.MaxValue; UpdatePhysicsRole(); }
         if (LocalController)
         {
             if (!wasController) acquiredAt = Time.unscaledTime;
@@ -126,12 +132,12 @@ public sealed class NetworkGrabbable : NetworkBehaviour
             else if (Time.unscaledTime >= nextPublish)
             {
                 nextPublish = Time.unscaledTime + .05f;
-                CmdPublish(Item.Body.position, Item.Body.rotation);
+                PublishRpc(Item.Body.position, Item.Body.rotation);
             }
         }
-        else if (isServer && holderId == 0)
+        else if (IsServer && holderId == ulong.MaxValue)
         { syncedPosition = Item.Body.position; syncedRotation = Item.Body.rotation; }
-        else if (!isServer)
+        else if (!IsServer)
         {
             float blend = 1f - Mathf.Exp(-remoteFollowSharpness * Time.fixedDeltaTime);
             Item.Body.MovePosition(Vector3.Lerp(Item.Body.position, syncedPosition, blend));

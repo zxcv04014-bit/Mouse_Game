@@ -215,8 +215,8 @@ GameObject:
   - component: {fileID: 124435706}
   - component: {fileID: 124435705}
   - component: {fileID: 124435704}
-  - component: {fileID: 124435703}
   - component: {fileID: 124435702}
+  - component: {fileID: 124435707}
   m_Layer: 0
   m_Name: Book Pocket book.004
   m_TagString: Untagged
@@ -252,30 +252,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &124435703
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 124435700}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 256969421
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &124435704
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340,6 +321,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3654766, y: 0.76025677, z: 0.73500013}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &124435707
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 124435700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 356390518
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &145323245
 GameObject:
   m_ObjectHideFlags: 0
@@ -442,8 +450,8 @@ GameObject:
   - component: {fileID: 145331115}
   - component: {fileID: 145331114}
   - component: {fileID: 145331113}
-  - component: {fileID: 145331112}
   - component: {fileID: 145331111}
+  - component: {fileID: 145331116}
   m_Layer: 0
   m_Name: Lantern 1
   m_TagString: Untagged
@@ -487,30 +495,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &145331112
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 145331109}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3542500627
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &145331113
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -575,6 +564,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6000004, y: 1.0875006, z: 0.5999999}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &145331116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 145331109}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3093414753
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &148901353
 GameObject:
   m_ObjectHideFlags: 0
@@ -587,8 +603,8 @@ GameObject:
   - component: {fileID: 148901359}
   - component: {fileID: 148901358}
   - component: {fileID: 148901357}
-  - component: {fileID: 148901356}
   - component: {fileID: 148901355}
+  - component: {fileID: 148901360}
   m_Layer: 0
   m_Name: Rescue map
   m_TagString: Untagged
@@ -661,30 +677,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &148901356
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 148901353}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 575229967
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &148901357
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -749,6 +746,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.36, y: 0.035, z: 2.0999994}
   m_Center: {x: 0, y: -0.16804814, z: -0.000000029802322}
+--- !u!114 &148901360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 148901353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3635237722
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &193968354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -906,8 +930,8 @@ GameObject:
   - component: {fileID: 222950422}
   - component: {fileID: 222950421}
   - component: {fileID: 222950420}
-  - component: {fileID: 222950419}
   - component: {fileID: 222950418}
+  - component: {fileID: 222950423}
   m_Layer: 0
   m_Name: Supply shelf
   m_TagString: Untagged
@@ -976,30 +1000,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &222950419
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 222950416}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3398894710
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &222950420
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1064,6 +1069,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.4750004, y: 2.2050002, z: 1.2060003}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &222950423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222950416}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2113995328
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &231995611
 GameObject:
   m_ObjectHideFlags: 0
@@ -1076,8 +1108,8 @@ GameObject:
   - component: {fileID: 231995617}
   - component: {fileID: 231995616}
   - component: {fileID: 231995615}
-  - component: {fileID: 231995614}
   - component: {fileID: 231995613}
+  - component: {fileID: 231995618}
   m_Layer: 0
   m_Name: Spare needle 1
   m_TagString: Untagged
@@ -1113,30 +1145,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &231995614
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 231995611}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 625788142
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &231995615
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1201,6 +1214,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.23749256, y: 2.2334204, z: 0.09562445}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &231995618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 231995611}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3287472774
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &249044725
 GameObject:
   m_ObjectHideFlags: 0
@@ -1213,8 +1253,8 @@ GameObject:
   - component: {fileID: 249044731}
   - component: {fileID: 249044730}
   - component: {fileID: 249044729}
-  - component: {fileID: 249044728}
   - component: {fileID: 249044727}
+  - component: {fileID: 249044732}
   m_Layer: 0
   m_Name: Supply crate 1
   m_TagString: Untagged
@@ -1251,30 +1291,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &249044728
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 249044725}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3489005224
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &249044729
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1339,6 +1360,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.77999973, y: 0.4949999, z: 0.8295002}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &249044732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 249044725}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3863104925
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &260114392
 GameObject:
   m_ObjectHideFlags: 0
@@ -1584,8 +1632,8 @@ GameObject:
   - component: {fileID: 344522287}
   - component: {fileID: 344522286}
   - component: {fileID: 344522285}
-  - component: {fileID: 344522284}
   - component: {fileID: 344522283}
+  - component: {fileID: 344522288}
   m_Layer: 0
   m_Name: Button Scattered sewing button
   m_TagString: Untagged
@@ -1623,30 +1671,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &344522284
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 344522281}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1120211071
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &344522285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1711,6 +1740,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.25529385, y: 0.07275, z: 0.25529385}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &344522288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 344522281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2869034355
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &352959725
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1902,7 +1958,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 421117504}
-  - component: {fileID: 421117503}
+  - component: {fileID: 421117505}
   m_Layer: 0
   m_Name: Player Spawn_0
   m_TagString: Untagged
@@ -1910,18 +1966,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &421117503
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 421117502}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41f84591ce72545258ea98cb7518d8b9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkStartPosition
 --- !u!4 &421117504
 Transform:
   m_ObjectHideFlags: 0
@@ -1937,6 +1981,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &421117505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 421117502}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b97a9d1ff746dba48bb35f3f038bd87a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseNetworkSpawnPoint
 --- !u!1 &432891643
 GameObject:
   m_ObjectHideFlags: 0
@@ -2092,8 +2148,8 @@ GameObject:
   - component: {fileID: 467646068}
   - component: {fileID: 467646067}
   - component: {fileID: 467646066}
-  - component: {fileID: 467646065}
   - component: {fileID: 467646064}
+  - component: {fileID: 467646069}
   m_Layer: 0
   m_Name: Cheese wedge
   m_TagString: Untagged
@@ -2129,30 +2185,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &467646065
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 467646062}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1816911995
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &467646066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2217,6 +2254,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.1983404, y: 0.87, z: 0.97401845}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &467646069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 467646062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2463488004
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &478241484
 GameObject:
   m_ObjectHideFlags: 0
@@ -2229,8 +2293,8 @@ GameObject:
   - component: {fileID: 478241490}
   - component: {fileID: 478241489}
   - component: {fileID: 478241488}
-  - component: {fileID: 478241487}
   - component: {fileID: 478241486}
+  - component: {fileID: 478241491}
   m_Layer: 0
   m_Name: Book Pocket book.001
   m_TagString: Untagged
@@ -2266,30 +2330,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &478241487
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 478241484}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2251927025
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &478241488
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2354,6 +2399,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3504591, y: 0.8869648, z: 0.73500013}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &478241491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478241484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 132576949
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &496892021
 GameObject:
   m_ObjectHideFlags: 0
@@ -2456,8 +2528,8 @@ GameObject:
   - component: {fileID: 507502831}
   - component: {fileID: 507502830}
   - component: {fileID: 507502829}
-  - component: {fileID: 507502828}
   - component: {fileID: 507502827}
+  - component: {fileID: 507502832}
   m_Layer: 0
   m_Name: Button Scattered sewing button.002
   m_TagString: Untagged
@@ -2495,30 +2567,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &507502828
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 507502825}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2472443209
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &507502829
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2583,6 +2636,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3533802, y: 0.07275002, z: 0.35337973}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &507502832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 507502825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 4086942212
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &517292954
 GameObject:
   m_ObjectHideFlags: 0
@@ -2871,8 +2951,8 @@ GameObject:
   - component: {fileID: 811872259}
   - component: {fileID: 811872258}
   - component: {fileID: 811872257}
-  - component: {fileID: 811872256}
   - component: {fileID: 811872255}
+  - component: {fileID: 811872260}
   m_Layer: 0
   m_Name: Book Pocket book.003
   m_TagString: Untagged
@@ -2908,30 +2988,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &811872256
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 811872253}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3618596310
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &811872257
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2996,6 +3057,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.35762787, y: 0.8834467, z: 0.73500013}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &811872260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811872253}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1948189045
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &846219885
 GameObject:
   m_ObjectHideFlags: 0
@@ -3098,8 +3186,8 @@ GameObject:
   - component: {fileID: 847841428}
   - component: {fileID: 847841427}
   - component: {fileID: 847841426}
-  - component: {fileID: 847841425}
   - component: {fileID: 847841424}
+  - component: {fileID: 847841429}
   m_Layer: 0
   m_Name: Training dummy
   m_TagString: Untagged
@@ -3144,30 +3232,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &847841425
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 847841422}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1866934381
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &847841426
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3232,6 +3301,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.8900001, y: 2.88, z: 1.2000003}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &847841429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 847841422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 4288076266
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &890770326
 GameObject:
   m_ObjectHideFlags: 0
@@ -3550,8 +3646,8 @@ GameObject:
   - component: {fileID: 926322818}
   - component: {fileID: 926322822}
   - component: {fileID: 926322821}
-  - component: {fileID: 926322820}
   - component: {fileID: 926322819}
+  - component: {fileID: 926322823}
   m_Layer: 0
   m_Name: Needle rack
   m_TagString: Untagged
@@ -3594,30 +3690,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &926322820
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 926322817}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3253599634
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &926322821
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3661,6 +3738,33 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 2
+--- !u!114 &926322823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 926322817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3703064947
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &988401599
 GameObject:
   m_ObjectHideFlags: 0
@@ -3673,8 +3777,8 @@ GameObject:
   - component: {fileID: 988401605}
   - component: {fileID: 988401604}
   - component: {fileID: 988401603}
-  - component: {fileID: 988401602}
   - component: {fileID: 988401601}
+  - component: {fileID: 988401606}
   m_Layer: 0
   m_Name: Lantern 2
   m_TagString: Untagged
@@ -3718,30 +3822,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &988401602
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 988401599}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 47424093
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &988401603
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3806,6 +3891,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.5999999, y: 1.0875, z: 0.6000004}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &988401606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 988401599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 521991676
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1010123183
 GameObject:
   m_ObjectHideFlags: 0
@@ -3894,8 +4006,8 @@ GameObject:
   - component: {fileID: 1010182294}
   - component: {fileID: 1010182293}
   - component: {fileID: 1010182292}
-  - component: {fileID: 1010182291}
   - component: {fileID: 1010182290}
+  - component: {fileID: 1010182295}
   m_Layer: 0
   m_Name: Thread stool 2
   m_TagString: Untagged
@@ -3960,30 +4072,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1010182291
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1010182288}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 442095599
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1010182292
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4048,6 +4141,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.29, y: 1.1445005, z: 1.29}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1010182295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1010182288}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2863947846
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1059285089
 GameObject:
   m_ObjectHideFlags: 0
@@ -4057,7 +4177,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1059285091}
-  - component: {fileID: 1059285090}
+  - component: {fileID: 1059285092}
   m_Layer: 0
   m_Name: Player Spawn_2
   m_TagString: Untagged
@@ -4065,18 +4185,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1059285090
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1059285089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41f84591ce72545258ea98cb7518d8b9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkStartPosition
 --- !u!4 &1059285091
 Transform:
   m_ObjectHideFlags: 0
@@ -4092,6 +4200,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1059285092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1059285089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b97a9d1ff746dba48bb35f3f038bd87a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseNetworkSpawnPoint
 --- !u!1 &1094695498
 GameObject:
   m_ObjectHideFlags: 0
@@ -4104,8 +4224,8 @@ GameObject:
   - component: {fileID: 1094695504}
   - component: {fileID: 1094695503}
   - component: {fileID: 1094695502}
-  - component: {fileID: 1094695501}
   - component: {fileID: 1094695500}
+  - component: {fileID: 1094695505}
   m_Layer: 0
   m_Name: Briefing table
   m_TagString: Untagged
@@ -4158,30 +4278,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1094695501
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1094695498}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 4189890137
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1094695502
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4246,6 +4347,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.305, y: 1.3350003, z: 2.9549997}
   m_Center: {x: 0, y: -0.037499964, z: 0}
+--- !u!114 &1094695505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1094695498}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1740125839
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1208508632
 GameObject:
   m_ObjectHideFlags: 0
@@ -4348,8 +4476,8 @@ GameObject:
   - component: {fileID: 1270695261}
   - component: {fileID: 1270695260}
   - component: {fileID: 1270695259}
-  - component: {fileID: 1270695258}
   - component: {fileID: 1270695257}
+  - component: {fileID: 1270695262}
   m_Layer: 0
   m_Name: Spare needle 4
   m_TagString: Untagged
@@ -4386,30 +4514,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1270695258
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1270695255}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2865539844
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1270695259
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4474,6 +4583,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.21406269, y: 2.4686875, z: 0.09744954}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1270695262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270695255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 89536247
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1299143374
 GameObject:
   m_ObjectHideFlags: 0
@@ -4486,8 +4622,8 @@ GameObject:
   - component: {fileID: 1299143380}
   - component: {fileID: 1299143379}
   - component: {fileID: 1299143378}
-  - component: {fileID: 1299143377}
   - component: {fileID: 1299143376}
+  - component: {fileID: 1299143381}
   m_Layer: 0
   m_Name: Button Scattered sewing button.001
   m_TagString: Untagged
@@ -4525,30 +4661,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &1299143377
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1299143374}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 4045658088
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1299143378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4613,6 +4730,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.28744888, y: 0.07275, z: 0.28744936}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1299143381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1299143374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 637274999
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1307043294
 GameObject:
   m_ObjectHideFlags: 0
@@ -4625,8 +4769,8 @@ GameObject:
   - component: {fileID: 1307043300}
   - component: {fileID: 1307043299}
   - component: {fileID: 1307043298}
-  - component: {fileID: 1307043297}
   - component: {fileID: 1307043296}
+  - component: {fileID: 1307043301}
   m_Layer: 0
   m_Name: Button Scattered sewing button.003
   m_TagString: Untagged
@@ -4664,30 +4808,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &1307043297
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1307043294}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3851364800
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1307043298
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4752,6 +4877,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.19847775, y: 0.07275, z: 0.19847775}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1307043301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1307043294}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1833908888
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1307600781
 GameObject:
   m_ObjectHideFlags: 0
@@ -4817,8 +4969,8 @@ GameObject:
   - component: {fileID: 1314844858}
   - component: {fileID: 1314844857}
   - component: {fileID: 1314844856}
-  - component: {fileID: 1314844855}
   - component: {fileID: 1314844854}
+  - component: {fileID: 1314844859}
   m_Layer: 0
   m_Name: Book Pocket book
   m_TagString: Untagged
@@ -4854,30 +5006,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1314844855
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1314844852}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 603314838
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1314844856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4942,6 +5075,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.39524174, y: 0.9122181, z: 0.73500013}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1314844859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1314844852}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2341499601
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1336572038
 GameObject:
   m_ObjectHideFlags: 0
@@ -5149,8 +5309,8 @@ GameObject:
   - component: {fileID: 1547557364}
   - component: {fileID: 1547557363}
   - component: {fileID: 1547557362}
-  - component: {fileID: 1547557361}
   - component: {fileID: 1547557360}
+  - component: {fileID: 1547557365}
   m_Layer: 0
   m_Name: Spare needle 3
   m_TagString: Untagged
@@ -5188,30 +5348,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1547557361
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1547557358}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2927336429
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1547557362
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5276,6 +5417,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.36444855, y: 2.5550885, z: 0.09832573}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1547557365
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1547557358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1848827499
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1557264970
 GameObject:
   m_ObjectHideFlags: 0
@@ -5288,8 +5456,8 @@ GameObject:
   - component: {fileID: 1557264976}
   - component: {fileID: 1557264975}
   - component: {fileID: 1557264974}
-  - component: {fileID: 1557264973}
   - component: {fileID: 1557264972}
+  - component: {fileID: 1557264977}
   m_Layer: 0
   m_Name: Button Scattered sewing button.005
   m_TagString: Untagged
@@ -5327,30 +5495,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &1557264973
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1557264970}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1640388393
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1557264974
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5415,6 +5564,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.26809168, y: 0.07275, z: 0.26809168}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1557264977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1557264970}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1985841898
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1572026945
 GameObject:
   m_ObjectHideFlags: 0
@@ -5517,8 +5693,8 @@ GameObject:
   - component: {fileID: 1600179151}
   - component: {fileID: 1600179150}
   - component: {fileID: 1600179149}
-  - component: {fileID: 1600179148}
   - component: {fileID: 1600179147}
+  - component: {fileID: 1600179152}
   m_Layer: 0
   m_Name: Button Scattered sewing button.004
   m_TagString: Untagged
@@ -5556,30 +5732,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &1600179148
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1600179145}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2057138048
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1600179149
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5644,6 +5801,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.34164667, y: 0.07275, z: 0.34164715}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1600179152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1600179145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 4120367353
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1607738693
 GameObject:
   m_ObjectHideFlags: 0
@@ -5656,8 +5840,8 @@ GameObject:
   - component: {fileID: 1607738699}
   - component: {fileID: 1607738698}
   - component: {fileID: 1607738697}
-  - component: {fileID: 1607738696}
   - component: {fileID: 1607738695}
+  - component: {fileID: 1607738700}
   m_Layer: 0
   m_Name: Spare needle 5
   m_TagString: Untagged
@@ -5694,30 +5878,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1607738696
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1607738693}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2767904294
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1607738697
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5782,6 +5947,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.09450436, y: 2.5950751, z: 0.10203266}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1607738700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1607738693}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2840392726
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1666119278
 GameObject:
   m_ObjectHideFlags: 0
@@ -5794,8 +5986,8 @@ GameObject:
   - component: {fileID: 1666119284}
   - component: {fileID: 1666119283}
   - component: {fileID: 1666119282}
-  - component: {fileID: 1666119281}
   - component: {fileID: 1666119280}
+  - component: {fileID: 1666119285}
   m_Layer: 0
   m_Name: Book Pocket book.002
   m_TagString: Untagged
@@ -5831,30 +6023,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1666119281
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1666119278}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2511230483
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1666119282
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5919,6 +6092,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3776474, y: 0.70477486, z: 0.73500013}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1666119285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1666119278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2648740895
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1682141274
 GameObject:
   m_ObjectHideFlags: 0
@@ -6111,8 +6311,8 @@ GameObject:
   - component: {fileID: 1700747667}
   - component: {fileID: 1700747666}
   - component: {fileID: 1700747665}
-  - component: {fileID: 1700747664}
   - component: {fileID: 1700747663}
+  - component: {fileID: 1700747668}
   m_Layer: 0
   m_Name: Spare needle 2
   m_TagString: Untagged
@@ -6149,30 +6349,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1700747664
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1700747661}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 134983493
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1700747665
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6237,6 +6418,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.4484501, y: 2.314486, z: 0.09484029}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1700747668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700747661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 138318802
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1714626675
 GameObject:
   m_ObjectHideFlags: 0
@@ -6249,8 +6457,8 @@ GameObject:
   - component: {fileID: 1714626681}
   - component: {fileID: 1714626680}
   - component: {fileID: 1714626679}
-  - component: {fileID: 1714626678}
   - component: {fileID: 1714626677}
+  - component: {fileID: 1714626682}
   m_Layer: 0
   m_Name: Princess portrait
   m_TagString: Untagged
@@ -6296,30 +6504,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1714626678
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1714626675}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1448527664
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1714626679
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6384,6 +6573,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.495, y: 0.6285372, z: 0.37207437}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1714626682
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1714626675}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 115714022
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1743977562
 GameObject:
   m_ObjectHideFlags: 0
@@ -6393,9 +6609,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1743977566}
-  - component: {fileID: 1743977565}
-  - component: {fileID: 1743977564}
-  - component: {fileID: 1743977563}
+  - component: {fileID: 1743977567}
+  - component: {fileID: 1743977570}
+  - component: {fileID: 1743977569}
+  - component: {fileID: 1743977571}
   m_Layer: 0
   m_Name: NetworkManager
   m_TagString: Untagged
@@ -6403,94 +6620,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1743977563
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1743977562}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6b0fecffa3f624585964b0d0eb21b18e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror.Transports::kcp2k.KcpTransport
-  port: 7777
-  DualMode: 1
-  NoDelay: 1
-  Interval: 10
-  Timeout: 10000
-  RecvBufferSize: 7361536
-  SendBufferSize: 7361536
-  FastResend: 2
-  ReceiveWindowSize: 4096
-  SendWindowSize: 4096
-  MaxRetransmit: 40
-  MaximizeSocketBuffers: 1
-  ReliableMaxMessageSize: 297433
-  UnreliableMaxMessageSize: 1194
-  debugLog: 0
-  statisticsGUI: 0
-  statisticsLog: 0
---- !u!114 &1743977564
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1743977562}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6442dc8070ceb41f094e44de0bf87274, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkManagerHUD
-  offsetX: 0
-  offsetY: 0
---- !u!114 &1743977565
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1743977562}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8aab4c8111b7c411b9b92cf3dbc5bd4e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkManager
-  dontDestroyOnLoad: 1
-  runInBackground: 1
-  headlessStartMode: 0
-  editorAutoStart: 0
-  sendRate: 60
-  offlineScene: 
-  onlineScene: 
-  offlineSceneLoadDelay: 0
-  transport: {fileID: 1743977563}
-  networkAddress: localhost
-  maxConnections: 3
-  disconnectInactiveConnections: 0
-  disconnectInactiveTimeout: 60
-  authenticator: {fileID: 0}
-  playerPrefab: {fileID: 6252528926398351744, guid: c45ad70ad0e656c418976ede30aadf17, type: 3}
-  autoCreatePlayer: 1
-  playerSpawnMethod: 0
-  spawnPrefabs: []
-  exceptionsDisconnect: 1
-  snapshotSettings:
-    bufferTimeMultiplier: 2
-    bufferLimit: 32
-    catchupNegativeThreshold: -1
-    catchupPositiveThreshold: 1
-    catchupSpeed: 0.019999999552965164
-    slowdownSpeed: 0.03999999910593033
-    driftEmaDuration: 1
-    dynamicAdjustment: 1
-    dynamicAdjustmentTolerance: 1
-    deliveryTimeEmaDuration: 2
-  evaluationMethod: 0
-  evaluationInterval: 3
-  timeInterpolationGui: 0
 --- !u!4 &1743977566
 Transform:
   m_ObjectHideFlags: 0
@@ -6506,6 +6635,112 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1743977567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1743977562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d4ecd918ec01fe4d8ed4566a70fb614, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseRelayRoomUI
+  networkManager: {fileID: 1743977570}
+  relayTransport: {fileID: 1743977569}
+  showLanFallback: 1
+  lanAddress: 127.0.0.1
+  lanPort: 7777
+  maxPlayers: 3
+  connectionType: dtls
+  connectionTimeout: 20
+--- !u!114 &1743977569
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1743977562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6960e84d07fb87f47956e7a81d71c4e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Transports.UTP.UnityTransport
+  m_ProtocolType: 0
+  m_UseWebSockets: 0
+  m_UseEncryption: 0
+  m_MaxPacketQueueSize: 128
+  m_MaxPayloadSize: 6144
+  m_HeartbeatTimeoutMS: 500
+  m_ConnectTimeoutMS: 1000
+  m_MaxConnectAttempts: 60
+  m_DisconnectTimeoutMS: 30000
+  ConnectionData:
+    Address: 127.0.0.1
+    Port: 7777
+    WebSocketPath: /
+    ServerListenAddress: 
+    ClientBindPort: 0
+  DebugSimulator:
+    PacketDelayMS: 0
+    PacketJitterMS: 0
+    PacketDropRate: 0
+--- !u!114 &1743977570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1743977562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 593a2fe42fa9d37498c96f9a383b6521, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkManager
+  NetworkManagerExpanded: 0
+  NetworkConfig:
+    ProtocolVersion: 0
+    NetworkTransport: {fileID: 1743977569}
+    PlayerPrefab: {fileID: 6252528926398351744, guid: c45ad70ad0e656c418976ede30aadf17, type: 3}
+    Prefabs:
+      NetworkPrefabsLists:
+      - {fileID: 11400000, guid: 63bca293456e7974695426645a141b23, type: 2}
+    TickRate: 30
+    ClientConnectionBufferTimeout: 10
+    ConnectionApproval: 1
+    ConnectionData: 
+    EnableTimeResync: 0
+    TimeResyncInterval: 30
+    EnsureNetworkVariableLengthSafety: 0
+    EnableSceneManagement: 1
+    ForceSamePrefabs: 1
+    RecycleNetworkIds: 1
+    NetworkIdRecycleDelay: 120
+    RpcHashSize: 0
+    LoadSceneTimeOut: 120
+    SpawnTimeout: 10
+    EnableNetworkLogs: 1
+    NetworkTopology: 0
+    UseCMBService: 0
+    AutoSpawnPlayerPrefabClientSide: 1
+    NetworkProfilingMetrics: 1
+    OldPrefabList: []
+  RunInBackground: 1
+  LogLevel: 1
+--- !u!114 &1743977571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1743977562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 898fc30232805474bac627f6f0cd7c89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseNetworkSession
+  maxPlayers: 3
 --- !u!1 &1748461452
 GameObject:
   m_ObjectHideFlags: 0
@@ -6518,8 +6753,8 @@ GameObject:
   - component: {fileID: 1748461458}
   - component: {fileID: 1748461457}
   - component: {fileID: 1748461456}
-  - component: {fileID: 1748461455}
   - component: {fileID: 1748461454}
+  - component: {fileID: 1748461459}
   m_Layer: 0
   m_Name: Button Scattered sewing button.006
   m_TagString: Untagged
@@ -6557,30 +6792,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 0
---- !u!114 &1748461455
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1748461452}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2595677546
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1748461456
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6645,6 +6861,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.24159479, y: 0.07275, z: 0.24159479}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1748461459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1748461452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1510532843
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1799815174
 GameObject:
   m_ObjectHideFlags: 0
@@ -6710,8 +6953,8 @@ GameObject:
   - component: {fileID: 1800260647}
   - component: {fileID: 1800260646}
   - component: {fileID: 1800260645}
-  - component: {fileID: 1800260644}
   - component: {fileID: 1800260643}
+  - component: {fileID: 1800260648}
   m_Layer: 0
   m_Name: Thread stool 3
   m_TagString: Untagged
@@ -6776,30 +7019,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1800260644
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1800260641}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1325465323
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1800260645
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6864,6 +7088,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.29, y: 1.1445003, z: 1.2900002}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1800260648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1800260641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 146606851
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1824057841
 GameObject:
   m_ObjectHideFlags: 0
@@ -7142,8 +7393,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1846179144}
-  - component: {fileID: 1846179143}
   - component: {fileID: 1846179142}
+  - component: {fileID: 1846179145}
   m_Layer: 0
   m_Name: Lobby Ready & Departure
   m_TagString: Untagged
@@ -7163,9 +7414,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b4a75737fe74d6b42b07ff262e1575ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseLobbyFlow
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0
+  ShowTopMostFoldoutHeaderGroup: 1
   pads:
   - {fileID: 194770059}
   - {fileID: 1010123184}
@@ -7180,23 +7429,6 @@ MonoBehaviour:
   doorOpenAngle: -105
   doorOpeningSeconds: 1.2
   doorHinge: {fileID: 0}
---- !u!114 &1846179143
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1846179141}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2874644001
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!4 &1846179144
 Transform:
   m_ObjectHideFlags: 0
@@ -7216,6 +7448,33 @@ Transform:
   - {fileID: 1307600783}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1846179145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1846179141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 839272750
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1898944576
 GameObject:
   m_ObjectHideFlags: 0
@@ -7412,8 +7671,8 @@ GameObject:
   - component: {fileID: 1918346843}
   - component: {fileID: 1918346842}
   - component: {fileID: 1918346841}
-  - component: {fileID: 1918346840}
   - component: {fileID: 1918346839}
+  - component: {fileID: 1918346844}
   m_Layer: 0
   m_Name: Thread stool 1
   m_TagString: Untagged
@@ -7478,30 +7737,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1918346840
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1918346837}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 2536980796
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1918346841
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7566,6 +7806,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.29, y: 1.1445003, z: 1.29}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1918346844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1918346837}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3017353065
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1925496077
 GameObject:
   m_ObjectHideFlags: 0
@@ -7578,8 +7845,8 @@ GameObject:
   - component: {fileID: 1925496083}
   - component: {fileID: 1925496082}
   - component: {fileID: 1925496081}
-  - component: {fileID: 1925496080}
   - component: {fileID: 1925496079}
+  - component: {fileID: 1925496084}
   m_Layer: 0
   m_Name: Supply crate 2
   m_TagString: Untagged
@@ -7616,30 +7883,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &1925496080
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1925496077}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 1911024559
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &1925496081
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7704,6 +7952,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.77999973, y: 0.495, z: 0.8295002}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1925496084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1925496077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2830172407
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1926938802
 GameObject:
   m_ObjectHideFlags: 0
@@ -8030,7 +8305,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2027493424}
-  - component: {fileID: 2027493423}
+  - component: {fileID: 2027493425}
   m_Layer: 0
   m_Name: Player Spawn_1
   m_TagString: Untagged
@@ -8038,18 +8313,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2027493423
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2027493422}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41f84591ce72545258ea98cb7518d8b9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkStartPosition
 --- !u!4 &2027493424
 Transform:
   m_ObjectHideFlags: 0
@@ -8065,6 +8328,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2027493425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027493422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b97a9d1ff746dba48bb35f3f038bd87a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseNetworkSpawnPoint
 --- !u!1 &2079967167
 GameObject:
   m_ObjectHideFlags: 0
@@ -8302,8 +8577,8 @@ GameObject:
   - component: {fileID: 2141509415}
   - component: {fileID: 2141509414}
   - component: {fileID: 2141509413}
-  - component: {fileID: 2141509412}
   - component: {fileID: 2141509411}
+  - component: {fileID: 2141509416}
   m_Layer: 0
   m_Name: Supply crate 3
   m_TagString: Untagged
@@ -8340,30 +8615,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cd0df56d2f1aa946bc2d8f13c3377bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkGrabbable
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0.05
+  ShowTopMostFoldoutHeaderGroup: 1
   serverGrabRange: 2.6
   abandonedLeaseTimeout: 1.5
   remoteFollowSharpness: 22
   keepInitialArrangement: 1
---- !u!114 &2141509412
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2141509409}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 3997052713
-  _assetId: 0
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &2141509413
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8428,6 +8684,33 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.77999973, y: 0.4949999, z: 0.8295002}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &2141509416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2141509409}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2255594803
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!33 &11648078628988646
 MeshFilter:
   m_ObjectHideFlags: 0

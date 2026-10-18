@@ -41,6 +41,8 @@ public class MouseMovement : MonoBehaviour
     private PhysicsMaterial originalCapsuleMaterial;
     private PhysicsMaterial wallSlideMaterial;
 
+    public void SetMovementCamera(Camera camera) => movementCamera = camera ? camera.transform : null;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();

@@ -1102,12 +1102,6 @@ PrefabInstance:
       addedObject: {fileID: 802000000000000001}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 802000000000000002}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 802000000000000003}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 7208647826073803551}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
@@ -1123,13 +1117,19 @@ PrefabInstance:
       addedObject: {fileID: 8037888644797210125}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5178208329333555171}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 8873714353782466342}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3349515295284405035}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7272038595663155071}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6701664582168348524}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 641418699254982076}
     - targetCorrespondingSourceObject: {fileID: 7157309607397930224, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3460029489166158502}
@@ -1270,17 +1270,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87bf1488546b4116afc70f7c91d48e21, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0
+  ShowTopMostFoldoutHeaderGroup: 1
   startWithWeapon: 0
   equipmentToggleKey: 31
   equipmentInteractKey: 19
   showEquipmentPrompt: 1
   weaponSocket: {fileID: 0}
   shieldSocket: {fileID: 7492237250563422670}
-  weaponEquipped: 0
-  equipmentUnlocked: 0
   preventShieldBodyOverlap: 1
   shieldContactMargin: 0.025
   shieldMaxAvoidanceAngle: 75
@@ -1340,57 +1336,6 @@ MonoBehaviour:
   walkingSwordHandOffset: {x: 0.12, y: -0.28, z: 0.14}
   walkingSwordDirection: {x: 0.6, y: -0.15, z: 1}
   walkingSwordArmWeight: 0.65
---- !u!114 &802000000000000002
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6252528926398351744}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8ff3ba0becae47b8b9381191598957c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  syncDirection: 1
-  syncMode: 0
-  syncInterval: 0
-  target: {fileID: 6741503001344889658}
-  syncPosition: 1
-  syncRotation: 1
-  syncScale: 0
-  onlySyncOnChange: 1
-  compressRotation: 1
-  interpolatePosition: 1
-  interpolateRotation: 1
-  interpolateScale: 1
-  coordinateSpace: 0
-  timelineOffset: 1
-  showGizmos: 0
-  showOverlay: 0
-  overlayColor: {r: 0, g: 0, b: 0, a: 0.5}
-  onlySyncOnChangeCorrectionMultiplier: 2
-  useFixedUpdate: 0
-  rotationSensitivity: 0.01
-  positionPrecision: 0.01
-  scalePrecision: 0.01
---- !u!114 &802000000000000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6252528926398351744}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f6f3bf89aa97405989c802ba270f815, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  syncDirection: 0
-  syncMode: 0
-  syncInterval: 0
-  clientAuthority: 1
-  animator: {fileID: 1876435823710281072}
 --- !u!54 &7208647826073803551
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1569,23 +1514,6 @@ MonoBehaviour:
   chestTurn: 12
   shoulderFollow: 4
   bodyFollowSpeed: 8
---- !u!114 &5178208329333555171
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6252528926398351744}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9b91ecbcc199f4492b9a91e820070131, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Mirror::Mirror.NetworkIdentity
-  sceneId: 0
-  _assetId: 2870713600
-  serverOnly: 0
-  visibility: 0
-  hasSpawned: 0
 --- !u!114 &8873714353782466342
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1636,11 +1564,123 @@ MonoBehaviour:
     localEuler: {x: 329.9475, y: 198.39742, z: 9.240217}
   - bone: {fileID: 3434954142052527350}
     localEuler: {x: 59.221687, y: 66.45607, z: 133.36363}
---- !u!4 &6741503001344889658 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
-  m_PrefabInstance: {fileID: 6486336024360858833}
+--- !u!114 &7272038595663155071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6252528926398351744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &6701664582168348524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6252528926398351744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2db804126eb15d14483f2d4dc4b6ba6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseOwnerNetworkTransform
+  ShowTopMostFoldoutHeaderGroup: 1
+  NetworkTransformExpanded: 0
+  AutoOwnerAuthorityTickOffset: 1
+  PositionInterpolationType: 0
+  RotationInterpolationType: 0
+  ScaleInterpolationType: 0
+  PositionLerpSmoothing: 1
+  PositionMaxInterpolationTime: 0.1
+  RotationLerpSmoothing: 1
+  RotationMaxInterpolationTime: 0.1
+  ScaleLerpSmoothing: 1
+  ScaleMaxInterpolationTime: 0.1
+  AuthorityMode: 0
+  TickSyncChildren: 0
+  UseUnreliableDeltas: 0
+  SyncPositionX: 1
+  SyncPositionY: 1
+  SyncPositionZ: 1
+  SyncRotAngleX: 1
+  SyncRotAngleY: 1
+  SyncRotAngleZ: 1
+  SyncScaleX: 1
+  SyncScaleY: 1
+  SyncScaleZ: 1
+  PositionThreshold: 0.001
+  RotAngleThreshold: 0.01
+  ScaleThreshold: 0.01
+  UseQuaternionSynchronization: 0
+  UseQuaternionCompression: 0
+  UseHalfFloatPrecision: 0
+  InLocalSpace: 0
+  SwitchTransformSpaceWhenParented: 0
+  Interpolate: 1
+  SlerpPosition: 0
+--- !u!114 &641418699254982076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6252528926398351744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04743a3728b20cd41a07f16243ff35f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseOwnerNetworkAnimator
+  ShowTopMostFoldoutHeaderGroup: 1
+  NetworkAnimatorExpanded: 0
+  AuthorityMode: 0
+  m_Animator: {fileID: 1876435823710281072}
+  TransitionStateInfoList: []
+  AnimatorParameterEntries:
+    ParameterEntries:
+    - name: IsWalking
+      NameHash: 1282839668
+      Synchronize: 1
+      ParameterType: 4
+    - name: IsRunning
+      NameHash: -887662580
+      Synchronize: 1
+      ParameterType: 4
+    - name: IsGrounded
+      NameHash: 507951781
+      Synchronize: 1
+      ParameterType: 4
+    - name: JumpPhase
+      NameHash: 504900853
+      Synchronize: 1
+      ParameterType: 1
+    - name: SwordAttackSpeed
+      NameHash: 838867245
+      Synchronize: 1
+      ParameterType: 1
+    - name: SwordAttackStep
+      NameHash: -1110707623
+      Synchronize: 1
+      ParameterType: 3
+  AnimatorParametersExpanded: 0
 --- !u!4 &7086388756499831308 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4058852915679833821, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
@@ -1704,7 +1744,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.162096158
+      value: 0.16209616
       objectReference: {fileID: 0}
     - target: {fileID: 472257662286163758, guid: 94be82cfe718c2f48970cdb817451116, type: 3}
       propertyPath: m_LocalRotation.y

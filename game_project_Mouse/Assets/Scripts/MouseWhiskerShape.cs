@@ -29,6 +29,8 @@ public sealed class MouseWhiskerShape : MonoBehaviour
     {
         if (target && target.sharedMesh == shaped)
         {
+            // Drop the generated skinning buffer before restoring the smaller source mesh.
+            target.sharedMesh = null;
             target.sharedMesh = sourceMesh;
             var materials = target.sharedMaterials;
             Array.Resize(ref materials, sourceMesh.subMeshCount);
@@ -98,6 +100,7 @@ public sealed class MouseWhiskerShape : MonoBehaviour
         }
         submeshes.Add(tubeTriangles);
         if (!shaped) shaped = new Mesh { name = "Mouse_RoundWhiskers", hideFlags = HideFlags.DontSave };
+        if (target.sharedMesh == shaped) target.sharedMesh = null;
         shaped.Clear();
         shaped.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         shaped.SetVertices(vertices); shaped.SetNormals(normals); shaped.SetTangents(tangents); shaped.SetUVs(0, uv);

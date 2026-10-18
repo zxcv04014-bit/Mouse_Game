@@ -1,4 +1,4 @@
-using Mirror;
+using Unity.Netcode;
 using UnityEngine;
 
 // Local visual effect only. Roof physics remain enabled even while invisible.
@@ -34,7 +34,7 @@ public sealed class LobbyCeilingVisibility : MonoBehaviour
     {
         if (!roofRenderer || !roofCollider || fadingMaterials == null) return;
         if (!viewingCamera) viewingCamera = Camera.main;
-        Transform target = focusTarget ? focusTarget : NetworkClient.localPlayer ? NetworkClient.localPlayer.transform : null;
+        Transform target = focusTarget ? focusTarget : MouseNetworkSession.LocalPlayer ? MouseNetworkSession.LocalPlayer.transform : null;
         IsOccluding = false;
         if (viewingCamera && target)
         {

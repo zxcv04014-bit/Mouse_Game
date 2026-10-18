@@ -162,6 +162,8 @@ public sealed class MouseGrabber : MonoBehaviour
     public Vector3 HeldGrabPoint => heldObject
         ? heldObject.Body.transform.TransformPoint(localGrabPoint) : ReachPoint;
 
+    public void SetInteractionCamera(Camera camera) => interactionCamera = camera;
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();

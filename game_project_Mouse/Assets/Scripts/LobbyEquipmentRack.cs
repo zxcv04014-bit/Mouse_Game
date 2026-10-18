@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Mirror;
+using Unity.Netcode;
 using UnityEngine;
 
 // A shared, unlimited loadout station. There is no per-player ownership on the rack itself.
@@ -51,7 +51,7 @@ public sealed class LobbyEquipmentRack : MonoBehaviour
     private void Update()
     {
         if (!proximityLight) return;
-        var local = NetworkClient.localPlayer ? NetworkClient.localPlayer.GetComponent<NetworkMousePlayer>() : null;
+        var local = MouseNetworkSession.LocalPlayer ? MouseNetworkSession.LocalPlayer.GetComponent<NetworkMousePlayer>() : null;
         float target = local && FindNearest(local) == this ? nearbyIntensity : idleIntensity;
         proximityLight.intensity = Mathf.MoveTowards(proximityLight.intensity, target, Time.deltaTime * 4);
     }

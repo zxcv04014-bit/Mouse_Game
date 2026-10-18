@@ -1,5 +1,5 @@
 using UnityEngine;
-using Mirror;
+using Unity.Netcode;
 
 // Scene-local camera safety. Existing test-scene camera behaviour is unchanged.
 [DefaultExecutionOrder(1000), RequireComponent(typeof(Camera))]
@@ -15,8 +15,8 @@ public sealed class LobbyCameraObstruction : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!NetworkClient.localPlayer) return;
-        Transform player = NetworkClient.localPlayer.transform;
+        if (!MouseNetworkSession.LocalPlayer) return;
+        Transform player = MouseNetworkSession.LocalPlayer.transform;
         ApplyObstruction(player, player.GetComponent<MouseGrabber>());
     }
 

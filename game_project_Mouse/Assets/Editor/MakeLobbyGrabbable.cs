@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using Mirror;
+using Unity.Netcode;
 
 public static class MakeLobbyGrabbable
 {
@@ -70,8 +70,8 @@ public static class MakeLobbyGrabbable
             // AddComponent invokes OnValidate; restore the hand-tuned weight afterwards.
             rb.mass=group.Key=="Briefing table"||group.Key=="Supply shelf"?8f:group.Key.StartsWith("Thread stool")?2f:group.Key.StartsWith("Button ")?.1f:group.Key=="Rescue map"?.15f:1f;
             RefineCollider(root);
-            root.AddComponent<NetworkIdentity>();
-            var networkProp = root.AddComponent<NetworkGrabbable>(); networkProp.syncInterval=.05f;
+            root.AddComponent<NetworkObject>();
+            var networkProp = root.AddComponent<NetworkGrabbable>();
             if (group.Key.StartsWith("Button "))
             {
                 var networkSettings = new SerializedObject(networkProp);
