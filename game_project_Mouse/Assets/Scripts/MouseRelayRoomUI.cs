@@ -26,6 +26,13 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
     private float joinStartedAt;
     public string HostedJoinCode => hostedJoinCode;
     public string Status => status;
+    public bool IsBusy => busy;
+    public bool IsJoining => joining;
+    public bool IsConnected => networkManager && networkManager.IsListening && !joining;
+    public bool IsHost => networkManager && networkManager.IsHost;
+    public bool CanStartRoom => CanStart();
+    public bool ShowLanFallback => showLanFallback;
+    public string LanAddress { get => lanAddress; set => lanAddress = value ?? "127.0.0.1"; }
 
     private void Awake()
     {
@@ -181,6 +188,7 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
 
     private void OnGUI()
     {
+        if (GetComponent<MouseRoomMenuView>()) return;
         if (SceneManager.GetActiveScene().name != "MouseLobby" && networkManager.IsListening) return;
         GUILayout.BeginArea(new Rect(16, 16, 350, 280), GUI.skin.box);
         GUILayout.Label("쥐 구조대 · 멀티 방");

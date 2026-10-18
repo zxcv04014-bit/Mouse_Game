@@ -289,14 +289,14 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         swingRemaining = Mathf.Max(0f, swingRemaining - Time.deltaTime);
         if (IsServer) UpdateComboOnServer();
         UpdateAttackAnimation();
-        bool wantsBlock = IsOwner && localControl && weaponEquipped && Application.isFocused
+        bool wantsBlock = IsOwner && localControl && weaponEquipped && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
             && Time.timeScale > 0f && Mouse.current != null && Mouse.current.rightButton.isPressed;
         if (IsOwner && requestedBlock != wantsBlock)
         {
             requestedBlock = wantsBlock;
             if (IsServer) SetBlocking(wantsBlock); else BlockRpc(wantsBlock);
         }
-        if (!IsOwner || !localControl || !Application.isFocused || Time.timeScale <= 0f)
+        if (!IsOwner || !localControl || !Application.isFocused || Time.timeScale <= 0f || MouseRoomMenuView.CapturesGameplayInput)
         {
             nearbyEquipmentRack = null;
             return;

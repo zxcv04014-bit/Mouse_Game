@@ -27,6 +27,26 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     private bool LocalController => IsSpawned && IsClient && holderId == NetworkManager.LocalClientId;
     private NetworkObject Sender(ulong clientId) => NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) ? client.PlayerObject : null;
 
+    private void Awake() => FreezeUntilSpawned();
+
+    private void OnEnable()
+    {
+        if (!IsSpawned) FreezeUntilSpawned();
+    }
+
+    private void FreezeUntilSpawned()
+    {
+        // Physics starts before a room is created. Keep the authored pose until NGO
+        // assigns a server/client physics role, including props that start activated.
+        var body = Item.Body;
+        if (!body.isKinematic)
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+        body.isKinematic = true;
+    }
+
     public override void OnNetworkSpawn()
     {
         if (IsServer)
@@ -34,13 +54,24 @@ public sealed class NetworkGrabbable : NetworkBehaviour
             syncedPosition = transform.position; syncedRotation = transform.rotation;
             activated = !keepInitialArrangement;
         }
-        else transform.SetPositionAndRotation(syncedPosition, syncedRotation);
+        else
+        {
+            transform.SetPositionAndRotation(syncedPosition, syncedRotation);
+            Item.Body.position = syncedPosition;
+            Item.Body.rotation = syncedRotation;
+        }
         UpdatePhysicsRole();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        wasController = false;
+        FreezeUntilSpawned();
     }
 
     public bool RequestControl()
     {
-        if (!(NetworkManager && NetworkManager.IsClient) || !IsSpawned) return true;
+        if (!IsSpawned || !IsClient) return false;
         if (LocalController) { UpdatePhysicsRole(); return true; }
         if (holderId == ulong.MaxValue && Time.unscaledTime >= nextRequest)
         {
@@ -99,7 +130,7 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     }
     private void UpdatePhysicsRole()
     {
-        bool simulate = !(NetworkManager && NetworkManager.IsClient) && !(NetworkManager && NetworkManager.IsServer) || LocalController || IsServer && holderId == ulong.MaxValue && activated;
+        bool simulate = IsSpawned && (LocalController || IsServer && holderId == ulong.MaxValue && activated);
         Item.Body.isKinematic = !simulate;
     }
     private void ActivateSupportedProps()

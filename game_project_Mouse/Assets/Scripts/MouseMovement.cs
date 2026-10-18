@@ -64,7 +64,7 @@ public class MouseMovement : MonoBehaviour
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || !Application.isFocused)
+        if (keyboard == null || !Application.isFocused || MouseRoomMenuView.CapturesGameplayInput)
         {
             forwardInput = 0f;
             turnInput = 0f;

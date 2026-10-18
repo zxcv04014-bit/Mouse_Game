@@ -42,14 +42,14 @@ public class PlayerFreeCamera : MonoBehaviour
     private bool cursorCaptured;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
-    public bool IsViewInputSuspended => viewInputSuspended;
+    public bool IsViewInputSuspended => viewInputSuspended || MouseRoomMenuView.CapturesGameplayInput;
     public bool IsOrbiting => target && Mouse.current != null
         && ShouldRotateCamera(IsOrbitButtonPressed(Mouse.current), HandInputActive(Mouse.current));
 
     private bool HandInputActive(Mouse mouse) => pauseFreeLookWhileReaching && targetGrabber
         && targetGrabber.isActiveAndEnabled && mouse.leftButton.isPressed;
 
-    private bool ShouldRotateCamera(bool orbitPressed, bool handInput) => !viewInputSuspended
+    private bool ShouldRotateCamera(bool orbitPressed, bool handInput) => !IsViewInputSuspended
         && (orbitPressed || freeLook && !handInput);
     private bool IsOrbitButtonPressed(Mouse mouse)
     {
@@ -131,19 +131,21 @@ public class PlayerFreeCamera : MonoBehaviour
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 viewInputSuspended = true;
             else if (viewInputSuspended && mouse.leftButton.wasPressedThisFrame
+                && !MouseRoomMenuView.CapturesGameplayInput
+                && !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
                 && GetComponent<Camera>().pixelRect.Contains(mouse.position.ReadValue()))
                 viewInputSuspended = false;
             // Cursor capture/release can warp its position. Discard that frame's
             // delta so starting or ending a grab cannot jerk the camera.
             bool wasCaptured = cursorCaptured;
-            SetCursorCaptured(freeLook && captureCursorForFreeLook && !viewInputSuspended && !HandInputActive(mouse));
+            SetCursorCaptured(freeLook && captureCursorForFreeLook && !IsViewInputSuspended && !HandInputActive(mouse));
             if (IsOrbiting && wasCaptured == cursorCaptured)
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw = Mathf.Repeat(yaw + delta.x * sensitivity, 360f);
                 pitch = Mathf.Clamp(pitch - delta.y * sensitivity, -10f, 75f);
             }
-            if (!viewInputSuspended)
+            if (!IsViewInputSuspended)
                 distance = Mathf.Clamp(distance - mouse.scroll.ReadValue().y * zoomSpeed,
                     minDistance, maxDistance);
         }
