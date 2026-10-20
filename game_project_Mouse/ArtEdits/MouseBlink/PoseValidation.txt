@@ -1,0 +1,1 @@
+MOUSE_BLINK_POSE_VALIDATED: head motion=0.06695775, closedVisible=True, openCoverHidden=True, originalBodyMeshUnchanged=True

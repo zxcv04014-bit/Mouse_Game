@@ -1,0 +1,2 @@
+MOUSE_BLINK_VALIDATED
+{ eyelidVertices = 1584, blendShapeFrames = 4, skinBones = 75, closedDisplacement = 0.09086284, whiskersPreserved = True, prefabConfigured = True }

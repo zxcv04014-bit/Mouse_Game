@@ -714,6 +714,69 @@ MonoBehaviour:
   thickness: 0.12
   length: 0.85
   downwardCurve: 0.2
+--- !u!114 &508945568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 508945564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 989e376d58d3e4a24b291d0f68cc0a02, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::MouseBlink
+  target: {fileID: 508945566}
+  eyelidMesh: {fileID: 4300000, guid: 111a007522c52469892b68c655926162, type: 2}
+  skinMaterial: {fileID: 2100000, guid: b9e85fe93eba841a0930d71d717a2222, type: 2}
+  creaseMaterial: {fileID: 2100000, guid: b5bdc5be818f84fb392a0a71bf1463b3, type: 2}
+  automaticBlink: 1
+  closedAmount: 0
+  minimumInterval: 2.5
+  maximumInterval: 5.5
+  blinkDuration: 0.22
+  blinkProfile:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.32
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.46
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!4 &524002866 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3545461305216090317, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
@@ -1781,6 +1844,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 7157309607397930224, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 508945567}
+    - targetCorrespondingSourceObject: {fileID: 7157309607397930224, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 508945568}
     - targetCorrespondingSourceObject: {fileID: -3196511607817033700, guid: 958bced188f39d94fbfa6705d92163a6, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1351757939}
