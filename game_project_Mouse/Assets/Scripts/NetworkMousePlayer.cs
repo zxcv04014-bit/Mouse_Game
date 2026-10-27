@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Unity.Netcode;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -21,6 +22,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [SerializeField] private Transform shieldSocket;
     private readonly NetworkVariable<bool> equippedState = new NetworkVariable<bool>();
     private readonly NetworkVariable<bool> unlockedState = new NetworkVariable<bool>();
+    private readonly NetworkVariable<FixedString512Bytes> borrowedRack = new NetworkVariable<FixedString512Bytes>();
+    public string BorrowedRackKey => borrowedRack.Value.ToString();
     private bool weaponEquipped { get => equippedState.Value; set => equippedState.Value = value; }
     private bool equipmentUnlocked { get => unlockedState.Value; set => unlockedState.Value = value; }
     public bool HasWeapon => weaponEquipped;
@@ -251,6 +254,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         while (usedColors.Contains(scarfColorIndex) && scarfColorIndex < 3) scarfColorIndex++;
         usedColors.Add(scarfColorIndex);
         ApplyColor();
+        borrowedRack.Value = default;
         equipmentUnlocked = weaponSocket && startWithWeapon;
         weaponEquipped = equipmentUnlocked;
         ApplyEquipment();
@@ -304,7 +308,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         nearbyEquipmentRack = LobbyEquipmentRack.FindNearest(this);
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && equipmentInteractKey != Key.None
-            && keyboard[equipmentInteractKey].wasPressedThisFrame && nearbyEquipmentRack && !weaponEquipped)
+            && keyboard[equipmentInteractKey].wasPressedThisFrame && nearbyEquipmentRack)
         {
             RequestEquipmentFromRack();
             return; // Never attack or toggle on the same frame as an equip interaction.
@@ -860,10 +864,21 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void UseEquipmentRackRpc() => TryEquipFromNearbyRack();
     private bool TryEquipFromNearbyRack()
     {
-        if (weaponEquipped || !weaponSocket || !shieldSocket || ServerNow < nextRackUseTime) return false;
+        if (!weaponSocket || !shieldSocket || ServerNow < nextRackUseTime) return false;
+        // Resolve and validate facing, range, line of sight and availability on the server.
+        var rack = LobbyEquipmentRack.FindNearest(this);
+        if (!rack) return false;
         nextRackUseTime = ServerNow + .2;
-        // Do not trust a client-supplied position or station: validate against the server's scene.
-        if (!LobbyEquipmentRack.FindNearest(this)) return false;
+        if (equipmentUnlocked)
+        {
+            if (BorrowedRackKey != rack.RackKey) return false;
+            SetEquipmentOnServer(false);
+            equipmentUnlocked = false;
+            borrowedRack.Value = default;
+            return true;
+        }
+        if (rack.IsBorrowed) return false;
+        borrowedRack.Value = new FixedString512Bytes(rack.RackKey);
         equipmentUnlocked = true;
         SetEquipmentOnServer(true);
         return weaponEquipped;
@@ -875,8 +890,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (equipmentPromptStyle == null)
             equipmentPromptStyle = new GUIStyle(GUI.skin.box)
             { alignment = TextAnchor.MiddleCenter, fontSize = 18, wordWrap = true, padding = new RectOffset(12, 12, 8, 8) };
-        string message = weaponEquipped ? nearbyEquipmentRack.EquippedPrompt
-            : "[" + equipmentInteractKey + "] " + nearbyEquipmentRack.EquipPrompt;
+        string message = "[" + equipmentInteractKey + "] " + (equipmentUnlocked
+            ? "Return Sword + Shield" : nearbyEquipmentRack.EquipPrompt);
         if (weaponEquipped && equipmentToggleKey != Key.None) message += "  |  [" + equipmentToggleKey + "] Bare hands";
         float width = Mathf.Min(560, Screen.width - 24);
         GUI.Box(new Rect((Screen.width - width) * .5f, Screen.height - 100, width, 60), message, equipmentPromptStyle);
