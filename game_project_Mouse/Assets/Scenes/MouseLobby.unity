@@ -3757,9 +3757,9 @@ RectTransform:
   - {fileID: 165871292}
   m_Father: {fileID: 256500946}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 24, y: -336}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 24, y: 72}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &480327375
@@ -12311,7 +12311,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1740383759
 RectTransform:
   m_ObjectHideFlags: 0
@@ -12544,7 +12544,7 @@ MonoBehaviour:
   logoWidth: 460
   logoOffset: {x: 0, y: 0}
   logoButtonGap: 32
-  compactMenuOffset: {x: 24, y: -336}
+  compactMenuOffset: {x: 24, y: 72}
   menuKey: 3
   allowLanOptions: 1
   menuCanvas: {fileID: 256500949}

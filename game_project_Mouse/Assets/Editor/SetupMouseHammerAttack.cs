@@ -59,13 +59,9 @@ public static class SetupMouseHammerAttack
         }
         else
         {
-            points=new[]{readyPoint,new Vector3(0,.88f,.34f),new Vector3(0,.94f,.34f),new Vector3(0,.90f,.40f),new Vector3(0,.73f,.42f),new Vector3(0,.72f,.42f),new Vector3(0,.75f,.40f),readyPoint,readyPoint};
-            axes=new[]{readyAxis,new Vector3(0,.94f,.34f),new Vector3(0,.96f,.28f),new Vector3(0,.45f,.89f),new Vector3(0,-.80f,.60f),new Vector3(0,-.80f,.60f),new Vector3(0,-.65f,.76f),readyAxis,readyAxis};
+            points=new[]{readyPoint,new Vector3(0,.88f,.34f),new Vector3(0,.94f,.34f),new Vector3(0,.90f,.40f),new Vector3(0,.87f,.28f),new Vector3(0,.87f,.28f),new Vector3(0,.85f,.25f),readyPoint,readyPoint};
+            axes=new[]{readyAxis,new Vector3(0,.94f,.34f),new Vector3(0,.96f,.28f),new Vector3(0,.45f,.89f),new Vector3(0,-.30f,.954f),new Vector3(0,-.30f,.954f),new Vector3(0,-.28f,.96f),readyAxis,readyAxis};
         }
-        // Continue from the preceding follow-through without opening both hands
-        // back into the idle grip between queued hits.
-        if(currentStrike>1){points[0]=new Vector3(currentStrike==2?-.08f:.08f,.69f,.36f);axes[0]=new Vector3(currentStrike==2?-.90f:.90f,-.18f,.40f);}
-        if(currentStrike<3){points[7]=points[8]=points[6];axes[7]=axes[8]=axes[6];}
         int i=0;while(i<times.Length-2 && phase>times[i+1])i++;
         float t=Mathf.InverseLerp(times[i],times[i+1],phase);
         if(phase<.36f || phase>.55f)t=Mathf.SmoothStep(0,1,t);
@@ -86,7 +82,7 @@ public static class SetupMouseHammerAttack
             normal=Vector3.Slerp(normal,Vector3.left,align);
         }
         rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(normal,direction).normalized,direction);
-        spacing=currentStrike==1 && phase<.08f?Mathf.Lerp(.65f,.12f,phase/.08f):currentStrike==3 && phase>.82f?Mathf.Lerp(.12f,.65f,(phase-.82f)/.18f):.12f;
+        spacing=phase<.08f?Mathf.Lerp(.65f,.12f,phase/.08f):phase>.82f?Mathf.Lerp(.12f,.65f,(phase-.82f)/.18f):.12f;
     }
     static void Footwork(float phase,Transform character,Transform rig,Transform[] legs,Vector3[] restingFeet,Quaternion[] restingRotations)
     {
