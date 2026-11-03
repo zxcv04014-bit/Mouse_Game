@@ -20,6 +20,39 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [SerializeField] private bool showEquipmentPrompt = true;
     [SerializeField] private Transform weaponSocket;
     [SerializeField] private Transform shieldSocket;
+    [SerializeField] private Transform hammerSocket;
+    [SerializeField] private AnimationClip hammerAttackClip;
+    [SerializeField] private AnimationClip[] hammerComboClips = new AnimationClip[3];
+    [SerializeField] private AnimationClip originalHammerAttackClip;
+    private AnimationClip currentHammerMotion;
+    private int hammerComboStep;
+    private bool hammerComboActive, hammerComboQueued;
+    private double hammerComboStart, hammerComboEnd, hammerComboContinue;
+    private float hammerComboDuration;
+    private AnimationClip HammerClip(int step) => hammerComboClips != null && step>=1 && step<=hammerComboClips.Length && hammerComboClips[step-1] ? hammerComboClips[step-1] : hammerAttackClip;
+    [SerializeField, Range(.5f, 2f)] private float hammerAttackSpeed = 1.1f;
+    private int hammerAttackLayer = -1;
+    private float hammerAttackWeight;
+    [SerializeField, Min(.1f)] private float hammerAttackDuration = .8f;
+    [SerializeField, Min(.1f)] private float hammerAttackCooldown = 1f;
+    [Header("Hammer two-hand grip")]
+    [SerializeField] private Vector3 hammerRightGripPoint = new Vector3(.00085f, .00005f, -.0045f);
+    [Tooltip("Lower grip used while swinging so the handle butt stays clear of the body.")]
+    [SerializeField] private Vector3 hammerAttackGripPoint = new Vector3(.00085f, .00005f, -.012f);
+    [SerializeField, Range(.1f, .7f)] private float hammerHandSpacing = .5f;
+    [SerializeField, HideInInspector] private Transform hammerAttackGuide, hammerAttackUpperGrip;
+    [SerializeField] private Vector3 hammerRightPalmOffset = new Vector3(0,.0004f,0), hammerLeftPalmOffset = new Vector3(0,.0004f,0);
+    [SerializeField] private Quaternion hammerRightWristOffset = Quaternion.identity, hammerLeftWristOffset = Quaternion.identity;
+    private Vector3 HammerPalmOffset(int index) => index == 3 ? hammerRightPalmOffset : hammerLeftPalmOffset;
+    private Quaternion HammerWristOffset(int index) => index == 3 ? hammerRightWristOffset : hammerLeftWristOffset;
+    [SerializeField, Range(0f,.3f)] private float hammerShoulderReachForward = .19f;
+    private MeshFilter hammerModel;
+    private Vector3[] hammerClearancePoints;
+    private Vector3[] hammerClearanceOffsets;
+    private readonly NetworkVariable<int> weaponKindState = new NetworkVariable<int>();
+    public MouseWeaponKind WeaponKind => (MouseWeaponKind)weaponKindState.Value;
+    public bool HasHammer => weaponEquipped && WeaponKind == MouseWeaponKind.Hammer;
+    private bool HasShield => weaponEquipped && WeaponKind == MouseWeaponKind.SwordAndShield;
     private readonly NetworkVariable<bool> equippedState = new NetworkVariable<bool>();
     private readonly NetworkVariable<bool> unlockedState = new NetworkVariable<bool>();
     private readonly NetworkVariable<FixedString512Bytes> borrowedRack = new NetworkVariable<FixedString512Bytes>();
@@ -62,7 +95,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [SerializeField] private AnimationClip[] swordAttackClips = new AnimationClip[1];
     [SerializeField, HideInInspector] private int swordComboLength = 1;
     [SerializeField, Tooltip("Play the retargeted original attacks without procedural pose overlays.")] private bool useUnmodifiedSwordAttacks;
-    public bool UsesUnmodifiedSwordAttack => useUnmodifiedSwordAttacks && weaponEquipped && !blocking && attackLayerWeight > .001f;
+    public bool UsesUnmodifiedSwordAttack => useUnmodifiedSwordAttacks && weaponEquipped && !HasHammer && !blocking && attackLayerWeight > .001f;
     [SerializeField, Range(.5f, 3f)] private float swordAttackSpeed = 1.25f;
     [SerializeField, HideInInspector, Range(0f, .6f)] private float comboQueueStart = .08f;
     [SerializeField, HideInInspector, Range(.6f, 1f)] private float comboLinkPoint = .72f;
@@ -130,6 +163,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private readonly Transform[] combatBones = new Transform[6];
     private readonly Quaternion[] animatedCombat = new Quaternion[6];
     private bool combatOverlay;
+    private bool hammerShoulderOverlay;
+    private Vector3 hammerLeftShoulderPosition, hammerRightShoulderPosition;
     private Animator combatAnimator;
     private int blockLayer = -1;
     private int fullBodyBlockLayer = -1;
@@ -232,6 +267,20 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (!shieldSocket)
             foreach (Transform child in GetComponentsInChildren<Transform>(true))
                 if (child.name == "LeftHandShieldSocket") { shieldSocket = child; break; }
+        if (hammerSocket)
+        {
+            hammerModel = hammerSocket.GetComponentInChildren<MeshFilter>(true);
+            if (hammerModel && hammerModel.sharedMesh.isReadable)
+            {
+                var vertices = hammerModel.sharedMesh.vertices;
+                int stride = Mathf.Max(1, vertices.Length / 512);
+                var points = new List<Vector3>();
+                for (int i = 0; i < vertices.Length; i += stride) points.Add(vertices[i]);
+                hammerClearancePoints = points.ToArray();
+                hammerClearanceOffsets = new Vector3[hammerClearancePoints.Length];
+            }
+
+        }
         if (weaponSocket) attackWeaponMesh = weaponSocket.GetComponentInChildren<MeshFilter>(true);
         if (shieldSocket)
             foreach (MeshFilter mesh in shieldSocket.GetComponentsInChildren<MeshFilter>(true))
@@ -243,6 +292,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     {
         scarfColor.OnValueChanged += OnColorChanged;
         equippedState.OnValueChanged += OnWeaponChanged;
+        weaponKindState.OnValueChanged += OnWeaponKindChanged;
         if (IsServer) InitializeServerPlayer();
         ApplyColor(); ApplyEquipment();
         if (IsOwner) StartLocalPlayer();
@@ -255,6 +305,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         usedColors.Add(scarfColorIndex);
         ApplyColor();
         borrowedRack.Value = default;
+        weaponKindState.Value = (int)MouseWeaponKind.SwordAndShield;
         equipmentUnlocked = weaponSocket && startWithWeapon;
         weaponEquipped = equipmentUnlocked;
         ApplyEquipment();
@@ -265,6 +316,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (IsServer) usedColors.Remove(scarfColorIndex);
         scarfColor.OnValueChanged -= OnColorChanged;
         equippedState.OnValueChanged -= OnWeaponChanged;
+        weaponKindState.OnValueChanged -= OnWeaponKindChanged;
         StopLocalPlayer();
     }
 
@@ -293,7 +345,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         swingRemaining = Mathf.Max(0f, swingRemaining - Time.deltaTime);
         if (IsServer) UpdateComboOnServer();
         UpdateAttackAnimation();
-        bool wantsBlock = IsOwner && localControl && weaponEquipped && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
+        bool wantsBlock = IsOwner && localControl && HasShield && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
             && Time.timeScale > 0f && Mouse.current != null && Mouse.current.rightButton.isPressed;
         if (IsOwner && requestedBlock != wantsBlock)
         {
@@ -326,13 +378,24 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void BlockRpc(bool value) => SetBlocking(value);
     private void SetBlocking(bool value)
     {
-        blocking = value && weaponEquipped && shieldSocket;
+        blocking = value && HasShield && shieldSocket;
         if (blocking) { ResetComboOnServer(); CancelSwingRpc(); }
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void AttackRpc() => TryAttack();
     private void TryAttack()
     {
         if (!weaponEquipped || blocking) return;
+        if (HasHammer)
+        {
+            if (hammerComboActive)
+            {
+                if (hammerComboStep < 3 && ServerNow >= hammerComboStart + hammerComboDuration * .15f) hammerComboQueued = true;
+                return;
+            }
+            if (ServerNow < nextAttackTime) return;
+            BeginHammerCombo(hammerComboStep>0 && hammerComboStep<3 && ServerNow<=hammerComboContinue ? hammerComboStep+1 : 1);
+            return;
+        }
         if (HasSwordAnimations())
         {
             if (serverComboActive)
@@ -353,6 +416,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
     private bool HasSwordAnimations()
     {
+        if (WeaponKind != MouseWeaponKind.SwordAndShield) return false;
         int required = Mathf.Clamp(swordComboLength, 1, 3);
         if (swordAttackClips == null || swordAttackClips.Length < required) return false;
         for (int i = 0; i < required; i++)
@@ -367,8 +431,24 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         comboEndsAt = comboStartedAt + comboDuration;
         SwingRpc(step, comboDuration);
     }
+    private void BeginHammerCombo(int step)
+    {
+        hammerComboStep=step;hammerComboQueued=false;hammerComboActive=true;hammerComboStart=ServerNow;
+        var clip=HammerClip(step);hammerComboDuration=clip?clip.length/hammerAttackSpeed:hammerAttackDuration;
+        hammerComboEnd=ServerNow+hammerComboDuration;SwingRpc(step,hammerComboDuration);
+    }
     private void UpdateComboOnServer()
     {
+        if (hammerComboActive)
+        {
+            if (!HasHammer) { hammerComboActive=hammerComboQueued=false;hammerComboStep=0; }
+            else if (hammerComboQueued && hammerComboStep<3 && ServerNow>=hammerComboStart+hammerComboDuration*.82f) BeginHammerCombo(hammerComboStep+1);
+            else if(ServerNow>=hammerComboEnd)
+            {
+                hammerComboActive=hammerComboQueued=false;hammerComboContinue=ServerNow+.4f;
+                if(hammerComboStep==3){nextAttackTime=ServerNow+.3f;hammerComboStep=0;}
+            }
+        }
         if (!serverComboActive) return;
         if (!weaponEquipped || blocking) { ResetComboOnServer(); return; }
         if (comboQueued && serverComboStep < Mathf.Clamp(swordComboLength,1,3) && ServerNow >= comboStartedAt + comboDuration * GetComboLinkPoint(serverComboStep))
@@ -380,13 +460,17 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         { nextAttackTime = ServerNow + comboFinisherRecovery; serverComboStep = 0; }
     }
     private void ResetComboOnServer()
-    { serverComboStep = 0; serverComboActive = comboQueued = false; comboContinuesUntil = 0; }
+    { serverComboStep = 0; serverComboActive = comboQueued = false; comboContinuesUntil = 0; hammerComboStep=0;hammerComboActive=hammerComboQueued=false;hammerComboContinue=0; }
     private void UpdateAttackAnimation()
     {
         if (!combatAnimator) return;
+        if (hammerAttackLayer < 0) hammerAttackLayer = combatAnimator.GetLayerIndex("Hammer Attack");
+        float hammerTarget = HasHammer && hammerAttackClip && swingRemaining > 0f ? 1f : 0f;
+        hammerAttackWeight = Mathf.MoveTowards(hammerAttackWeight, hammerTarget, Time.deltaTime / .09f);
+        if (hammerAttackLayer >= 0) combatAnimator.SetLayerWeight(hammerAttackLayer, hammerAttackWeight);
         if (attackLayer < 0) attackLayer = combatAnimator.GetLayerIndex("Sword Attack");
         if (attackLayer < 0) return;
-        float target = weaponEquipped && !blocking && swingRemaining > 0f ? 1f : 0f;
+        float target = weaponEquipped && !HasHammer && !blocking && swingRemaining > 0f ? 1f : 0f;
         if (target == 0f) combatAnimator.SetInteger("SwordAttackStep", 0);
         attackLayerWeight = Mathf.MoveTowards(attackLayerWeight, target, Time.deltaTime / Mathf.Max(.01f, attackBlendSeconds));
         combatAnimator.SetLayerWeight(attackLayer, attackLayerWeight);
@@ -403,6 +487,17 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void SwingRpc(int step, float duration)
     {
         swingRemaining = currentSwingDuration = duration;
+        currentHammerMotion = HasHammer ? HammerClip(step) : null;
+        if (HasHammer && hammerAttackClip && combatAnimator)
+        {
+            hammerAttackLayer = combatAnimator.GetLayerIndex("Hammer Attack");
+            if (hammerAttackLayer >= 0)
+            {
+                combatAnimator.SetFloat("HammerAttackSpeed", HammerClip(step).length / duration);
+                combatAnimator.CrossFadeInFixedTime(step==1?"Hammer Attack.Swing":"Hammer Attack.Swing"+step, .065f, hammerAttackLayer, 0f);
+            }
+            return;
+        }
         if (!combatAnimator || !HasSwordAnimations()) return;
         attackLayer = combatAnimator.GetLayerIndex("Sword Attack");
         if (attackLayer < 0) return;
@@ -452,12 +547,19 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             guardShoulderOverlay = false;
         }
         if (headOverlay && guardHead) { guardHead.localRotation = animatedHead; headOverlay = false; }
+        if (hammerShoulderOverlay)
+        {
+            if (combatBones[0]) combatBones[0].localPosition = hammerLeftShoulderPosition;
+            if (combatBones[3]) combatBones[3].localPosition = hammerRightShoulderPosition;
+            hammerShoulderOverlay = false;
+        }
         if (!combatOverlay) return;
         for (int i = 0; i < combatBones.Length; i++) if (combatBones[i]) combatBones[i].localRotation = animatedCombat[i];
         combatOverlay = false;
     }
     private void LateUpdate()
     {
+        if (HasHammer) { ApplyHammerHoldingPose(); return; }
         if (UsesUnmodifiedSwordAttack)
         {
             guardWeight = lowerBodyGuardWeight = 0f;
@@ -540,6 +642,188 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         ApplyShieldContactAvoidance();
         ApplySwordHeadClearance();
     }
+    private void ApplyHammerHoldingPose()
+    {
+        if (!hammerSocket || !combatBones[5]) return;
+        guardWeight = lowerBodyGuardWeight = 0f;
+        if (combatAnimator)
+        {
+            if (blockLayer >= 0) combatAnimator.SetLayerWeight(blockLayer, 0f);
+            if (fullBodyBlockLayer >= 0) combatAnimator.SetLayerWeight(fullBodyBlockLayer, 0f);
+        }
+        for (int i = 0; i < combatBones.Length; i++) if (combatBones[i]) animatedCombat[i] = combatBones[i].localRotation;
+        combatOverlay = true;
+        float phase = swingRemaining > 0 ? Mathf.Clamp01(1f - swingRemaining / Mathf.Max(.1f, currentSwingDuration)) : 0f;
+        float lift = swingRemaining > 0 ? Mathf.Sin(Mathf.Clamp01(phase / .4f) * Mathf.PI * .5f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.4f, .72f, phase))) : 0f;
+        float strike = swingRemaining > 0 ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.38f, .7f, phase)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.75f, 1f, phase))) : 0f;
+        // Read the imported attack before the grip solver overrides either arm.
+        Vector3 animatedRightGrip = combatBones[5].TransformPoint(hammerRightPalmOffset);
+        Vector3 animatedLeftGrip = combatBones[2].TransformPoint(hammerLeftPalmOffset);
+        float importedWeight = hammerAttackClip ? hammerAttackWeight : 0f;
+        if (hammerAttackClip) lift = strike = 0f;
+        Vector3 activeGripPoint = Vector3.Lerp(hammerRightGripPoint, hammerAttackGripPoint, Mathf.SmoothStep(0f, 1f, importedWeight));
+        bool originalMotion = importedWeight > .001f && currentHammerMotion && currentHammerMotion == originalHammerAttackClip;
+        Vector3 clearanceForward = transform.forward;
+        Matrix4x4 clearanceSpace = transform.worldToLocalMatrix;
+        if (originalMotion && guardHead)
+        {
+            Vector3 right = Vector3.ProjectOnPlane(combatBones[3].position - combatBones[0].position, transform.up);
+            Vector3 facing = Vector3.Cross(right, transform.up);
+            if (facing.sqrMagnitude > .001f)
+            {
+                clearanceForward = facing.normalized;
+                clearanceSpace = Matrix4x4.TRS(transform.position, Quaternion.LookRotation(clearanceForward, transform.up), transform.lossyScale).inverse;
+            }
+        }
+        hammerLeftShoulderPosition = combatBones[0].localPosition;
+        hammerRightShoulderPosition = combatBones[3].localPosition;
+        hammerShoulderOverlay = true;
+        combatBones[0].position += clearanceForward * hammerShoulderReachForward;
+        combatBones[3].position += clearanceForward * hammerShoulderReachForward;
+        // Place the weapon first, then solve both arms to separate grip anchors.
+        // This keeps the support hand attached instead of chasing an unreachable wrist.
+        Vector3 shoulderCenter = (combatBones[0].position + combatBones[3].position) * .5f;
+        Vector3 lowerGrip = shoulderCenter + transform.TransformDirection(new Vector3(.20f, -.20f + lift * .12f - strike * .04f, .26f + strike * .02f));
+        Vector3 axis = new Vector3(-.86f + lift * .45f, .43f + lift * .5f - strike * .9f, .18f + strike * .35f).normalized;
+        Quaternion weaponRotation = transform.rotation * Quaternion.FromToRotation(Vector3.up, axis);
+        Vector3 modelAxis = hammerModel
+            ? hammerSocket.InverseTransformDirection(hammerModel.transform.TransformDirection(Vector3.forward)).normalized
+            : Vector3.up;
+        Vector3 weaponAxis = weaponRotation * modelAxis;
+        float handSpacing = hammerHandSpacing;
+        if (importedWeight > .001f)
+        {
+            Vector3 animatedAxis = animatedLeftGrip - animatedRightGrip;
+            if (originalMotion)
+            {
+                float fittedSpacing = Mathf.Min(Vector3.Distance(animatedRightGrip, animatedLeftGrip), .12f);
+                Vector3 center = (animatedRightGrip + animatedLeftGrip) * .5f;
+                Vector3 localAxis = clearanceSpace.MultiplyVector(animatedAxis.normalized);
+                localAxis.x = Mathf.Clamp(localAxis.x, -.85f, .85f);
+                localAxis.y = Mathf.Clamp(localAxis.y, -.45f, .8f);
+                localAxis.z = Mathf.Max(.35f, Mathf.Abs(localAxis.z));
+                animatedAxis = clearanceSpace.inverse.MultiplyVector(localAxis.normalized).normalized;
+                Vector3 localCenter = clearanceSpace.MultiplyVector(center - shoulderCenter);
+                localCenter.x = 0f;
+                localCenter.y = Mathf.Clamp(localCenter.y, -.20f, -.14f);
+                localCenter.z = Mathf.Clamp(localCenter.z, .16f, .20f);
+                center = shoulderCenter + clearanceSpace.inverse.MultiplyVector(localCenter);
+                animatedRightGrip = center - animatedAxis * fittedSpacing * .5f;
+                handSpacing = Mathf.Lerp(handSpacing, fittedSpacing, importedWeight);
+            }
+            if (!originalMotion && hammerAttackGuide && hammerAttackUpperGrip)
+            {
+                animatedRightGrip = hammerAttackGuide.position;
+                animatedAxis = hammerAttackGuide.up;
+                handSpacing = Mathf.Lerp(handSpacing, Vector3.Distance(hammerAttackGuide.position, hammerAttackUpperGrip.position), importedWeight);
+            }
+            if (animatedAxis.sqrMagnitude > .0001f)
+            {
+                Vector3 fittedAxis = Vector3.Slerp(weaponAxis, animatedAxis.normalized, importedWeight).normalized;
+                if (originalMotion)
+                {
+                    Quaternion handFrame = combatBones[5].rotation * Quaternion.Inverse(hammerRightWristOffset);
+                    Quaternion fittedRotation = handFrame * Quaternion.FromToRotation(modelAxis, Vector3.forward);
+                    fittedRotation = Quaternion.FromToRotation(fittedRotation * modelAxis, animatedAxis.normalized) * fittedRotation;
+                    weaponRotation = Quaternion.Slerp(weaponRotation, fittedRotation, importedWeight);
+                    weaponAxis = weaponRotation * modelAxis;
+                }
+                else if (hammerAttackGuide && hammerModel)
+                {
+                    Vector3 modelNormal=hammerSocket.InverseTransformDirection(hammerModel.transform.right).normalized;
+                    Quaternion gripFrame=Quaternion.LookRotation(modelNormal,modelAxis);
+                    Quaternion guidedRotation=hammerAttackGuide.rotation*Quaternion.Inverse(gripFrame);
+                    weaponRotation=Quaternion.Slerp(weaponRotation,guidedRotation,importedWeight);
+                    weaponAxis=weaponRotation*modelAxis;
+                }
+                else
+                {
+                    weaponRotation = Quaternion.FromToRotation(weaponAxis, fittedAxis) * weaponRotation;
+                    weaponAxis = fittedAxis;
+                }
+                lowerGrip = Vector3.Lerp(lowerGrip, animatedRightGrip, importedWeight);
+            }
+        }
+        if (hammerClearancePoints != null)
+        {
+            Quaternion delta = weaponRotation * Quaternion.Inverse(hammerSocket.rotation);
+            for (int i = 0; i < hammerClearancePoints.Length; i++)
+                hammerClearanceOffsets[i] = clearanceSpace.MultiplyVector(delta * hammerModel.transform.TransformVector(hammerClearancePoints[i] - activeGripPoint));
+        }
+        // Project the shared grip into both arms' reach and the body clearance envelope.
+        // The authored two-hand spacing keeps this intersection reachable throughout all three strikes.
+        for (int iteration = 0; iteration < 24; iteration++)
+        {
+            lowerGrip = ConstrainHammerReach(3, lowerGrip, weaponAxis, Vector3.zero, clearanceForward);
+            lowerGrip = ConstrainHammerReach(0, lowerGrip, -weaponAxis, weaponAxis * handSpacing, clearanceForward);
+            lowerGrip = ClearHammerBody(lowerGrip, weaponAxis, handSpacing, clearanceSpace, clearanceForward);
+        }
+        SolveHammerHand(3, lowerGrip, weaponAxis, clearanceForward);
+        hammerSocket.rotation = weaponRotation;
+        // Keep the actual grip anchored when the model's Inspector transform changes.
+        Vector3 gripOffset = hammerModel
+            ? hammerSocket.InverseTransformPoint(hammerModel.transform.TransformPoint(activeGripPoint))
+            : Vector3.zero;
+        hammerSocket.position = lowerGrip - weaponRotation * Vector3.Scale(gripOffset, hammerSocket.lossyScale);
+        SolveHammerHand(0, lowerGrip + weaponAxis * handSpacing, -weaponAxis, clearanceForward);
+    }
+    private Vector3 ClearHammerBody(Vector3 grip, Vector3 axis, float spacing, Matrix4x4 space, Vector3 forward)
+    {
+        if(!guardHips || !guardHead || !hammerModel)return grip;
+        Vector3 body=space.MultiplyPoint3x4(guardHips.position)+new Vector3(0,.04f,.04f);
+        Vector3 head=space.MultiplyPoint3x4(guardHead.position)+new Vector3(0,.15f,.08f);
+        float push=0;
+        for(int i=0;i<2;i++)
+        {
+            var point=space.MultiplyPoint3x4(grip+axis*spacing*i);
+            push=Mathf.Max(push,FrontClearance(point,body,new Vector3(.25f,.32f,.24f),.06f));
+            push=Mathf.Max(push,FrontClearance(point,head,new Vector3(.34f,.31f,.32f),.055f));
+        }
+        // Include the real pommel and head silhouette, not only the shaft centreline.
+        if (hammerClearancePoints != null)
+        {
+            Vector3 localGrip = space.MultiplyPoint3x4(grip);
+            foreach (Vector3 offset in hammerClearanceOffsets)
+            {
+                Vector3 point = localGrip + offset;
+                push = Mathf.Max(push, FrontClearance(point, body, new Vector3(.25f,.32f,.24f), .03f));
+                push = Mathf.Max(push, FrontClearance(point, head, new Vector3(.34f,.31f,.32f), .03f));
+            }
+        }
+        return grip+forward*push;
+    }
+    private static float FrontClearance(Vector3 point,Vector3 center,Vector3 radius,float margin)
+    {
+        Vector3 d=point-center;
+        float cross=d.x*d.x/(radius.x*radius.x)+d.y*d.y/(radius.y*radius.y);
+        if(cross>=1 || d.z < -radius.z-margin)return 0;
+        float front=center.z+radius.z*Mathf.Sqrt(1-cross)+margin;
+        return Mathf.Max(0,front-point.z);
+    }
+    private Vector3 ConstrainHammerReach(int index, Vector3 lowerGrip, Vector3 thumbAxis, Vector3 gripOffset, Vector3 facing)
+    {
+        var upper = combatBones[index]; var lower = combatBones[index + 1]; var hand = combatBones[index + 2];
+        Vector3 fingers = Vector3.ProjectOnPlane(-facing, thumbAxis).normalized;
+        Quaternion wrist = Quaternion.LookRotation(thumbAxis, fingers) * HammerWristOffset(index);
+        Vector3 palmOffset = wrist * Vector3.Scale(HammerPalmOffset(index), hand.lossyScale);
+        Vector3 target = lowerGrip + gripOffset - palmOffset;
+        float reach = (Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, hand.position)) * .97f;
+        Vector3 delta = target - upper.position;
+        return delta.magnitude > reach ? lowerGrip + upper.position + delta.normalized * reach - target : lowerGrip;
+    }
+    private void SolveHammerHand(int index, Vector3 grip, Vector3 thumbAxis, Vector3 facing)
+    {
+        var hand = combatBones[index + 2];
+        if (!hand || !combatBones[index]) return;
+        Vector3 fingers = Vector3.ProjectOnPlane(-facing, thumbAxis).normalized;
+        Quaternion wrist = Quaternion.LookRotation(thumbAxis, fingers) * HammerWristOffset(index);
+        hand.rotation = wrist;
+        Vector3 palmOffset = hand.TransformVector(HammerPalmOffset(index));
+        Vector3 wristTarget = grip - palmOffset;
+        PoseArm(index, transform.InverseTransformDirection(wristTarget - combatBones[index].position), 1f);
+        hand.rotation = wrist;
+    }
+
     private void ApplySwordHeadClearance()
     {
         if(!preventAttackHeadOverlap||guardWeight>.05f||!guardHead||!attackWeaponMesh||!combatBones[5])return;
@@ -832,10 +1116,12 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
 
     private void OnWeaponChanged(bool previous, bool current) => ApplyEquipment();
+    private void OnWeaponKindChanged(int previous, int current) => ApplyEquipment();
     private void ApplyEquipment()
     {
-        if (weaponSocket) weaponSocket.gameObject.SetActive(weaponEquipped);
-        if (shieldSocket) shieldSocket.gameObject.SetActive(weaponEquipped);
+        if (weaponSocket) weaponSocket.gameObject.SetActive(HasShield);
+        if (shieldSocket) shieldSocket.gameObject.SetActive(HasShield);
+        if (hammerSocket) hammerSocket.gameObject.SetActive(HasHammer);
         // Disabling releases a held object and restores the animated arm/chest pose.
         bool bareHandControl = localControl && !weaponEquipped;
         if (grabber) grabber.enabled = bareHandControl;
@@ -852,7 +1138,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private void SetWeaponEquippedRpc(bool equipped) => SetEquipmentOnServer(equipped);
     private void SetEquipmentOnServer(bool equipped)
     {
-        weaponEquipped = equipped && equipmentUnlocked && weaponSocket;
+        bool hasVisual = WeaponKind == MouseWeaponKind.Hammer ? hammerSocket : weaponSocket && shieldSocket;
+        weaponEquipped = equipped && equipmentUnlocked && hasVisual;
         if (!weaponEquipped) { blocking = false; ResetComboOnServer(); CancelSwingRpc(); }
         ApplyEquipment();
     }
@@ -864,7 +1151,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void UseEquipmentRackRpc() => TryEquipFromNearbyRack();
     private bool TryEquipFromNearbyRack()
     {
-        if (!weaponSocket || !shieldSocket || ServerNow < nextRackUseTime) return false;
+        if (ServerNow < nextRackUseTime) return false;
         // Resolve and validate facing, range, line of sight and availability on the server.
         var rack = LobbyEquipmentRack.FindNearest(this);
         if (!rack) return false;
@@ -878,6 +1165,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             return true;
         }
         if (rack.IsBorrowed) return false;
+        if (rack.WeaponKind == MouseWeaponKind.Hammer ? !hammerSocket : !weaponSocket || !shieldSocket) return false;
+        weaponKindState.Value = (int)rack.WeaponKind;
         borrowedRack.Value = new FixedString512Bytes(rack.RackKey);
         equipmentUnlocked = true;
         SetEquipmentOnServer(true);
@@ -891,7 +1180,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             equipmentPromptStyle = new GUIStyle(GUI.skin.box)
             { alignment = TextAnchor.MiddleCenter, fontSize = 18, wordWrap = true, padding = new RectOffset(12, 12, 8, 8) };
         string message = "[" + equipmentInteractKey + "] " + (equipmentUnlocked
-            ? "Return Sword + Shield" : nearbyEquipmentRack.EquipPrompt);
+            ? nearbyEquipmentRack.ReturnPrompt : nearbyEquipmentRack.EquipPrompt);
         if (weaponEquipped && equipmentToggleKey != Key.None) message += "  |  [" + equipmentToggleKey + "] Bare hands";
         float width = Mathf.Min(560, Screen.width - 24);
         GUI.Box(new Rect((Screen.width - width) * .5f, Screen.height - 100, width, 60), message, equipmentPromptStyle);

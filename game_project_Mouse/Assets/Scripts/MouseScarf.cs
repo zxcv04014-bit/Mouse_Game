@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [ExecuteAlways]
-[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+[DisallowMultipleComponent]
 public sealed class MouseScarf : MonoBehaviour
 {
     public enum ScarfColor { Red, Blue, Yellow, Custom }
+    public int PlayerColorIndex => (int)color;
     public void SetPlayerColor(int index)
     {
         color = (ScarfColor)Mathf.Clamp(index, 0, 2);
@@ -37,7 +38,7 @@ public sealed class MouseScarf : MonoBehaviour
 
     private Mesh generatedMesh;
     private MeshFilter filter;
-    private MeshRenderer meshRenderer;
+    private Renderer meshRenderer;
     private MaterialPropertyBlock propertyBlock;
     private int lastShapeHash;
     private Color lastColor;
@@ -52,7 +53,8 @@ public sealed class MouseScarf : MonoBehaviour
     private void OnEnable()
     {
         filter = GetComponent<MeshFilter>();
-        meshRenderer = GetComponent<MeshRenderer>();
+        meshRenderer = GetComponent<SkinnedMeshRenderer>();
+        if (!meshRenderer) meshRenderer = GetComponent<MeshRenderer>();
         lastShapeHash = 0;
         characterBody = GetComponentInParent<Rigidbody>();
         motionRoot = characterBody != null ? characterBody.transform : transform.root;
@@ -68,7 +70,7 @@ public sealed class MouseScarf : MonoBehaviour
     private void LateUpdate()
     {
         Refresh();
-        if (Application.isPlaying) UpdateClothMotion();
+        if (Application.isPlaying && filter) UpdateClothMotion();
     }
 
     private void UpdateClothMotion()
@@ -155,12 +157,12 @@ public sealed class MouseScarf : MonoBehaviour
 
     private void Refresh()
     {
-        if (filter == null || meshRenderer == null) return;
+        if (meshRenderer == null) return;
         int shapeHash = outerRadius.GetHashCode() ^ (innerRadius.GetHashCode() * 7)
             ^ (bandHeight.GetHashCode() * 13) ^ (tailLength.GetHashCode() * 23)
             ^ (tailWidth.GetHashCode() * 29) ^ (tailOutset.GetHashCode() * 41)
             ^ (hangBehind ? 31 : 37);
-        if (generatedMesh == null || shapeHash != lastShapeHash)
+        if (filter && (generatedMesh == null || shapeHash != lastShapeHash))
         {
             BuildMesh();
             lastShapeHash = shapeHash;

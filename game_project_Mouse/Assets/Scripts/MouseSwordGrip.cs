@@ -16,6 +16,8 @@ public sealed class MouseSwordGrip : MonoBehaviour
     [SerializeField, Range(0, 1)] private float gripStrength = 1;
     [Tooltip("Local finger rotations for this mouse's sword handle. Does not change the wrist.")]
     [SerializeField] private FingerPose[] fingers = new FingerPose[0];
+    [SerializeField] private FingerPose[] hammerSupportFingers = new FingerPose[0];
+    private FingerPose[] hammerFingers, appliedFingers;
     private NetworkMousePlayer player;
     private Quaternion[] animated;
     private bool applied;
@@ -28,8 +30,8 @@ public sealed class MouseSwordGrip : MonoBehaviour
     public void RestorePose()
     {
         if (!applied) return;
-        for (int i = 0; i < fingers.Length && i < animated.Length; i++)
-            if (fingers[i].bone) fingers[i].bone.localRotation = animated[i];
+        for (int i = 0; i < appliedFingers.Length && i < animated.Length; i++)
+            if (appliedFingers[i].bone) appliedFingers[i].bone.localRotation = animated[i];
         applied = false;
     }
 
@@ -37,12 +39,18 @@ public sealed class MouseSwordGrip : MonoBehaviour
     {
         if (!player) player = GetComponent<NetworkMousePlayer>();
         if (!holdSwordGrip || gripStrength <= 0 || !player || !player.HasWeapon || player.UsesUnmodifiedSwordAttack) return;
-        if (animated == null || animated.Length != fingers.Length) animated = new Quaternion[fingers.Length];
-        // Repeated preview calls must not accumulate the override.
         RestorePose();
-        for (int i = 0; i < fingers.Length; i++)
+        if (player.HasHammer && hammerFingers == null)
         {
-            var finger = fingers[i];
+            hammerFingers = new FingerPose[fingers.Length + hammerSupportFingers.Length];
+            Array.Copy(fingers, hammerFingers, fingers.Length);
+            Array.Copy(hammerSupportFingers, 0, hammerFingers, fingers.Length, hammerSupportFingers.Length);
+        }
+        appliedFingers = player.HasHammer ? hammerFingers : fingers;
+        if (animated == null || animated.Length != appliedFingers.Length) animated = new Quaternion[appliedFingers.Length];
+        for (int i = 0; i < appliedFingers.Length; i++)
+        {
+            var finger = appliedFingers[i];
             if (!finger.bone) continue;
             animated[i] = finger.bone.localRotation;
             finger.bone.localRotation = Quaternion.Slerp(animated[i], Quaternion.Euler(finger.localEuler), gripStrength);

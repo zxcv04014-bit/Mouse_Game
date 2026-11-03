@@ -7,6 +7,7 @@ public sealed class MouseBlink : MonoBehaviour
 {
     public SkinnedMeshRenderer target;
     public Mesh eyelidMesh;
+    public SkinnedMeshRenderer[] importedEyelids = new SkinnedMeshRenderer[0];
     public Material skinMaterial;
     public Material creaseMaterial;
     public bool automaticBlink = true;
@@ -87,6 +88,18 @@ public sealed class MouseBlink : MonoBehaviour
     // The eyelid child is transient. Prefabs/scenes store only this component and asset references.
     public void Apply()
     {
+        if (importedEyelids != null && importedEyelids.Length > 0)
+        {
+            float value = Mathf.Clamp01(closedAmount);
+            foreach (var renderer in importedEyelids)
+            {
+                if (!renderer || !renderer.sharedMesh) continue;
+                int shape = renderer.sharedMesh.GetBlendShapeIndex("Blink");
+                if (shape >= 0) renderer.SetBlendShapeWeight(shape, value * 100f);
+                renderer.enabled = (!target || target.enabled) && value > .01f;
+            }
+            return;
+        }
         if (!target) target = GetComponent<SkinnedMeshRenderer>();
         if (!target || !eyelidMesh || !skinMaterial || !creaseMaterial) return;
         if (!eyelids)

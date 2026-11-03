@@ -28,6 +28,8 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     [SerializeField, Range(200, 650)] private float logoWidth = 460;
     [SerializeField] private Vector2 logoOffset;
     [SerializeField, Min(0)] private float logoButtonGap = 32;
+    [Header("Compact menu position")]
+    [SerializeField] private Vector2 compactMenuOffset = new Vector2(24, -336);
     [Header("Controls")]
     [SerializeField] private Key menuKey = Key.Tab;
     [SerializeField] private bool allowLanOptions = true;
@@ -117,6 +119,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         backdrop.SetActive(menuVisible);
         UpdateBackground(menuVisible && blurBackground);
         collapsed.SetActive(online && !expanded);
+        collapsed.GetComponent<RectTransform>().anchoredPosition = compactMenuOffset;
         offline.SetActive(!online);
         connected.SetActive(online);
         lanToggle.gameObject.SetActive(!online && !rooms.IsJoining && allowLanOptions && rooms.ShowLanFallback);
@@ -265,7 +268,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
         cancelButton = ButtonAt("Cancel connection", offlineControls, "접속 취소", new Vector2(0, -290), new Vector2(menuWidth, 34), dark, cream, 17);
         cancelButton.gameObject.SetActive(false);
-        collapsed = Group("Compact room bar", root.transform, new Vector2(24, -24));
+        collapsed = Group("Compact room bar", root.transform, compactMenuOffset);
         unfoldButton = ButtonAt("Room menu shortcut", collapsed.transform, "", Vector2.zero, new Vector2(440, 48), dark, cream, 16, true);
         compactText = unfoldButton.GetComponentInChildren<Text>();
         collapsed.SetActive(false);
