@@ -38,7 +38,7 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     private int activePadCount { get => activePadCountState.Value; set => activePadCountState.Value = value; }
     private int previousPlayerCount = -1;
     private double departAt;
-    private bool missingSceneReported;
+    private bool missingSceneReported, sceneTransitionRequested;
     private readonly List<NetworkObject> players = new List<NetworkObject>(3);
     public bool ExitUnlocked => exitUnlocked;
     public int ReadyMask => readyMask;
@@ -48,7 +48,7 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
         readyMaskState.OnValueChanged += OnReadyChanged;
         exitUnlockedState.OnValueChanged += OnUnlockedChanged;
         activePadCountState.OnValueChanged += OnPadCountChanged;
-        if (IsServer) { previousPlayerCount = -1; activePadCount = readyMask = 0; exitUnlocked = departing = false; }
+        if (IsServer) { sceneTransitionRequested = false; previousPlayerCount = -1; activePadCount = readyMask = 0; exitUnlocked = departing = false; }
         ApplyVisuals(); SetDoorPose(exitUnlocked ? 1f : 0f);
     }
     public override void OnNetworkDespawn()
@@ -134,7 +134,7 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     {
         // Every peer animates from the server's synchronized ready state.
         AnimateDoor(Time.deltaTime);
-        if (!IsSpawned || !IsServer) return;
+        if (!IsSpawned || !IsServer || sceneTransitionRequested) return;
         players.Clear();
         foreach (var connection in NetworkManager.ConnectedClients.Values)
             if (connection.PlayerObject && connection.PlayerObject.GetComponent<NetworkMousePlayer>()) players.Add(connection.PlayerObject);
@@ -183,8 +183,25 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
             if (!missingSceneReported) Debug.LogWarning("Lobby destination is missing from Build Profiles. Set MouseLobbyFlow.Game Scene.", this);
             missingSceneReported = true; departing = false; return;
         }
-        if (NetworkManager.SceneManager.LoadScene(System.IO.Path.GetFileNameWithoutExtension(gameScene), UnityEngine.SceneManagement.LoadSceneMode.Single) != SceneEventProgressStatus.Started)
-        { departing = false; return; }
-        enabled = false; // One scene change, even while loading asynchronously.
+        sceneTransitionRequested = true;
+        StartCoroutine(LoadDestination());
+    }
+    private System.Collections.IEnumerator LoadDestination()
+    {
+        var session = NetworkManager.GetComponent<MouseNetworkSession>();
+        if (session) session.PrepareSceneTransition(); else MouseSceneTransition.Cover();
+        while (!MouseSceneTransition.IsCovered && IsSpawned && NetworkManager && NetworkManager.IsListening) yield return null;
+        yield return new WaitForEndOfFrame();
+        if (!IsSpawned || !IsServer || !NetworkManager || !NetworkManager.IsListening)
+        { sceneTransitionRequested = false; MouseSceneTransition.Reveal(); yield break; }
+        var result = NetworkManager.SceneManager.LoadScene(System.IO.Path.GetFileNameWithoutExtension(gameScene), UnityEngine.SceneManagement.LoadSceneMode.Single);
+        if (result != SceneEventProgressStatus.Started)
+        {
+            sceneTransitionRequested = departing = false;
+            MouseSceneTransition.Reveal();
+            Debug.LogWarning("Scene transition could not start: " + result, this);
+            yield break;
+        }
+        enabled = false;
     }
 }

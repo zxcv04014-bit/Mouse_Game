@@ -12,6 +12,8 @@ public sealed class MousePartyHud : MonoBehaviour
     [SerializeField] private Vector2 offset = new Vector2(24, -24);
     [SerializeField, Range(1, 8)] private int defaultHeartCount = 4;
     [SerializeField] private bool previewInEditor = true;
+    [SerializeField, Range(1f, 1.4f)] private float localPlayerScale = 1.12f;
+    [SerializeField, Range(.5f, .9f)] private float teammateScale = .68f;
     [SerializeField, HideInInspector] private Canvas hudCanvas;
     [SerializeField, HideInInspector] private RectTransform partyRoot;
     [SerializeField, HideInInspector] private PortraitRow[] rows;
@@ -20,6 +22,7 @@ public sealed class MousePartyHud : MonoBehaviour
         public RectTransform root;
         public RawImage scarf;
         public RawImage[] hearts;
+        public Text healthText;
     }
     private struct HeartState { public int current, maximum; }
     private readonly Dictionary<ulong, HeartState> health = new Dictionary<ulong, HeartState>();
@@ -67,7 +70,7 @@ public sealed class MousePartyHud : MonoBehaviour
             foreach (var player in FindObjectsByType<NetworkMousePlayer>(FindObjectsSortMode.None))
                 if (player.IsSpawned) players.Add(player);
             players.Sort((a, b) => {
-                int local = b.IsOwner.CompareTo(a.IsOwner);
+                int local = (b.OwnerClientId == manager.LocalClientId).CompareTo(a.OwnerClientId == manager.LocalClientId);
                 return local != 0 ? local : a.OwnerClientId.CompareTo(b.OwnerClientId);
             });
         }
@@ -77,6 +80,13 @@ public sealed class MousePartyHud : MonoBehaviour
             bool visible = preview || i < players.Count;
             row.root.gameObject.SetActive(visible);
             if (!visible) continue;
+            bool isLocal = preview ? i == 0 : players[i].OwnerClientId == manager.LocalClientId;
+            float y = i == 0 ? 0 : 136 + (i - 1) * 80;
+            row.root.anchoredPosition = new Vector2(i == 0 ? 0 : 14, -y);
+            row.root.localScale = Vector3.one * (isLocal ? localPlayerScale : teammateScale);
+            var capsule = row.root.Find("Heart capsule") as RectTransform;
+            if (capsule) capsule.sizeDelta = new Vector2(244, 82);
+            if (!row.healthText) row.healthText = HealthLabel(row.root);
             int colorIndex = i;
             var state = new HeartState { current = defaultHeartCount, maximum = defaultHeartCount };
             if (!preview)
@@ -84,10 +94,14 @@ public sealed class MousePartyHud : MonoBehaviour
                 var player = players[i];
                 var scarf = player.GetComponentInChildren<MouseScarf>(true);
                 colorIndex = scarf ? scarf.PlayerColorIndex : 0;
+                var combatHealth = player.GetComponent<MouseHealth>();
                 HeartState supplied;
-                if (health.TryGetValue(player.OwnerClientId, out supplied)) state = supplied;
+                if (combatHealth && combatHealth.IsSpawned) state = new HeartState { current = combatHealth.CurrentHearts, maximum = combatHealth.MaximumHearts };
+                else if (health.TryGetValue(player.OwnerClientId, out supplied)) state = supplied;
             }
             SetRegion(row.scarf, Scarves[Mathf.Clamp(colorIndex, 0, 2)]);
+            row.healthText.text = (isLocal ? "YOU   " : "") + state.current + " / " + state.maximum;
+            row.healthText.fontSize = isLocal ? 17 : 15;
             // Keep four hearts generous; scale longer health rows to fit the same capsule.
             float spacing = 176f / Mathf.Max(4, state.maximum);
             float width = Mathf.Min(38, spacing - 5);
@@ -95,7 +109,7 @@ public sealed class MousePartyHud : MonoBehaviour
             {
                 var image = row.hearts[h];
                 image.gameObject.SetActive(h < state.maximum);
-                Place(image.rectTransform, new Vector2(110 + h * spacing, -37), new Vector2(width, 36));
+                Place(image.rectTransform, new Vector2(110 + h * spacing, -56), new Vector2(width, 36));
                 SetRegion(image, h < state.current ? FullHeart : EmptyHeart);
             }
         }
@@ -125,15 +139,27 @@ public sealed class MousePartyHud : MonoBehaviour
             float y = i == 0 ? 0 : 118 + (i - 1) * 96;
             var root = Group(i == 0 ? "Local player" : "Teammate " + i, partyRoot, new Vector2(0, -y), new Vector2(312, 108));
             if (i > 0) root.localScale = Vector3.one * .82f;
-            Picture("Heart capsule", root, Panel, new Vector2(62, -24), new Vector2(244, 64));
+            Picture("Heart capsule", root, Panel, new Vector2(62, -24), new Vector2(244, 82));
             Picture("Ivory portrait frame", root, Frame, Vector2.zero, new Vector2(104, 104));
             Picture("Faceless mouse", root, Mouse, new Vector2(9, -7), new Vector2(86, 79));
             var scarf = Picture("Player scarf", root, Scarves[i], new Vector2(23, -65), new Vector2(64, 42));
             var hearts = new RawImage[8];
-            for (int h = 0; h < hearts.Length; h++) hearts[h] = Picture("Heart " + (h + 1), root, FullHeart, new Vector2(110 + h * 44, -37), new Vector2(38, 36));
-            rows[i] = new PortraitRow { root = root, scarf = scarf, hearts = hearts };
+            for (int h = 0; h < hearts.Length; h++) hearts[h] = Picture("Heart " + (h + 1), root, FullHeart, new Vector2(110 + h * 44, -56), new Vector2(38, 36));
+            rows[i] = new PortraitRow { root = root, scarf = scarf, hearts = hearts, healthText = HealthLabel(root) };
         }
         RefreshRoster();
+    }
+
+    private Text HealthLabel(Transform parent)
+    {
+        var rect = Group("Health count", parent, new Vector2(110, -28), new Vector2(176, 24));
+        var label = rect.gameObject.AddComponent<Text>();
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontStyle = FontStyle.Bold;
+        label.color = new Color(1f, .94f, .80f);
+        label.alignment = TextAnchor.MiddleLeft;
+        label.raycastTarget = false;
+        return label;
     }
 
     private RectTransform Group(string label, Transform parent, Vector2 position, Vector2 size)

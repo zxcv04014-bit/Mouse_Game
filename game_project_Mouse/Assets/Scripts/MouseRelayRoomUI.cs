@@ -22,7 +22,7 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
     [SerializeField, Min(5f)] private float connectionTimeout = 20f;
     private string joinCodeInput = "", hostedJoinCode = "";
     private string status = "방을 만들거나 참가 코드를 입력하세요.";
-    private bool busy, joining, returningToLobby;
+    private bool busy, joining, returningToLobby, shutdownForReturn;
     private float joinStartedAt;
     public string HostedJoinCode => hostedJoinCode;
     public string Status => status;
@@ -167,27 +167,37 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
 
     public void StopSession()
     {
-        networkManager.Shutdown(); joining = busy = false; hostedJoinCode = "";
+        joining = busy = false; hostedJoinCode = "";
         status = "연결을 종료했습니다.";
-        QueueReturnToLobby();
+        if (SceneManager.GetActiveScene().name == "MouseLobby") networkManager.Shutdown();
+        QueueReturnToLobby(true);
     }
 
-    private void QueueReturnToLobby()
+    private void QueueReturnToLobby(bool stopNetwork = false)
     {
-        if (returningToLobby || SceneManager.GetActiveScene().name == "MouseLobby") return;
+        shutdownForReturn |= stopNetwork;
+        if (returningToLobby) return;
+        if (SceneManager.GetActiveScene().name == "MouseLobby") { shutdownForReturn = false; MouseSceneTransition.Reveal(); return; }
         returningToLobby = true;
         StartCoroutine(ReturnToLobby());
     }
 
     private System.Collections.IEnumerator ReturnToLobby()
     {
+        MouseSceneTransition.Cover();
+        while (!MouseSceneTransition.IsCovered) yield return null;
+        yield return new WaitForEndOfFrame();
+        if (shutdownForReturn && networkManager && networkManager.IsListening) networkManager.Shutdown();
         while (networkManager && (networkManager.IsListening || networkManager.ShutdownInProgress)) yield return null;
-        yield return SceneManager.LoadSceneAsync("MouseLobby");
-        returningToLobby = false;
+        var loading = SceneManager.LoadSceneAsync("MouseLobby");
+        if (loading != null) yield return loading;
+        MouseSceneTransition.Reveal();
+        returningToLobby = shutdownForReturn = false;
     }
 
     private void OnGUI()
     {
+        if (MouseSceneTransition.IsTransitioning) return;
         if (GetComponent<MouseRoomMenuView>()) return;
         if (SceneManager.GetActiveScene().name != "MouseLobby" && networkManager.IsListening) return;
         GUILayout.BeginArea(new Rect(16, 16, 350, 280), GUI.skin.box);

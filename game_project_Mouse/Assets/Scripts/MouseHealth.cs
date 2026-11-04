@@ -1,0 +1,203 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Only the server changes HP. The same component can be used by players and enemies.
+[DisallowMultipleComponent, RequireComponent(typeof(NetworkObject))]
+public sealed class MouseHealth : NetworkBehaviour
+{
+    [SerializeField, Min(1)] private int maximumHearts = 4;
+    [SerializeField, Min(0)] private float hurtInvulnerability = .65f;
+    [SerializeField, Min(.1f)] private float respawnSeconds = 3f;
+    [Header("Practice target")]
+    [SerializeField] private bool practiceTarget;
+    [SerializeField, Min(.1f)] private float practiceResetSeconds = 5f;
+    private double practiceResetAt = -1;
+    [Header("Model hit flash")]
+    [SerializeField] private Material hitFlashMaterial;
+    [SerializeField, Range(.03f, .5f)] private float hitFlashSeconds = .09f;
+    private readonly List<Renderer> flashRenderers = new List<Renderer>();
+    private readonly List<Material[]> normalMaterials = new List<Material[]>();
+    private readonly List<Material[]> flashMaterials = new List<Material[]>();
+    private readonly Dictionary<Material, Material> texturedFlashMaterials = new Dictionary<Material, Material>();
+    private bool modelFlashing;
+    private float modelFlashUntil;
+    private readonly NetworkVariable<int> current = new NetworkVariable<int>(4);
+    private readonly NetworkVariable<int> maximum = new NetworkVariable<int>(4);
+    private NetworkMousePlayer player;
+    private double nextDamageAt, respawnAt;
+    private Vector3 home;
+    private Quaternion homeRotation;
+    private Image damageScreen;
+    private Text downLabel;
+    private float flashUntil;
+    public int CurrentHearts => current.Value;
+    public int MaximumHearts => maximum.Value;
+    public bool IsDead => IsSpawned && !practiceTarget && current.Value <= 0;
+    public bool IsPlayer => player;
+    public float LastHitTime { get; private set; } = -100f;
+    public bool LastHitBlocked { get; private set; }
+    private double Now => NetworkManager.ServerTime.Time;
+    private void Awake() => player = GetComponent<NetworkMousePlayer>();
+    public override void OnNetworkSpawn()
+    {
+        home = transform.position; homeRotation = transform.rotation;
+        current.OnValueChanged += OnHealthChanged;
+        if (IsServer) { maximum.Value = Mathf.Max(1, maximumHearts); current.Value = maximum.Value; practiceResetAt = -1; }
+        if (player) player.ApplyCombatLifeState();
+        PublishHud();
+    }
+    public override void OnNetworkDespawn()
+    {
+        current.OnValueChanged -= OnHealthChanged;
+        EndModelFlash();
+        if (damageScreen && damageScreen.canvas) Destroy(damageScreen.canvas.gameObject);
+    }
+    private void OnHealthChanged(int before, int after)
+    {
+        if (after < before)
+        {
+            RegisterHitFeedback();
+        }
+        else if (after > before) EndModelFlash();
+        if (player) player.ApplyCombatLifeState();
+        PublishHud();
+    }
+    private void RegisterHitFeedback()
+    {
+        LastHitTime = Time.time; LastHitBlocked = false; flashUntil = Time.unscaledTime + .25f;
+        BeginModelFlash();
+    }
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+    private void PracticeHitFeedbackRpc() => RegisterHitFeedback();
+
+    private Material TexturedFlash(Material source)
+    {
+        if (!source) return hitFlashMaterial;
+        if (texturedFlashMaterials.TryGetValue(source, out var cached)) return cached;
+        var material = new Material(hitFlashMaterial) { name = source.name + " (Hit Flash)", hideFlags = HideFlags.HideAndDontSave };
+        string texture = source.HasProperty("_BaseMap") ? "_BaseMap" : source.HasProperty("_MainTex") ? "_MainTex" : null;
+        if (texture != null)
+        {
+            material.SetTexture("_BaseMap", source.GetTexture(texture));
+            material.SetTextureScale("_BaseMap", source.GetTextureScale(texture));
+            material.SetTextureOffset("_BaseMap", source.GetTextureOffset(texture));
+        }
+        var color = source.HasProperty("_BaseColor") ? source.GetColor("_BaseColor") : source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white;
+        material.SetColor("_BaseColor", color);
+        texturedFlashMaterials.Add(source, material);
+        return material;
+    }
+    public override void OnDestroy()
+    {
+        EndModelFlash();
+        foreach (var material in texturedFlashMaterials.Values)
+            if (material) { if (Application.isPlaying) Destroy(material); else DestroyImmediate(material); }
+        base.OnDestroy();
+    }
+    private void BeginModelFlash()
+    {
+        if (!hitFlashMaterial) return;
+        if (flashRenderers.Count == 0)
+        {
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.GetComponentInParent<MouseHealth>() != this) continue;
+                var originals = renderer.sharedMaterials;
+                if (originals.Length == 0) continue;
+                var replacements = new Material[originals.Length];
+                for (int i = 0; i < replacements.Length; i++) replacements[i] = TexturedFlash(originals[i]);
+                flashRenderers.Add(renderer); normalMaterials.Add(originals); flashMaterials.Add(replacements);
+            }
+        }
+        if (!modelFlashing)
+            for (int i = 0; i < flashRenderers.Count; i++)
+                if (flashRenderers[i]) flashRenderers[i].sharedMaterials = flashMaterials[i];
+        modelFlashing = true;
+        modelFlashUntil = Time.unscaledTime + hitFlashSeconds;
+    }
+    private void EndModelFlash()
+    {
+        if (!modelFlashing) return;
+        for (int i = 0; i < flashRenderers.Count; i++)
+            if (flashRenderers[i]) flashRenderers[i].sharedMaterials = normalMaterials[i];
+        modelFlashing = false;
+    }
+    private void LateUpdate()
+    { if (modelFlashing && Time.unscaledTime >= modelFlashUntil) EndModelFlash(); }
+    private void OnDisable() => EndModelFlash();
+
+    private void PublishHud()
+    {
+        if (!player) return;
+        var hud = FindFirstObjectByType<MousePartyHud>();
+        if (hud) hud.SetHearts(OwnerClientId, current.Value, maximum.Value);
+    }
+    public bool TakeDamage(int amount, Vector3 source)
+    {
+        if (!IsSpawned || !IsServer || amount <= 0 || IsDead || Now < nextDamageAt) return false;
+        if (player && player.IsBlocking)
+        {
+            Vector3 toward = Vector3.ProjectOnPlane(source - transform.position, Vector3.up);
+            if (toward.sqrMagnitude > .001f && Vector3.Angle(transform.forward, toward) <= 75f)
+            { BlockFeedbackRpc(); return false; }
+        }
+        nextDamageAt = Now + hurtInvulnerability;
+        int before = current.Value;
+        current.Value = Mathf.Max(0, before - amount);
+        if (practiceTarget)
+        {
+            practiceResetAt = Now + practiceResetSeconds;
+            // At zero HP it remains hittable; unchanged NetworkVariables need an explicit cue.
+            if (current.Value == before) PracticeHitFeedbackRpc();
+        }
+        if (IsDead) respawnAt = Now + respawnSeconds;
+        return true;
+    }
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+    private void BlockFeedbackRpc()
+    { LastHitTime = Time.time; LastHitBlocked = true; flashUntil = Time.unscaledTime + .18f; }
+    private void Update()
+    {
+        if (!IsSpawned) return;
+        if (IsServer && practiceTarget && practiceResetAt >= 0 && Now >= practiceResetAt)
+        { current.Value = maximum.Value; practiceResetAt = -1; }
+        if (IsServer && IsDead && Now >= respawnAt) Respawn();
+        if (!player || !IsOwner) return;
+        if (!damageScreen && (IsDead || flashUntil > Time.unscaledTime)) BuildFeedback();
+        if (!damageScreen) return;
+        float alpha = IsDead ? .32f : Mathf.Clamp01((flashUntil - Time.unscaledTime) / .25f) * .22f;
+        damageScreen.color = LastHitBlocked ? new Color(1f, .75f, .2f, alpha) : new Color(.75f, .03f, .04f, alpha);
+        downLabel.enabled = IsDead;
+    }
+    private void Respawn()
+    {
+        Vector3 position = home; Quaternion rotation = homeRotation;
+        if (player)
+        {
+            var points = FindObjectsByType<MouseNetworkSpawnPoint>(FindObjectsSortMode.None);
+            System.Array.Sort(points, (a,b) => string.CompareOrdinal(a.name,b.name));
+            int slot = 0;
+            foreach (ulong id in NetworkManager.ConnectedClientsIds) { if (id == OwnerClientId) break; slot++; }
+            if (points.Length > 0) { var point = points[slot % points.Length].transform; position = point.position; rotation = point.rotation; }
+            var sync = GetComponent<MouseOwnerNetworkTransform>();
+            if (sync) sync.MoveToSceneSpawnRpc(position, rotation);
+        }
+        nextDamageAt = Now + 1f;
+        current.Value = maximum.Value;
+    }
+    private void BuildFeedback()
+    {
+        var root = new GameObject("Combat feedback", typeof(RectTransform), typeof(Canvas));
+        root.transform.SetParent(transform, false);
+        var canvas = root.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 60;
+        var screen = new GameObject("Damage flash", typeof(RectTransform), typeof(Image)); screen.transform.SetParent(root.transform,false);
+        var rect = screen.GetComponent<RectTransform>(); rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+        damageScreen = screen.GetComponent<Image>(); damageScreen.raycastTarget = false;
+        var label = new GameObject("Respawn message", typeof(RectTransform), typeof(Text)); label.transform.SetParent(root.transform,false);
+        var textRect = label.GetComponent<RectTransform>(); textRect.sizeDelta = new Vector2(500,70); textRect.anchoredPosition = Vector2.zero;
+        downLabel = label.GetComponent<Text>(); downLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); downLabel.fontSize = 30;
+        downLabel.alignment = TextAnchor.MiddleCenter; downLabel.color = Color.white; downLabel.text = "Respawning..."; downLabel.raycastTarget = false;
+    }
+}

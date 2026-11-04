@@ -9,6 +9,10 @@ public sealed class MouseNetworkSession : MonoBehaviour
 {
     [SerializeField, Range(2, 3)] private int maxPlayers = 3;
     public int MaxPlayers { get => maxPlayers; set => maxPlayers = Mathf.Clamp(value, 2, 3); }
+    [Header("Scene transition")]
+    [SerializeField, Range(.1f, 2f)] private float sceneFadeOutSeconds = .45f;
+    [SerializeField, Range(.1f, 2f)] private float sceneFadeInSeconds = .65f;
+    private const string FadeMessage = "Mouse.SceneFade";
     private NetworkManager manager;
     public static NetworkObject LocalPlayer => NetworkManager.Singleton && NetworkManager.Singleton.IsClient
         ? NetworkManager.Singleton.LocalClient?.PlayerObject : null;
@@ -19,6 +23,7 @@ public sealed class MouseNetworkSession : MonoBehaviour
         if (NetworkManager.Singleton && NetworkManager.Singleton != manager)
         { Destroy(gameObject); return; }
         Application.runInBackground = true;
+        MouseSceneTransition.Configure(sceneFadeOutSeconds, sceneFadeInSeconds);
         manager.ConnectionApprovalCallback = Approve;
         manager.OnServerStarted += OnServerStarted;
         manager.OnClientStarted += OnServerStarted;
@@ -30,6 +35,7 @@ public sealed class MouseNetworkSession : MonoBehaviour
         manager.OnServerStarted -= OnServerStarted;
         manager.OnClientStarted -= OnServerStarted;
         if (manager.SceneManager != null) manager.SceneManager.OnSceneEvent -= OnSceneEvent;
+        if (manager.CustomMessagingManager != null) manager.CustomMessagingManager.UnregisterNamedMessageHandler(FadeMessage);
         manager.ConnectionApprovalCallback -= Approve;
     }
 
@@ -59,6 +65,7 @@ public sealed class MouseNetworkSession : MonoBehaviour
     {
         manager.SceneManager.OnSceneEvent -= OnSceneEvent;
         manager.SceneManager.OnSceneEvent += OnSceneEvent;
+        manager.CustomMessagingManager.RegisterNamedMessageHandler(FadeMessage, OnFadeMessage);
         if (manager.IsHost && manager.LocalClient.PlayerObject)
         {
             var markers = SpawnMarkers();
@@ -68,8 +75,32 @@ public sealed class MouseNetworkSession : MonoBehaviour
         }
     }
 
+    public void PrepareSceneTransition()
+    {
+        if (!manager || !manager.IsServer || !manager.IsListening) return;
+        MouseSceneTransition.Cover();
+        using (var writer = new Unity.Netcode.FastBufferWriter(sizeof(float) * 2, Unity.Collections.Allocator.Temp))
+        {
+            writer.WriteValueSafe(sceneFadeOutSeconds); writer.WriteValueSafe(sceneFadeInSeconds);
+            foreach (ulong id in manager.ConnectedClientsIds)
+                if (id != manager.LocalClientId) manager.CustomMessagingManager.SendNamedMessage(FadeMessage, id, writer);
+        }
+    }
+    private void OnFadeMessage(ulong sender, FastBufferReader reader)
+    {
+        if (sender != NetworkManager.ServerClientId) return;
+        reader.ReadValueSafe(out float fadeOut); reader.ReadValueSafe(out float fadeIn);
+        MouseSceneTransition.Configure(fadeOut, fadeIn);
+        MouseSceneTransition.Cover();
+    }
+
     private void OnSceneEvent(SceneEvent sceneEvent)
     {
+        if ((sceneEvent.SceneEventType == SceneEventType.Load || (sceneEvent.SceneEventType == SceneEventType.Synchronize && sceneEvent.ClientId == manager.LocalClientId))
+            && !MouseSceneTransition.IsTransitioning) MouseSceneTransition.Cover(true);
+        if (sceneEvent.SceneEventType == SceneEventType.SynchronizeComplete && sceneEvent.ClientId == manager.LocalClientId)
+            MouseSceneTransition.Reveal();
+        if (sceneEvent.SceneEventType == SceneEventType.LoadEventCompleted) MouseSceneTransition.Reveal();
         if ((sceneEvent.SceneEventType == SceneEventType.LoadComplete && sceneEvent.ClientId == manager.LocalClientId)
             || sceneEvent.SceneEventType == SceneEventType.LoadEventCompleted)
         {
