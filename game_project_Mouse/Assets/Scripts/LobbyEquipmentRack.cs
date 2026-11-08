@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-public enum MouseWeaponKind { SwordAndShield, Hammer }
+public enum MouseWeaponKind { SwordAndShield, Hammer, Bow }
 
 // One shared equipment set; the borrowing player replicates its source rack.
 [DisallowMultipleComponent]
@@ -11,7 +11,7 @@ public sealed class LobbyEquipmentRack : MonoBehaviour
     private static readonly HashSet<LobbyEquipmentRack> Active = new HashSet<LobbyEquipmentRack>();
     [SerializeField] private MouseWeaponKind weaponKind;
     public MouseWeaponKind WeaponKind => weaponKind;
-    public string ReturnPrompt => weaponKind == MouseWeaponKind.Hammer ? "Return Hammer" : "Return Sword + Shield";
+    public string ReturnPrompt => weaponKind == MouseWeaponKind.Bow ? "Return Bow" : weaponKind == MouseWeaponKind.Hammer ? "Return Hammer" : "Return Sword + Shield";
     [Header("Interaction")]
     [SerializeField] private Transform interactionPoint;
     [SerializeField, Min(.25f)] private float interactionRange = 1.65f;

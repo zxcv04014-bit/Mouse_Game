@@ -1333,9 +1333,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9755675f6374042459380a8128864163, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyEquipmentRack
+  weaponKind: 0
   interactionPoint: {fileID: 4537542136981456193}
   interactionRange: 1.65
   requireLineOfSight: 1
+  maximumFacingAngle: 65
+  displayEquipment: {fileID: 0}
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3556,7 +3559,7 @@ GameObject:
   - component: {fileID: 5689989577313231315}
   - component: {fileID: 9140554370681407280}
   m_Layer: 0
-  m_Name: Needle_Sword
+  m_Name: CheeseSword display
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3571,8 +3574,8 @@ Transform:
   m_GameObject: {fileID: 5440545274398155376}
   serializedVersion: 2
   m_LocalRotation: {x: 0.49999994, y: -0.49999994, z: 0.5000001, w: 0.5000001}
-  m_LocalPosition: {x: 0.6690342, y: -0.9202154, z: 0.86181444}
-  m_LocalScale: {x: 79.166855, y: 79.166916, z: 79.166916}
+  m_LocalPosition: {x: 0.66772735, y: -0.91875386, z: 0.81330264}
+  m_LocalScale: {x: 1.5769615, y: 1.5769618, z: 1.576962}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3731122264957252287}
@@ -3584,7 +3587,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5440545274398155376}
-  m_Mesh: {fileID: 4300000, guid: 397be406c370fab49b48071a630abe60, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 9bcd82a9d7b2b14419ba68a77ffa6f43, type: 2}
 --- !u!23 &9140554370681407280
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3610,7 +3613,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9c910fdb43f326544ace075b8e76a19d, type: 2}
+  - {fileID: 2100000, guid: 59d568450abfd4246aa7d5651877fbd2, type: 2}
   - {fileID: 2100000, guid: 9a2ee055af5a94d43afe16af0ca1e5d9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0

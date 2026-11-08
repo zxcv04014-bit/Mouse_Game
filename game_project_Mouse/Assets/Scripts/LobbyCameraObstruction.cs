@@ -12,23 +12,34 @@ public sealed class LobbyCameraObstruction : MonoBehaviour
     [SerializeField, Tooltip("Do not zoom into the player when their carried prop crosses the camera's view ray.")]
     private bool ignoreHeldObject = true;
     private readonly RaycastHit[] hits = new RaycastHit[64];
+    private PlayerFreeCamera followCamera;
 
     private void LateUpdate()
     {
         if (!MouseNetworkSession.LocalPlayer) return;
         Transform player = MouseNetworkSession.LocalPlayer.transform;
+        if (!followCamera) followCamera = GetComponent<PlayerFreeCamera>();
         ApplyObstruction(player, player.GetComponent<MouseGrabber>());
     }
 
     private void ApplyObstruction(Transform player, MouseGrabber grabber)
     {
         Vector3 focus = player.position + focusOffset;
-        Vector3 ray = transform.position - focus;
+        Vector3 shoulderShift = followCamera ? followCamera.BowShoulderShift : Vector3.zero;
+        Vector3 rearward = transform.position - focus - shoulderShift;
+        // Keep the shoulder offset when an obstacle only limits rearward distance.
+        Vector3 shoulder = ClearPosition(focus, focus + shoulderShift, player, grabber);
+        transform.position = ClearPosition(shoulder, shoulder + rearward, player, grabber);
+    }
+
+    private Vector3 ClearPosition(Vector3 origin, Vector3 destination, Transform player, MouseGrabber grabber)
+    {
+        Vector3 ray = destination - origin;
         float desired = ray.magnitude;
-        if (desired < 0.001f) return;
+        if (desired < 0.001f) return origin;
         Vector3 direction = ray / desired;
         float safe = desired;
-        int count = Physics.SphereCastNonAlloc(focus, probeRadius, direction, hits,
+        int count = Physics.SphereCastNonAlloc(origin, probeRadius, direction, hits,
             desired, obstructionLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
@@ -41,6 +52,6 @@ public sealed class LobbyCameraObstruction : MonoBehaviour
             if (hits[i].collider.GetComponentInParent<LobbyCeilingVisibility>()) continue;
             safe = Mathf.Min(safe, Mathf.Max(0.05f, hits[i].distance - surfacePadding));
         }
-        transform.position = focus + direction * safe;
+        return origin + direction * safe;
     }
 }

@@ -23,13 +23,52 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [SerializeField] private AnimationClip hammerAttackClip;
     [SerializeField] private AnimationClip[] hammerComboClips = new AnimationClip[3];
     [SerializeField] private AnimationClip originalHammerAttackClip;
+    [Header("Authored hammer combo")]
+    [SerializeField, Tooltip("Use the Blender attack poses and weapon animation without the holding-pose IK overlay.")]
+    private bool useAuthoredHammerAnimations;
+    [SerializeField] private GameObject authoredHammerVisual;
+    [SerializeField, Tooltip("Normalized times to continue to the next authored strike.")]
+    private Vector3 hammerComboLinkPoints = new Vector3(.82f, .82f, 1f);
+    [SerializeField, Tooltip("Normalized damage contact time for each authored strike.")]
+    private Vector3 hammerContactPoints = new Vector3(.49f, .49f, .49f);
+    private Transform[] authoredHammerTransforms;
+    private Vector3[] authoredBasePositions, authoredBaseScales;
+    private Quaternion[] authoredBaseRotations;
+    private bool authoredHammerPoseApplied;
+    private GameObject authoredHammerSampler;
+    private Transform[] authoredSampleTransforms;
     private AnimationClip currentHammerMotion;
+    [Header("Authored one-hand sword")]
+    [SerializeField] private bool useAuthoredSwordAnimations;
+    [SerializeField] private GameObject authoredSwordVisual;
+    [SerializeField, Min(.1f), Tooltip("Full sword length in world units for the carried and animated sword.")]
+    private float swordVisualLength = 1.7425f;
+    [SerializeField, Range(0f, 30f), Tooltip("Extra reach of the authored windup and follow-through, in degrees.")]
+    private float swordSwingWidth = 18f;
+    [SerializeField, Range(0f, 90f), Tooltip("Maximum wrist roll used to align the blade edge with the cut.")]
+    private float swordEdgeAlignment = 75f;
+    [SerializeField] private bool stopMovementDuringSwordAttack = true;
+    [SerializeField, Range(.1f,1)] private float swordMovementLockFraction = .9f;
+    [SerializeField] private Vector3 swordContactPoints = new Vector3(.44f,.40f,.51f);
+    private AnimationClip currentSwordMotion;
+    private Vector3 previousSwordTip;
+    private float previousSwordProgress = -1f, swordEdgeRoll;
+    private Vector3 swordTipInMesh;
+    private float authoredSwordMeshLength;
+    private AnimationClip CurrentAuthoredMotion => HasHammer ? currentHammerMotion : currentSwordMotion ? currentSwordMotion : currentHammerMotion;
     private int hammerComboStep;
     private bool hammerComboActive, hammerComboQueued;
     private double hammerComboStart, hammerComboEnd, hammerComboContinue;
     private float hammerComboDuration;
     private AnimationClip HammerClip(int step) => hammerComboClips != null && step>=1 && step<=hammerComboClips.Length && hammerComboClips[step-1] ? hammerComboClips[step-1] : hammerAttackClip;
-    [SerializeField, Range(.5f, 2f)] private float hammerAttackSpeed = 1.1f;
+    [SerializeField, Range(.5f, 2f)] private float hammerAttackSpeed = 1.25f;
+    [SerializeField, Tooltip("Stop movement input during the planted portion of a hammer attack. Gravity remains active.")]
+    private bool stopMovementDuringHammerAttack = true;
+    [SerializeField, Range(.1f, 1f), Tooltip("Portion of each strike during which movement and new jumps are blocked.")]
+    private float hammerMovementLockFraction = .9f;
+    public bool IsAttackMovementLocked => (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
+        && (HasHammer ? stopMovementDuringHammerAttack && swingRemaining > currentSwingDuration * (1f - hammerMovementLockFraction)
+            : useAuthoredSwordAnimations && stopMovementDuringSwordAttack && swingRemaining > currentSwingDuration * (1f - swordMovementLockFraction));
     private int hammerAttackLayer = -1;
     private float hammerAttackWeight;
     [SerializeField, Min(.1f)] private float hammerAttackDuration = .8f;
@@ -51,6 +90,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private readonly NetworkVariable<int> weaponKindState = new NetworkVariable<int>();
     public MouseWeaponKind WeaponKind => (MouseWeaponKind)weaponKindState.Value;
     public bool HasHammer => weaponEquipped && WeaponKind == MouseWeaponKind.Hammer;
+    public bool HasBow => weaponEquipped && WeaponKind == MouseWeaponKind.Bow;
     private bool HasShield => weaponEquipped && WeaponKind == MouseWeaponKind.SwordAndShield;
     private readonly NetworkVariable<bool> equippedState = new NetworkVariable<bool>();
     private readonly NetworkVariable<bool> unlockedState = new NetworkVariable<bool>();
@@ -136,6 +176,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Tooltip("Legacy socket blade direction. Current authored grip is configured in MouseSwordAttackTuning.")]
     [SerializeField] private Vector3 attackBladeAxisInHand = Vector3.forward;
     private MeshFilter attackWeaponMesh;
+    private Vector3 carrySwordBasePosition, carrySwordBaseScale;
+    private static readonly Vector3 SwordMeshGrip = new Vector3(-.33f, 0f, 0f);
     private Quaternion attackWeaponAnimatedRotation;
     private Vector3 attackWeaponAnimatedPosition;
     private bool attackWeaponOverlay;
@@ -284,7 +326,21 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             }
 
         }
-        if (weaponSocket) attackWeaponMesh = weaponSocket.GetComponentInChildren<MeshFilter>(true);
+        if (weaponSocket)
+        {
+            attackWeaponMesh = weaponSocket.GetComponentInChildren<MeshFilter>(true);
+            if (attackWeaponMesh)
+            {
+                carrySwordBasePosition = attackWeaponMesh.transform.localPosition;
+                carrySwordBaseScale = attackWeaponMesh.transform.localScale;
+            }
+        }
+        if (authoredSwordVisual && authoredSwordVisual.TryGetComponent<MeshFilter>(out var swordMesh) && swordMesh.sharedMesh)
+        {
+            Bounds bounds = swordMesh.sharedMesh.bounds;
+            swordTipInMesh = new Vector3(bounds.max.x, 0f, 0f);
+            authoredSwordMeshLength = bounds.size.x;
+        }
         if (shieldSocket)
             foreach (MeshFilter mesh in shieldSocket.GetComponentsInChildren<MeshFilter>(true))
                 if (mesh.name == "BottleCapBody") { contactShieldMesh = mesh; break; }
@@ -316,6 +372,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        RestoreAuthoredHammerPose();
         if (IsServer) usedColors.Remove(scarfColorIndex);
         scarfColor.OnValueChanged -= OnColorChanged;
         equippedState.OnValueChanged -= OnWeaponChanged;
@@ -343,6 +400,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
 
     private void Update()
     {
+        RestoreAuthoredHammerPose();
         if (!IsSpawned) return;
         RestoreCombatPose();
         swingRemaining = Mathf.Max(0f, swingRemaining - Time.deltaTime);
@@ -368,7 +426,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             RequestEquipmentFromRack();
             return; // Never attack or toggle on the same frame as an equip interaction.
         }
-        if (weaponEquipped && !wantsBlock && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        if (weaponEquipped && !HasBow && !wantsBlock && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             if (IsServer) TryAttack(); else AttackRpc();
         }
@@ -387,7 +445,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void AttackRpc() => TryAttack();
     private void TryAttack()
     {
-        if (!IsAlive || !weaponEquipped || blocking) return;
+        if (!IsAlive || !weaponEquipped || HasBow || blocking) return;
         if (HasHammer)
         {
             if (hammerComboActive)
@@ -433,21 +491,23 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         comboStartedAt = ServerNow;
         comboDuration = Mathf.Max(.1f, swordAttackClips[step - 1].length / Mathf.Max(.1f, swordAttackSpeed));
         comboEndsAt = comboStartedAt + comboDuration;
-        if (melee) melee.BeginStrike(step, comboDuration);
+        if (melee) melee.BeginStrike(step, comboDuration,useAuthoredSwordAnimations ? Mathf.Clamp01(swordContactPoints[Mathf.Clamp(step-1,0,2)]) : -1f);
         SwingRpc(step, comboDuration);
     }
     private void BeginHammerCombo(int step)
     {
         hammerComboStep=step;hammerComboQueued=false;hammerComboActive=true;hammerComboStart=ServerNow;
         var clip=HammerClip(step);hammerComboDuration=clip?clip.length/hammerAttackSpeed:hammerAttackDuration;
-        hammerComboEnd=ServerNow+hammerComboDuration;if(melee)melee.BeginStrike(step,hammerComboDuration);SwingRpc(step,hammerComboDuration);
+        hammerComboEnd=ServerNow+hammerComboDuration;
+        if(melee)melee.BeginStrike(step,hammerComboDuration,useAuthoredHammerAnimations ? Mathf.Clamp01(hammerContactPoints[Mathf.Clamp(step-1,0,2)]) : -1f);
+        SwingRpc(step,hammerComboDuration);
     }
     private void UpdateComboOnServer()
     {
         if (hammerComboActive)
         {
             if (!HasHammer) { hammerComboActive=hammerComboQueued=false;hammerComboStep=0; }
-            else if (hammerComboQueued && hammerComboStep<3 && ServerNow>=hammerComboStart+hammerComboDuration*.82f) BeginHammerCombo(hammerComboStep+1);
+            else if (hammerComboQueued && hammerComboStep<3 && ServerNow>=hammerComboStart+hammerComboDuration*Mathf.Clamp(hammerComboLinkPoints[Mathf.Clamp(hammerComboStep-1,0,2)],.15f,1f)) BeginHammerCombo(hammerComboStep+1);
             else if(ServerNow>=hammerComboEnd)
             {
                 hammerComboActive=hammerComboQueued=false;hammerComboContinue=ServerNow+.4f;
@@ -475,7 +535,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (hammerAttackLayer >= 0) combatAnimator.SetLayerWeight(hammerAttackLayer, hammerAttackWeight);
         if (attackLayer < 0) attackLayer = combatAnimator.GetLayerIndex("Sword Attack");
         if (attackLayer < 0) return;
-        float target = weaponEquipped && !HasHammer && !blocking && swingRemaining > 0f ? 1f : 0f;
+        float target = HasShield && !blocking && swingRemaining > 0f ? 1f : 0f;
         if (target == 0f) combatAnimator.SetInteger("SwordAttackStep", 0);
         attackLayerWeight = Mathf.MoveTowards(attackLayerWeight, target, Time.deltaTime / Mathf.Max(.01f, attackBlendSeconds));
         combatAnimator.SetLayerWeight(attackLayer, attackLayerWeight);
@@ -492,7 +552,10 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void SwingRpc(int step, float duration)
     {
         swingRemaining = currentSwingDuration = duration;
+        previousSwordProgress = -1f;
+        swordEdgeRoll = 0f;
         currentHammerMotion = HasHammer ? HammerClip(step) : null;
+        currentSwordMotion = !HasHammer && useAuthoredSwordAnimations && swordAttackClips!=null && step<=swordAttackClips.Length ? swordAttackClips[step-1] : null;
         if (HasHammer && hammerAttackClip && combatAnimator)
         {
             hammerAttackLayer = combatAnimator.GetLayerIndex("Hammer Attack");
@@ -569,8 +632,33 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
     private void LateUpdate()
     {
+        if (HasBow)
+        {
+            if (authoredSwordVisual) authoredSwordVisual.SetActive(false);
+            if (authoredHammerVisual) authoredHammerVisual.SetActive(false);
+            if (weaponSocket) weaponSocket.gameObject.SetActive(false);
+            if (hammerSocket) hammerSocket.gameObject.SetActive(false);
+            guardWeight = lowerBodyGuardWeight = 0f;
+            if (combatAnimator)
+            {
+                if (blockLayer >= 0) combatAnimator.SetLayerWeight(blockLayer, 0);
+                if (fullBodyBlockLayer >= 0) combatAnimator.SetLayerWeight(fullBodyBlockLayer, 0);
+            }
+            return;
+        }
+        bool authoredSword=useAuthoredSwordAnimations && HasWeapon && !HasHammer && !IsBlocking && (swingRemaining>0 || attackLayerWeight>.001f);
+        if(authoredSwordVisual && authoredSwordVisual.activeSelf!=authoredSword)authoredSwordVisual.SetActive(authoredSword);
+        if(useAuthoredSwordAnimations && weaponSocket && weaponSocket.gameObject.activeSelf!=(HasWeapon&&!HasHammer&&!authoredSword))weaponSocket.gameObject.SetActive(HasWeapon&&!HasHammer&&!authoredSword);
+        if(authoredSword){if(authoredHammerVisual)authoredHammerVisual.SetActive(false);ApplyAuthoredHammerPose();guardWeight=lowerBodyGuardWeight=0;return;}
+        bool authoredHammer = useAuthoredHammerAnimations && HasHammer && (swingRemaining > 0f || hammerAttackWeight > .001f);
+        if (authoredHammerVisual && authoredHammerVisual.activeSelf != authoredHammer) authoredHammerVisual.SetActive(authoredHammer);
+        if (useAuthoredHammerAnimations && hammerSocket && hammerSocket.gameObject.activeSelf != (HasHammer && !authoredHammer))
+            hammerSocket.gameObject.SetActive(HasHammer && !authoredHammer);
+        if (authoredHammer) { ApplyAuthoredHammerPose(); guardWeight = lowerBodyGuardWeight = 0f; return; }
         if (!weaponEquipped || HasHammer) swordSafeWristValid = false;
         if (HasHammer) { ApplyHammerHoldingPose(); return; }
+        if (HasShield && useAuthoredSwordAnimations && attackWeaponMesh)
+            ScaleCarriedSword();
         if (UsesUnmodifiedSwordAttack)
         {
             guardWeight = lowerBodyGuardWeight = 0f;
@@ -652,6 +740,167 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         }
         ApplyShieldContactAvoidance();
         ApplySwordHeadClearance();
+    }
+    // The mouse's native baked bone clip avoids Humanoid retargeting changing
+    // authored wrist axes and body spin. Animator states still control playback;
+    // this final pose pass keeps the same transforms seen in Blender.
+    private void ApplyAuthoredHammerPose()
+    {
+        if (!combatAnimator || !CurrentAuthoredMotion) return;
+        if (authoredHammerTransforms == null)
+        {
+            var targets=new List<Transform>();var samples=new List<Transform>();
+            authoredHammerSampler=CreateAuthoredSampleHierarchy(combatAnimator.transform,null,targets,samples).gameObject;
+            authoredHammerSampler.hideFlags=HideFlags.HideAndDontSave;
+            authoredHammerTransforms=targets.ToArray();authoredSampleTransforms=samples.ToArray();
+            authoredBasePositions = new Vector3[authoredHammerTransforms.Length];
+            authoredBaseScales = new Vector3[authoredHammerTransforms.Length];
+            authoredBaseRotations = new Quaternion[authoredHammerTransforms.Length];
+        }
+        for (int i=0;i<authoredHammerTransforms.Length;i++)
+        {
+            var t=authoredHammerTransforms[i];
+            authoredBasePositions[i]=t.localPosition;authoredBaseRotations[i]=t.localRotation;authoredBaseScales[i]=t.localScale;
+        }
+        float time = Mathf.Clamp01((currentSwingDuration-swingRemaining)/Mathf.Max(.001f,currentSwingDuration))*CurrentAuthoredMotion.length;
+        // Sampling on a transform-only hierarchy bypasses Humanoid's restriction
+        // on direct mapped-bone curves, then transfers the exact local pose.
+        CurrentAuthoredMotion.SampleAnimation(authoredHammerSampler, time);
+        float weight=Mathf.SmoothStep(0,1,!HasHammer&&currentSwordMotion?attackLayerWeight:hammerAttackWeight);
+        for(int i=0;i<authoredHammerTransforms.Length;i++)
+        {
+            var t=authoredHammerTransforms[i];
+            var sample=authoredSampleTransforms[i];
+            t.localPosition=Vector3.Lerp(authoredBasePositions[i],sample.localPosition,weight);
+            t.localRotation=Quaternion.Slerp(authoredBaseRotations[i],sample.localRotation,weight);
+            t.localScale=Vector3.Lerp(authoredBaseScales[i],sample.localScale,weight);
+        }
+        authoredHammerPoseApplied=true;
+        if (!HasHammer && currentSwordMotion && authoredSwordVisual && combatBones[3])
+            ApplySwordSwingPresentation(time / Mathf.Max(.001f, currentSwordMotion.length), weight);
+    }
+
+    private void ScaleCarriedSword()
+    {
+        Transform sword = attackWeaponMesh.transform;
+        if (!attackWeaponMesh.sharedMesh) return;
+        Vector3 axis = sword.localRotation * Vector3.right;
+        float baseLength = sword.parent.TransformVector(axis *
+            (carrySwordBaseScale.x * attackWeaponMesh.sharedMesh.bounds.size.x)).magnitude;
+        if (baseLength <= .001f) return;
+        Vector3 newScale = carrySwordBaseScale * (swordVisualLength / baseLength);
+        sword.localPosition = carrySwordBasePosition + sword.localRotation *
+            Vector3.Scale(SwordMeshGrip, carrySwordBaseScale - newScale);
+        sword.localScale = newScale;
+    }
+
+    private void ApplySwordSwingPresentation(float progress, float weight)
+    {
+        int strike = System.Array.IndexOf(swordAttackClips, currentSwordMotion);
+        Transform arm = combatBones[3];
+        Transform sword = authoredSwordVisual.transform;
+        float link = GetComboLinkPoint(strike + 1);
+        Quaternion extension;
+        if (strike == 2)
+        {
+            float lift = SwingAccent(progress, 0f, .37f, .48f);
+            float reach = SwingAccent(progress, .39f, .58f, 1f);
+            extension = Quaternion.AngleAxis(-swordSwingWidth * reach * weight, transform.right) *
+                Quaternion.AngleAxis(-swordSwingWidth * .65f * lift * weight, transform.forward);
+        }
+        else
+        {
+            float windup = SwingAccent(progress, 0f, strike == 0 ? .25f : .17f, .34f);
+            float followThrough = SwingAccent(progress, .28f, strike == 0 ? .48f : .43f, link);
+            float rightSwing = strike == 0 ? windup : followThrough;
+            float leftSwing = strike == 0 ? followThrough : windup;
+            float yaw = rightSwing + (strike == 0 ? -.28f : .23f) * leftSwing;
+            extension = Quaternion.AngleAxis(swordSwingWidth * yaw * weight, transform.up);
+            // Keep the cross-body pass in front of the shield.
+            float lift = strike == 1 ? SwingAccent(progress, .16f, .28f, .40f) : 0f;
+            extension = Quaternion.AngleAxis(-swordSwingWidth * (.6f * leftSwing + 1.3f * lift) * weight,
+                transform.right) * extension;
+        }
+        // Widen the upper-arm arc and carry the independent animated prop with
+        // it so the authored hand-to-grip relationship stays intact.
+        Vector3 pivot = arm.position;
+        arm.rotation = extension * arm.rotation;
+        sword.SetPositionAndRotation(pivot + extension * (sword.position - pivot), extension * sword.rotation);
+        Vector3 grip = sword.TransformPoint(SwordMeshGrip);
+        float baseLength = sword.TransformVector(Vector3.right * authoredSwordMeshLength).magnitude;
+        if (baseLength > .001f) sword.localScale *= swordVisualLength / baseLength;
+        sword.position += grip - sword.TransformPoint(SwordMeshGrip);
+        AlignSwordEdge(sword, strike, progress, weight);
+    }
+
+    private void AlignSwordEdge(Transform sword, int strike, float progress, float weight)
+    {
+        Transform hand = combatBones[5];
+        if (!hand || swordEdgeAlignment <= 0f) return;
+
+        Vector3 tip = transform.InverseTransformPoint(sword.TransformPoint(swordTipInMesh));
+        if (previousSwordProgress >= 0f && progress > previousSwordProgress)
+        {
+            Vector3 sweep = transform.TransformVector(tip - previousSwordTip);
+            Vector3 cut = Vector3.ProjectOnPlane(sweep, sword.right);
+            if (cut.sqrMagnitude > .000001f)
+            {
+                // Local X runs along the blade and local Z spans its cutting edges.
+                float angle = Vector3.SignedAngle(sword.forward, cut, sword.right);
+                float roll = Mathf.Repeat(angle + 90f, 180f) - 90f;
+                // At 90 degrees either edge works. Keep the wrist on the same
+                // side until the alternative is meaningfully better.
+                if (Mathf.Abs(roll) > 75f && roll * swordEdgeRoll < 0f)
+                    roll = Mathf.Sign(swordEdgeRoll) * Mathf.Abs(roll);
+                float seconds = (progress - previousSwordProgress) * currentSwingDuration;
+                swordEdgeRoll = Mathf.MoveTowards(swordEdgeRoll,
+                    Mathf.Clamp(roll, -swordEdgeAlignment, swordEdgeAlignment), 1800f * seconds);
+            }
+        }
+        previousSwordTip = tip;
+        previousSwordProgress = progress;
+
+        float enter = strike == 2 ? .36f : strike == 0 ? .24f : .16f;
+        float exit = strike == 2 ? .68f : strike == 0 ? .48f : .40f;
+        float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(enter, enter + .08f, progress)) *
+            (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(exit, exit + .11f, progress)));
+        Quaternion rollRotation = Quaternion.AngleAxis(swordEdgeRoll * blend * weight, sword.right);
+        Vector3 pivot = hand.position;
+        hand.rotation = rollRotation * hand.rotation;
+        sword.SetPositionAndRotation(pivot + rollRotation * (sword.position - pivot), rollRotation * sword.rotation);
+    }
+
+    private static float SwingAccent(float progress, float start, float peak, float end)
+    {
+        return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, peak, progress)) *
+            (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(peak, end, progress)));
+    }
+    private void RestoreAuthoredHammerPose()
+    {
+        if(!authoredHammerPoseApplied || authoredHammerTransforms==null) return;
+        for(int i=0;i<authoredHammerTransforms.Length;i++)
+        {
+            var t=authoredHammerTransforms[i];if(!t)continue;
+            t.localPosition=authoredBasePositions[i];t.localRotation=authoredBaseRotations[i];t.localScale=authoredBaseScales[i];
+        }
+        authoredHammerPoseApplied=false;
+    }
+    private static Transform CreateAuthoredSampleHierarchy(Transform source,Transform parent,List<Transform> targets,List<Transform> samples)
+    {
+        var sample=new GameObject(source.name).transform;
+        sample.SetParent(parent,false);sample.localPosition=source.localPosition;sample.localRotation=source.localRotation;sample.localScale=source.localScale;
+        targets.Add(source);samples.Add(sample);
+        foreach(Transform child in source)CreateAuthoredSampleHierarchy(child,sample,targets,samples);
+        return sample;
+    }
+    public override void OnDestroy()
+    {
+        RestoreAuthoredHammerPose();
+        if(authoredHammerSampler)
+        {
+            if(Application.isPlaying)Destroy(authoredHammerSampler);else DestroyImmediate(authoredHammerSampler);
+        }
+        base.OnDestroy();
     }
     private void ApplyHammerHoldingPose()
     {
@@ -1221,6 +1470,8 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (weaponSocket) weaponSocket.gameObject.SetActive(HasShield);
         if (shieldSocket) shieldSocket.gameObject.SetActive(HasShield);
         if (hammerSocket) hammerSocket.gameObject.SetActive(HasHammer);
+        var bow = GetComponent<MouseBowCombat>();
+        if (bow) bow.RefreshEquipment();
         // Disabling releases a held object and restores the animated arm/chest pose.
         bool bareHandControl = localControl && IsAlive && !weaponEquipped;
         if (grabber) grabber.enabled = bareHandControl;
@@ -1237,7 +1488,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private void SetWeaponEquippedRpc(bool equipped) => SetEquipmentOnServer(equipped);
     private void SetEquipmentOnServer(bool equipped)
     {
-        bool hasVisual = WeaponKind == MouseWeaponKind.Hammer ? hammerSocket : weaponSocket && shieldSocket;
+        bool hasVisual = HasEquipmentVisual(WeaponKind);
         weaponEquipped = equipped && equipmentUnlocked && hasVisual;
         if (!weaponEquipped) { blocking = false; ResetComboOnServer(); CancelSwingRpc(); }
         ApplyEquipment();
@@ -1264,12 +1515,17 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             return true;
         }
         if (rack.IsBorrowed) return false;
-        if (rack.WeaponKind == MouseWeaponKind.Hammer ? !hammerSocket : !weaponSocket || !shieldSocket) return false;
+        if (!HasEquipmentVisual(rack.WeaponKind)) return false;
         weaponKindState.Value = (int)rack.WeaponKind;
         borrowedRack.Value = new FixedString512Bytes(rack.RackKey);
         equipmentUnlocked = true;
         SetEquipmentOnServer(true);
         return weaponEquipped;
+    }
+    private bool HasEquipmentVisual(MouseWeaponKind kind)
+    {
+        if (kind == MouseWeaponKind.Bow) { var bow = GetComponent<MouseBowCombat>(); return bow && bow.HasVisual; }
+        return kind == MouseWeaponKind.Hammer ? hammerSocket : weaponSocket && shieldSocket;
     }
     private void OnGUI()
     {

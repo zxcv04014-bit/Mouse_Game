@@ -25,14 +25,14 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private readonly RaycastHit[] walls = new RaycastHit[32];
     private double Now => NetworkManager.ServerTime.Time;
     private void Awake() { player = GetComponent<NetworkMousePlayer>(); health = GetComponent<MouseHealth>(); }
-    public void BeginStrike(int step, float seconds)
+    public void BeginStrike(int step, float seconds, float contactOverride = -1f)
     {
         if (!IsSpawned || !IsServer || health.IsDead || !player.HasWeapon) return;
         weapon = player.WeaponKind;
         bool hammer = weapon == MouseWeaponKind.Hammer;
         damage = hammer ? (step == 3 ? hammerFinisherDamage : hammerDamage) : swordDamage;
         reach = hammer ? hammerReach : swordReach;
-        opensAt = Now + seconds * (hammer ? hammerContact : swordContact);
+        opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
         struck.Clear(); pending = true;

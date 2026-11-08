@@ -38,6 +38,8 @@ public class MouseMovement : MonoBehaviour
     private RigidbodyConstraints originalConstraints;
     private bool collisionRotationLocked;
     private MouseGrabber grabber;
+    private NetworkMousePlayer combat;
+    private MouseBowCombat bow;
     private PhysicsMaterial originalCapsuleMaterial;
     private PhysicsMaterial wallSlideMaterial;
 
@@ -53,6 +55,8 @@ public class MouseMovement : MonoBehaviour
         ConfigureWallFriction();
         LobbyFloorDecoration.IgnoreFor(capsule);
         grabber = GetComponent<MouseGrabber>();
+        combat = GetComponent<NetworkMousePlayer>();
+        bow = GetComponent<MouseBowCombat>();
         if (movementCamera == null && Camera.main != null)
             movementCamera = Camera.main.transform;
         if (animator == null)
@@ -64,7 +68,7 @@ public class MouseMovement : MonoBehaviour
     private void Update()
     {
         Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || !Application.isFocused || MouseRoomMenuView.CapturesGameplayInput)
+        if (keyboard == null || !Application.isFocused || MouseRoomMenuView.CapturesGameplayInput || (combat && combat.IsAttackMovementLocked))
         {
             forwardInput = 0f;
             turnInput = 0f;
@@ -92,7 +96,11 @@ public class MouseMovement : MonoBehaviour
 
         // Camera yaw defines movement; camera pitch never adds vertical motion.
         float yaw = movementCamera != null ? movementCamera.eulerAngles.y : 0f;
-        Vector3 input = Vector3.ClampMagnitude(new Vector3(turnInput, 0f, forwardInput), 1f);
+        bool attackLocked = combat && combat.IsAttackMovementLocked;
+        bool bowAiming = bow && bow.UsesAimMovement;
+        bool running = runHeld && !bowAiming;
+        if (attackLocked) jumpRequestedUntil = -1f;
+        Vector3 input = attackLocked ? Vector3.zero : Vector3.ClampMagnitude(new Vector3(turnInput, 0f, forwardInput), 1f);
         Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * input;
 
         // Read the velocity resolved by physics so walking stops against a wall.
@@ -100,7 +108,8 @@ public class MouseMovement : MonoBehaviour
             && Vector3.Dot(body.linearVelocity, direction.normalized) > 0.05f;
         bool grounded = Time.time - lastJumpTime > 0.15f && body.linearVelocity.y <= 0.1f && CheckGrounded();
         float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
-        Vector3 velocity = direction * (runHeld ? runSpeed : moveSpeed) * loadSpeed;
+        float speed = bowAiming ? moveSpeed * bow.AimWalkSpeedMultiplier : running ? runSpeed : moveSpeed;
+        Vector3 velocity = direction * speed * loadSpeed;
         velocity.y = body.linearVelocity.y;
         if (jumpStage == 0 && grounded && Time.time <= jumpRequestedUntil)
         {
@@ -154,13 +163,13 @@ public class MouseMovement : MonoBehaviour
         if (animator != null)
         {
             animator.SetBool(IsWalking, movingForward);
-            animator.SetBool(IsRunning, movingForward && runHeld);
+            animator.SetBool(IsRunning, movingForward && running);
             animator.SetFloat(JumpPhase, phase);
             // Start blending back on touchdown, not after recovery. Otherwise
             // a buffered second jump interrupts that exit and rewinds the clip.
             animator.SetBool(IsGrounded, grounded && (jumpStage == 0 || jumpStage == 3));
         }
-        if (direction.sqrMagnitude > 0f)
+        if (direction.sqrMagnitude > 0f && !bowAiming)
         {
             // Keep directional changes responsive while blending the visible turn.
             Quaternion requested = Quaternion.RotateTowards(body.rotation,

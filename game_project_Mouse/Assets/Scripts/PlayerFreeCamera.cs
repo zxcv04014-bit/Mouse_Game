@@ -17,6 +17,13 @@ public class PlayerFreeCamera : MonoBehaviour
     [SerializeField, Tooltip("Additional camera position offset in camera axes. X shifts sideways, Y raises the view.")]
     private Vector3 viewOffset = Vector3.zero;
     [SerializeField, Range(20f, 100f)] private float fieldOfView = 60f;
+    [Header("Bow shoulder aim")]
+    [SerializeField, Min(.1f), Tooltip("Camera distance behind the shoulder while aiming.")]
+    private float bowAimDistance = 2.18f;
+    [SerializeField, Tooltip("Aim pivot offset from the player. X shifts right, Y raises the pivot, and Z shifts forward.")]
+    private Vector3 bowAimShoulderOffset = new Vector3(1f, 1.35f, 0f);
+    [SerializeField, Range(0f, 20f)] private float bowAimFovReduction = 8f;
+    [SerializeField, Min(.01f)] private float bowAimZoomSeconds = .18f;
     [Header("Mouse controls")]
     [SerializeField, Tooltip("Rotate the view with mouse movement without holding an orbit button.")]
     private bool freeLook = true;
@@ -34,14 +41,19 @@ public class PlayerFreeCamera : MonoBehaviour
 
     private float yaw;
     private float pitch;
+    private float bowAimPitch;
     private Vector3 focusPoint;
     private bool viewSettingsChanged;
     private Camera viewCamera;
     private MouseGrabber targetGrabber;
+    private MouseBowCombat targetBow;
+    private float bowZoom;
+    private bool bowAiming;
     private bool viewInputSuspended;
     private bool cursorCaptured;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
+    internal Vector3 BowShoulderShift => transform.right * (bowAimShoulderOffset.x * Mathf.SmoothStep(0f, 1f, bowZoom));
     public bool IsViewInputSuspended => viewInputSuspended || MouseRoomMenuView.CapturesGameplayInput;
     public bool IsOrbiting => target && Mouse.current != null
         && ShouldRotateCamera(IsOrbitButtonPressed(Mouse.current), HandInputActive(Mouse.current));
@@ -50,7 +62,7 @@ public class PlayerFreeCamera : MonoBehaviour
         && targetGrabber.isActiveAndEnabled && mouse.leftButton.isPressed;
 
     private bool ShouldRotateCamera(bool orbitPressed, bool handInput) => !IsViewInputSuspended
-        && (orbitPressed || freeLook && !handInput);
+        && (orbitPressed || bowAiming || freeLook && !handInput);
     private bool IsOrbitButtonPressed(Mouse mouse)
     {
         var control = orbitButton == MouseButton.Left ? mouse.leftButton
@@ -63,6 +75,8 @@ public class PlayerFreeCamera : MonoBehaviour
     {
         target = player;
         targetGrabber = target ? target.GetComponent<MouseGrabber>() : null;
+        targetBow = target ? target.GetComponent<MouseBowCombat>() : null;
+        ResetBowZoom();
         viewInputSuspended = false;
         if (target) SnapToTarget();
     }
@@ -70,6 +84,8 @@ public class PlayerFreeCamera : MonoBehaviour
     {
         if (target != player) return;
         target = null; targetGrabber = null;
+        targetBow = null;
+        ResetBowZoom();
         SetCursorCaptured(false);
     }
 
@@ -88,7 +104,18 @@ public class PlayerFreeCamera : MonoBehaviour
         cursorCaptured = capture;
     }
 
-    private void OnDisable() => SetCursorCaptured(false);
+    private void OnDisable()
+    {
+        SetCursorCaptured(false);
+        ResetBowZoom();
+    }
+
+    private void ResetBowZoom()
+    {
+        bowZoom = 0f;
+        bowAiming = false;
+        if (viewCamera) viewCamera.fieldOfView = fieldOfView;
+    }
     private void OnApplicationFocus(bool focused) { if (!focused) SetCursorCaptured(false); }
 
     private void OnEnable()
@@ -107,7 +134,7 @@ public class PlayerFreeCamera : MonoBehaviour
     [ContextMenu("Apply View Settings")]
     public void SnapToTarget()
     {
-        if (!target) { SetCursorCaptured(false); return; }
+        if (!target) { SetCursorCaptured(false); ResetBowZoom(); return; }
         yaw = target.eulerAngles.y + viewYaw;
         pitch = viewPitch;
         focusPoint = target.position + targetOffset;
@@ -117,7 +144,7 @@ public class PlayerFreeCamera : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!target) { SetCursorCaptured(false); return; }
+        if (!target) { SetCursorCaptured(false); ResetBowZoom(); return; }
         if (!Application.isPlaying)
         {
             if (previewInEditor) SnapToTarget();
@@ -126,6 +153,8 @@ public class PlayerFreeCamera : MonoBehaviour
         if (viewSettingsChanged) SnapToTarget();
 
         Mouse mouse = Mouse.current;
+        bool wasAiming = bowAiming;
+        bowAiming = false;
         if (mouse != null && Application.isFocused && Time.timeScale > 0f)
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -135,6 +164,9 @@ public class PlayerFreeCamera : MonoBehaviour
                 && !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
                 && GetComponent<Camera>().pixelRect.Contains(mouse.position.ReadValue()))
                 viewInputSuspended = false;
+            bowAiming = targetBow && targetBow.IsAimInputHeld && !IsViewInputSuspended;
+            if (bowAiming && !wasAiming && bowZoom <= 0f)
+                bowAimPitch = Mathf.Clamp(pitch, -10f, 8f);
             // Cursor capture/release can warp its position. Discard that frame's
             // delta so starting or ending a grab cannot jerk the camera.
             bool wasCaptured = cursorCaptured;
@@ -143,13 +175,18 @@ public class PlayerFreeCamera : MonoBehaviour
             {
                 Vector2 delta = mouse.delta.ReadValue();
                 yaw = Mathf.Repeat(yaw + delta.x * sensitivity, 360f);
-                pitch = Mathf.Clamp(pitch - delta.y * sensitivity, -10f, 75f);
+                if (bowAiming)
+                    bowAimPitch = Mathf.Clamp(bowAimPitch - delta.y * sensitivity, -60f, 42f);
+                else
+                    pitch = Mathf.Clamp(pitch - delta.y * sensitivity, -10f, 75f);
             }
             if (!IsViewInputSuspended)
                 distance = Mathf.Clamp(distance - mouse.scroll.ReadValue().y * zoomSpeed,
                     minDistance, maxDistance);
         }
         else SetCursorCaptured(false);
+        bowZoom = Mathf.MoveTowards(bowZoom, bowAiming ? 1f : 0f,
+            Time.unscaledDeltaTime / Mathf.Max(.01f, bowAimZoomSeconds));
         focusPoint = Vector3.Lerp(focusPoint, target.position + targetOffset,
             1f - Mathf.Exp(-followSharpness * Time.deltaTime));
         ApplyPose();
@@ -158,9 +195,14 @@ public class PlayerFreeCamera : MonoBehaviour
     private void ApplyPose()
     {
         if (!viewCamera) viewCamera = GetComponent<Camera>();
-        viewCamera.fieldOfView = fieldOfView;
-        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-        transform.SetPositionAndRotation(
-            focusPoint + rotation * (viewOffset - Vector3.forward * distance), rotation);
+        float zoom = Application.isPlaying ? Mathf.SmoothStep(0f, 1f, bowZoom) : 0f;
+        viewCamera.fieldOfView = Mathf.Max(20f, fieldOfView - bowAimFovReduction * zoom);
+        Quaternion rotation = Quaternion.Euler(Mathf.Lerp(pitch, bowAimPitch, zoom), yaw, 0f);
+        Quaternion yawRotation = Quaternion.Euler(0f, yaw, 0f);
+        Vector3 shoulderOffset = yawRotation * bowAimShoulderOffset - targetOffset;
+        Vector3 offset = Vector3.Lerp(rotation * viewOffset, shoulderOffset, zoom);
+        float cameraDistance = Mathf.Lerp(distance, bowAimDistance, zoom);
+        Vector3 position = focusPoint + offset - rotation * Vector3.forward * cameraDistance;
+        transform.SetPositionAndRotation(position, rotation);
     }
 }
