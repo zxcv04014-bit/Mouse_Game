@@ -6,6 +6,11 @@ public class MouseMovement : MonoBehaviour
 {
     [SerializeField, Min(0f)] private float moveSpeed = 3f;
     [SerializeField, Min(0f)] private float rotationSpeed = 900f;
+    [Header("Movement response")]
+    [SerializeField, Min(.01f)] private float accelerationSeconds = .12f;
+    [SerializeField, Min(.01f)] private float brakingSeconds = .07f;
+    [SerializeField, Min(.01f)] private float directionChangeSeconds = .09f;
+    [SerializeField, Min(.01f)] private float turnResponseSeconds = .065f;
     [SerializeField, Tooltip("Prevent collisions from spinning the character. Movement still controls facing.")]
     private bool preventCollisionRotation = true;
     [SerializeField, Tooltip("Remove capsule friction so holding movement into a wall cannot suspend the player in midair.")]
@@ -109,7 +114,16 @@ public class MouseMovement : MonoBehaviour
         bool grounded = Time.time - lastJumpTime > 0.15f && body.linearVelocity.y <= 0.1f && CheckGrounded();
         float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
         float speed = bowAiming ? moveSpeed * bow.AimWalkSpeedMultiplier : running ? runSpeed : moveSpeed;
-        Vector3 velocity = direction * speed * loadSpeed;
+        Vector3 targetVelocity = direction * speed * loadSpeed;
+        Vector3 currentVelocity = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
+        bool braking = input.sqrMagnitude < .0001f || targetVelocity.sqrMagnitude < currentVelocity.sqrMagnitude;
+        bool changingDirection = input.sqrMagnitude > .0001f && currentVelocity.sqrMagnitude > .01f
+            && Vector3.Dot(currentVelocity.normalized, direction.normalized) < .8f;
+        float response = changingDirection ? directionChangeSeconds : braking ? brakingSeconds : accelerationSeconds;
+        // Start from physics-resolved velocity: a wall must never store up movement.
+        // Attack planting remains immediate rather than sliding through an attack.
+        Vector3 velocity = attackLocked ? Vector3.zero : Vector3.MoveTowards(currentVelocity,
+            targetVelocity, Mathf.Max(moveSpeed, speed) * Time.fixedDeltaTime / Mathf.Max(.01f, response));
         velocity.y = body.linearVelocity.y;
         if (jumpStage == 0 && grounded && Time.time <= jumpRequestedUntil)
         {
@@ -172,8 +186,11 @@ public class MouseMovement : MonoBehaviour
         if (direction.sqrMagnitude > 0f && !bowAiming)
         {
             // Keep directional changes responsive while blending the visible turn.
+            Quaternion desired = Quaternion.LookRotation(direction);
+            Quaternion eased = Quaternion.Slerp(body.rotation, desired,
+                1f - Mathf.Exp(-Time.fixedDeltaTime / Mathf.Max(.01f, turnResponseSeconds)));
             Quaternion requested = Quaternion.RotateTowards(body.rotation,
-                Quaternion.LookRotation(direction), rotationSpeed * Time.fixedDeltaTime);
+                eased, rotationSpeed * Time.fixedDeltaTime);
             if (grabber && grabber.HeldObject) requested = grabber.ConstrainCarryRotation(requested);
             body.MoveRotation(requested);
         }

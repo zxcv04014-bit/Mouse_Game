@@ -24,6 +24,11 @@ public class PlayerFreeCamera : MonoBehaviour
     private Vector3 bowAimShoulderOffset = new Vector3(1f, 1.35f, 0f);
     [SerializeField, Range(0f, 20f)] private float bowAimFovReduction = 8f;
     [SerializeField, Min(.01f)] private float bowAimZoomSeconds = .18f;
+    [SerializeField, Range(0f, 1f), Tooltip("Upward camera kick in degrees when the local player releases an arrow.")]
+    private float bowRecoilDegrees = .3f;
+    [SerializeField, Min(.001f)] private float bowRecoilRiseSeconds = .02f;
+    [SerializeField, Min(.01f)] private float bowRecoilReturnSeconds = .12f;
+    private float bowRecoilStarted = float.NegativeInfinity;
     [Header("Mouse controls")]
     [SerializeField, Tooltip("Rotate the view with mouse movement without holding an orbit button.")]
     private bool freeLook = true;
@@ -114,9 +119,37 @@ public class PlayerFreeCamera : MonoBehaviour
     {
         bowZoom = 0f;
         bowAiming = false;
+        bowRecoilStarted = float.NegativeInfinity;
         if (viewCamera) viewCamera.fieldOfView = fieldOfView;
     }
-    private void OnApplicationFocus(bool focused) { if (!focused) SetCursorCaptured(false); }
+    private void OnApplicationFocus(bool focused)
+    {
+        if (focused) return;
+        SetCursorCaptured(false);
+        bowRecoilStarted = float.NegativeInfinity;
+    }
+
+    public void KickBowRelease(Transform shooter)
+    {
+        if (!Application.isPlaying || shooter != target || !isActiveAndEnabled) return;
+        bowRecoilStarted = Time.time;
+    }
+
+    private float BowRecoil()
+    {
+        if (!Application.isPlaying || !targetBow || !targetBow.IsAiming)
+        {
+            bowRecoilStarted = float.NegativeInfinity;
+            return 0f;
+        }
+        float elapsed = Time.time - bowRecoilStarted;
+        float rise = Mathf.Max(.001f, bowRecoilRiseSeconds);
+        float recovery = Mathf.Max(.01f, bowRecoilReturnSeconds);
+        float amount = elapsed < rise
+            ? Mathf.SmoothStep(0f, 1f, elapsed / rise)
+            : 1f - Mathf.SmoothStep(0f, 1f, (elapsed - rise) / recovery);
+        return bowRecoilDegrees * amount;
+    }
 
     private void OnEnable()
     {
@@ -203,6 +236,6 @@ public class PlayerFreeCamera : MonoBehaviour
         Vector3 offset = Vector3.Lerp(rotation * viewOffset, shoulderOffset, zoom);
         float cameraDistance = Mathf.Lerp(distance, bowAimDistance, zoom);
         Vector3 position = focusPoint + offset - rotation * Vector3.forward * cameraDistance;
-        transform.SetPositionAndRotation(position, rotation);
+        transform.SetPositionAndRotation(position, rotation * Quaternion.Euler(-BowRecoil(), 0f, 0f));
     }
 }

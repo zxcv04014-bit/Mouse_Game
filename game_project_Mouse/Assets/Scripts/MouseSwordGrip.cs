@@ -38,7 +38,7 @@ public sealed class MouseSwordGrip : MonoBehaviour
     public void ApplyPose()
     {
         if (!player) player = GetComponent<NetworkMousePlayer>();
-        if (!holdSwordGrip || gripStrength <= 0 || !player || !player.HasWeapon || player.HasBow || player.UsesUnmodifiedSwordAttack) return;
+        if (!holdSwordGrip || gripStrength <= 0 || !player || !player.HasWeapon || player.HasBow || player.UsesBakedSwordPose || player.UsesUnmodifiedSwordAttack) return;
         RestorePose();
         if (player.HasHammer && hammerFingers == null)
         {

@@ -41,6 +41,11 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Header("Authored one-hand sword")]
     [SerializeField] private bool useAuthoredSwordAnimations;
     [SerializeField] private GameObject authoredSwordVisual;
+    [SerializeField, Tooltip("Use the final Blender transforms without additional swing or blade corrections.")]
+    private bool useBakedSwordPresentation;
+    [SerializeField] private AnimationClip swordCarryPose;
+    private bool[] authoredCarryTransforms;
+    public bool UsesBakedSwordPose => useBakedSwordPresentation && HasShield && !IsBlocking;
     [SerializeField, Min(.1f), Tooltip("Full sword length in world units for the carried and animated sword.")]
     private float swordVisualLength = 1.7425f;
     [SerializeField, Range(0f, 30f), Tooltip("Extra reach of the authored windup and follow-through, in degrees.")]
@@ -657,6 +662,17 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if (authoredHammer) { ApplyAuthoredHammerPose(); guardWeight = lowerBodyGuardWeight = 0f; return; }
         if (!weaponEquipped || HasHammer) swordSafeWristValid = false;
         if (HasHammer) { ApplyHammerHoldingPose(); return; }
+        if (UsesBakedSwordPose && swordCarryPose)
+        {
+            ApplyBakedSwordCarryPose();
+            guardWeight = lowerBodyGuardWeight = 0f;
+            if (combatAnimator)
+            {
+                if (blockLayer >= 0) combatAnimator.SetLayerWeight(blockLayer, 0f);
+                if (fullBodyBlockLayer >= 0) combatAnimator.SetLayerWeight(fullBodyBlockLayer, 0f);
+            }
+            return;
+        }
         if (HasShield && useAuthoredSwordAnimations && attackWeaponMesh)
             ScaleCarriedSword();
         if (UsesUnmodifiedSwordAttack)
@@ -747,16 +763,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private void ApplyAuthoredHammerPose()
     {
         if (!combatAnimator || !CurrentAuthoredMotion) return;
-        if (authoredHammerTransforms == null)
-        {
-            var targets=new List<Transform>();var samples=new List<Transform>();
-            authoredHammerSampler=CreateAuthoredSampleHierarchy(combatAnimator.transform,null,targets,samples).gameObject;
-            authoredHammerSampler.hideFlags=HideFlags.HideAndDontSave;
-            authoredHammerTransforms=targets.ToArray();authoredSampleTransforms=samples.ToArray();
-            authoredBasePositions = new Vector3[authoredHammerTransforms.Length];
-            authoredBaseScales = new Vector3[authoredHammerTransforms.Length];
-            authoredBaseRotations = new Quaternion[authoredHammerTransforms.Length];
-        }
+        EnsureAuthoredPoseSampler();
         for (int i=0;i<authoredHammerTransforms.Length;i++)
         {
             var t=authoredHammerTransforms[i];
@@ -776,8 +783,67 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             t.localScale=Vector3.Lerp(authoredBaseScales[i],sample.localScale,weight);
         }
         authoredHammerPoseApplied=true;
-        if (!HasHammer && currentSwordMotion && authoredSwordVisual && combatBones[3])
+        if (!HasHammer && !useBakedSwordPresentation && currentSwordMotion && authoredSwordVisual && combatBones[3])
             ApplySwordSwingPresentation(time / Mathf.Max(.001f, currentSwordMotion.length), weight);
+    }
+
+    private void EnsureAuthoredPoseSampler()
+    {
+        if (authoredHammerTransforms == null)
+        {
+            var targets=new List<Transform>();var samples=new List<Transform>();
+            authoredHammerSampler=CreateAuthoredSampleHierarchy(combatAnimator.transform,null,targets,samples).gameObject;
+            authoredHammerSampler.hideFlags=HideFlags.HideAndDontSave;
+            authoredHammerTransforms=targets.ToArray();authoredSampleTransforms=samples.ToArray();
+            authoredBasePositions = new Vector3[authoredHammerTransforms.Length];
+            authoredBaseScales = new Vector3[authoredHammerTransforms.Length];
+            authoredBaseRotations = new Quaternion[authoredHammerTransforms.Length];
+        }
+    }
+
+    private void ApplyBakedSwordCarryPose()
+    {
+        if (!combatAnimator) return;
+        EnsureAuthoredPoseSampler();
+        if (authoredCarryTransforms == null)
+        {
+            authoredCarryTransforms = new bool[authoredHammerTransforms.Length];
+            for (int i = 0; i < authoredHammerTransforms.Length; i++)
+            {
+                var bone = authoredHammerTransforms[i];
+                while (bone && bone != combatAnimator.transform)
+                {
+                    if (bone.name == "shoulder.L" || bone.name == "shoulder.R")
+                    {
+                        authoredCarryTransforms[i] = true;
+                        break;
+                    }
+                    bone = bone.parent;
+                }
+            }
+        }
+        for (int i = 0; i < authoredHammerTransforms.Length; i++)
+        {
+            var target = authoredHammerTransforms[i];
+            var sample = authoredSampleTransforms[i];
+            authoredBasePositions[i] = target.localPosition;
+            authoredBaseRotations[i] = target.localRotation;
+            authoredBaseScales[i] = target.localScale;
+            sample.localPosition = target.localPosition;
+            sample.localRotation = target.localRotation;
+            sample.localScale = target.localScale;
+        }
+        swordCarryPose.SampleAnimation(authoredHammerSampler, 0f);
+        for (int i = 0; i < authoredHammerTransforms.Length; i++)
+        {
+            if (!authoredCarryTransforms[i]) continue;
+            var target = authoredHammerTransforms[i];
+            var sample = authoredSampleTransforms[i];
+            target.localPosition = sample.localPosition;
+            target.localRotation = sample.localRotation;
+            target.localScale = sample.localScale;
+        }
+        authoredHammerPoseApplied = true;
     }
 
     private void ScaleCarriedSword()

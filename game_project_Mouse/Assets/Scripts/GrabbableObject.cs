@@ -4,7 +4,7 @@ using UnityEngine;
 [DisallowMultipleComponent, RequireComponent(typeof(Rigidbody))]
 public sealed class GrabbableObject : MonoBehaviour
 {
-    private struct CollisionPair { public Collider item, player; public MouseGrabber owner; }
+    private struct CollisionPair { public Collider item, player; public MouseGrabber owner; public float restoreAt; }
     private readonly List<CollisionPair> ignoredPairs = new List<CollisionPair>();
     private Collider[] colliders;
     private Rigidbody body;
@@ -129,6 +129,13 @@ public sealed class GrabbableObject : MonoBehaviour
     {
         if (!holders.Remove(player)) return;
         if (holders.Count == 0) RestoreRotation();
+        for (int i = 0; i < ignoredPairs.Count; i++)
+        {
+            var pair = ignoredPairs[i];
+            if (pair.owner != player) continue;
+            pair.restoreAt = Time.time + .08f;
+            ignoredPairs[i] = pair;
+        }
         RestoreCollisions(false);
     }
 
@@ -363,11 +370,16 @@ public sealed class GrabbableObject : MonoBehaviour
             var pair = ignoredPairs[i];
             if (!pair.item || !pair.player) { ignoredPairs.RemoveAt(i); continue; }
             if (!immediately && pair.owner && IsHeldBy(pair.owner)) continue;
-            // Wait for separation on release to avoid a violent depenetration impulse.
-            if (!immediately && Physics.ComputePenetration(pair.item, pair.item.transform.position,
+            // Allow a brief separation window, but never leave a released object
+            // passable forever when the player remains inside its collider.
+            if (!immediately && Time.time < pair.restoreAt && Physics.ComputePenetration(pair.item, pair.item.transform.position,
                 pair.item.transform.rotation, pair.player, pair.player.transform.position,
                 pair.player.transform.rotation, out _, out _)) continue;
             Physics.IgnoreCollision(pair.item, pair.player, false);
+            if (pair.item.attachedRigidbody && !pair.item.attachedRigidbody.isKinematic)
+                pair.item.attachedRigidbody.WakeUp();
+            if (pair.player.attachedRigidbody && !pair.player.attachedRigidbody.isKinematic)
+                pair.player.attachedRigidbody.WakeUp();
             ignoredPairs.RemoveAt(i);
         }
     }

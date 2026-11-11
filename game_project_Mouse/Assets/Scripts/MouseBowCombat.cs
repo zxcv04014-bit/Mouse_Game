@@ -34,9 +34,19 @@ public sealed class MouseBowCombat : NetworkBehaviour
     [SerializeField, Min(1)] private int damage = 1;
     [SerializeField, Min(.1f)] private float arrowLifetime = 4f;
     [SerializeField, Min(.001f)] private float hitRadius = .025f;
+    [SerializeField, Min(0f)] private float arrowGravity = 4.5f;
+    [SerializeField, Min(0f)] private float arrowStickSeconds = 2.5f;
     [SerializeField] private LayerMask hitLayers = ~0;
     [SerializeField] private bool friendlyFire;
     [SerializeField, Range(10, 180)] private float maximumFireAngle = 85f;
+    [Header("Arrow VFX")]
+    [SerializeField] private GameObject arrowFireEffect, arrowImpactEffect;
+    [SerializeField] private GameObject arrowShotEffect;
+    [SerializeField, Min(.01f)] private float arrowFlightEffectScale = .16f;
+    [SerializeField, Min(.01f)] private float arrowFireEffectScale = .18f, arrowImpactEffectScale = .22f;
+    [Header("Arrow audio")]
+    [SerializeField] private AudioClip arrowFireSound, arrowHitSound;
+    [SerializeField, Range(0f, 1f)] private float arrowFireVolume = .65f, arrowHitVolume = .75f;
     [Header("Aiming")]
     [SerializeField, Range(.1f, 1f)] private float aimWalkSpeedMultiplier = .4f;
     [SerializeField, Min(1)] private float aimRange = 60f;
@@ -62,7 +72,16 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private int lastPhase = -1, layer = -1;
     private float weight, phaseBlendStarted, carryGripWeight;
     private readonly List<ServerArrow> flying = new List<ServerArrow>();
-    private sealed class ServerArrow { public Vector3 position, direction; public double expires; }
+    private readonly Dictionary<int, MouseBowArrowVisual> arrowVisuals = new Dictionary<int, MouseBowArrowVisual>();
+    private int nextArrowId;
+    private sealed class ServerArrow
+    {
+        public int id;
+        public Vector3 origin, velocity, gravity;
+        public Quaternion rotation;
+        public float length, age;
+        public double started;
+    }
     [Serializable] private struct PoseValue { public Vector3 p, s; public Quaternion q; }
     public BowPhase Phase => (BowPhase)phase.Value;
     public bool HasVisual => bowVisual && nockedArrow && drawClip && aimClip && releaseClip;
@@ -77,7 +96,15 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private float Elapsed => Mathf.Max(0, (float)(Now - phaseStarted.Value)) * Speed(Phase) + phaseOffset.Value;
     private void Awake() { player = GetComponent<NetworkMousePlayer>(); animator = GetComponentInChildren<Animator>(); body = GetComponent<Rigidbody>(); }
     public override void OnNetworkSpawn() { lastPhase = -1; RefreshEquipment(); }
-    public override void OnNetworkDespawn() { RestorePose(); requestedAim = aimHeld = pendingShot = false; flying.Clear(); RefreshEquipment(); }
+    public override void OnNetworkDespawn()
+    {
+        RestorePose();
+        requestedAim = aimHeld = pendingShot = false;
+        flying.Clear();
+        foreach (var visual in arrowVisuals.Values) if (visual) Destroy(visual.gameObject);
+        arrowVisuals.Clear();
+        RefreshEquipment();
+    }
     public void RefreshEquipment()
     {
         bool visible = player && player.HasBow && player.IsAlive;
@@ -171,51 +198,199 @@ public sealed class MouseBowCombat : NetworkBehaviour
     {
         if (!nockedArrow || !arrowTip) return;
         Vector3 origin = nockedArrow.position;
-        Vector3 direction = (shotTarget - origin).normalized;
-        if (direction.sqrMagnitude < .5f || Vector3.Angle(transform.forward, direction) > maximumFireAngle) return;
         Vector3 shaft = arrowTip.position - origin;
         float length = shaft.magnitude;
-        // Rotating the arrow to aim also moves its tip. Check that initial span
-        // so a target closer than the arrow's length cannot be skipped.
-        if (TryHit(origin, direction, length)) return;
-        Quaternion rotation = Quaternion.FromToRotation(shaft, direction) * nockedArrow.rotation;
-        flying.Add(new ServerArrow { position = origin + direction * length, direction = direction, expires = Now + arrowLifetime });
-        ArrowVisualRpc(origin, rotation, nockedArrow.lossyScale, direction, length, Now);
+        Vector3 gravity = Vector3.down * arrowGravity;
+        Vector3 velocity = (shotTarget - origin).normalized * arrowSpeed;
+        if (Vector3.Distance(origin, shotTarget) > length + hitRadius)
+        {
+            for (int i = 0; i < 2; i++)
+                velocity = AimVelocity(origin + velocity.normalized * length, shotTarget, arrowSpeed, gravity);
+        }
+        Vector3 direction = velocity.normalized;
+        if (direction.sqrMagnitude < .5f || Vector3.Angle(transform.forward, direction) > maximumFireAngle) return;
+        BowReleaseFeedbackRpc();
+        var arrow = new ServerArrow
+        {
+            id = ++nextArrowId, origin = origin + direction * length, velocity = velocity,
+            gravity = gravity, length = length, started = Now,
+            rotation = Quaternion.FromToRotation(shaft, direction) * nockedArrow.rotation
+        };
+        ArrowVisualRpc(arrow.id, arrow.origin, arrow.rotation, nockedArrow.lossyScale,
+            velocity, gravity, length, arrow.started);
+        if (CastArrow(origin, direction * length, out var hit))
+            HitArrow(arrow, hit, velocity);
+        else flying.Add(arrow);
     }
+
+    private static Vector3 AimVelocity(Vector3 origin, Vector3 target, float speed, Vector3 gravity)
+    {
+        Vector3 delta = target - origin;
+        float g = gravity.magnitude;
+        float distanceSquared = delta.sqrMagnitude;
+        if (g < .001f || distanceSquared < .0001f) return delta.normalized * speed;
+        float height = Vector3.Dot(delta, -gravity / g);
+        float a = speed * speed - g * height;
+        float discriminant = a * a - g * g * distanceSquared;
+        if (a <= 0f || discriminant < 0f) return delta.normalized * speed;
+        float timeSquared = 2f * distanceSquared / (a + Mathf.Sqrt(discriminant));
+        float time = Mathf.Sqrt(timeSquared);
+        return (delta - .5f * gravity * timeSquared) / time;
+    }
+
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
-    private void ArrowVisualRpc(Vector3 origin, Quaternion rotation, Vector3 scale, Vector3 direction, float length, double launchedAt)
+    private void BowReleaseFeedbackRpc()
     {
-        if (!nockedArrow) return;
-        var filter = nockedArrow.GetComponent<MeshFilter>(); var renderer = nockedArrow.GetComponent<MeshRenderer>();
-        if (!filter || !renderer) return;
-        var go = new GameObject("Cheese arrow (flight)"); go.transform.SetPositionAndRotation(origin + direction * (float)Math.Max(0, Now - launchedAt) * arrowSpeed, rotation); go.transform.localScale = scale;
-        go.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh; go.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
-        go.AddComponent<MouseBowArrowVisual>().Initialize(transform, direction * arrowSpeed, arrowLifetime, hitLayers, length, hitRadius);
+        if (!IsOwner) return;
+        var camera = Camera.main;
+        if (camera && camera.TryGetComponent<PlayerFreeCamera>(out var view))
+            view.KickBowRelease(transform);
     }
-    private bool TryHit(Vector3 position, Vector3 direction, float distance)
+
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+    private void ArrowVisualRpc(int id, Vector3 tipOrigin, Quaternion rotation, Vector3 scale,
+        Vector3 velocity, Vector3 gravity, float length, double launchedAt)
     {
-        Collider nearest = null;
+        PlayArrowEffect(arrowShotEffect ? arrowShotEffect.transform.Find("Firing").gameObject : arrowFireEffect,
+            tipOrigin, velocity.normalized, arrowFireEffectScale);
+        PlayArrowSound(arrowFireSound, tipOrigin, arrowFireVolume);
+        if (!nockedArrow) return;
+        var filter = nockedArrow.GetComponent<MeshFilter>();
+        var renderer = nockedArrow.GetComponent<MeshRenderer>();
+        if (!filter || !renderer) return;
+        var go = new GameObject("Cheese arrow (flight)");
+        go.transform.localScale = scale;
+        go.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+        go.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
+        var visual = go.AddComponent<MouseBowArrowVisual>();
+        arrowVisuals[id] = visual;
+        visual.Initialize(tipOrigin, velocity, gravity, rotation, length, launchedAt,
+            arrowLifetime, () => arrowVisuals.Remove(id));
+        visual.AttachFlightEffect(arrowShotEffect, arrowFlightEffectScale);
+    }
+
+    private bool CastArrow(Vector3 origin, Vector3 travel, out RaycastHit closestHit)
+    {
+        closestHit = default;
+        if (travel.sqrMagnitude < .00000001f) return false;
+        bool found = false;
         float closest = float.PositiveInfinity;
-        foreach (var hit in Physics.SphereCastAll(position, hitRadius, direction, distance, hitLayers, QueryTriggerInteraction.Ignore))
+        foreach (var hit in Physics.SphereCastAll(origin, hitRadius, travel.normalized,
+            travel.magnitude, hitLayers, QueryTriggerInteraction.Ignore))
         {
             if (hit.transform.IsChildOf(transform) || hit.distance >= closest) continue;
-            nearest = hit.collider;
+            closestHit = hit;
             closest = hit.distance;
+            found = true;
         }
-        if (!nearest) return false;
-        var health = nearest.GetComponentInParent<MouseHealth>();
-        if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
-        return true;
+        return found;
     }
+
+    private void HitArrow(ServerArrow arrow, RaycastHit hit, Vector3 velocity)
+    {
+        var health = hit.collider.GetComponentInParent<MouseHealth>();
+        if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
+        Vector3 direction = velocity.normalized;
+        Quaternion rotation = Quaternion.FromToRotation(arrow.velocity, velocity) * arrow.rotation;
+        Vector3 position = hit.point + direction * .04f - direction * arrow.length;
+        var networkObject = hit.collider.GetComponentInParent<NetworkObject>();
+        bool attached = networkObject && networkObject.IsSpawned;
+        var reference = attached ? new NetworkObjectReference(networkObject) : default;
+        Vector3 localPosition = attached ? networkObject.transform.InverseTransformPoint(position) : position;
+        Quaternion localRotation = attached ? Quaternion.Inverse(networkObject.transform.rotation) * rotation : rotation;
+        ArrowImpactRpc(arrow.id, position, rotation, reference, attached, localPosition, localRotation, hit.point, hit.normal);
+    }
+
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+    private void ArrowImpactRpc(int id, Vector3 position, Quaternion rotation,
+        NetworkObjectReference target, bool attached, Vector3 localPosition, Quaternion localRotation,
+        Vector3 hitPoint, Vector3 hitNormal)
+    {
+        var impact = arrowShotEffect ? arrowShotEffect.transform.Find("Projectile/Projectile 01/Impact") : null;
+        PlayArrowEffect(impact ? impact.gameObject : arrowImpactEffect,
+            hitPoint + hitNormal * .015f, hitNormal, arrowImpactEffectScale);
+        PlayArrowSound(arrowHitSound, hitPoint, arrowHitVolume);
+        if (!arrowVisuals.TryGetValue(id, out var visual) || !visual) return;
+        Transform parent = null;
+        if (attached && target.TryGet(out var networkObject)) parent = networkObject.transform;
+        visual.Stick(position, rotation, parent, localPosition, localRotation, arrowStickSeconds);
+    }
+
+    private static void PlayArrowSound(AudioClip clip, Vector3 position, float volume)
+    {
+        if (!clip || volume <= 0f) return;
+        var go = new GameObject("Arrow sound (" + clip.name + ")");
+        go.transform.position = position;
+        var source = go.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.clip = clip;
+        source.volume = volume;
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 2f;
+        source.maxDistance = 25f;
+        source.dopplerLevel = 0f;
+        source.Play();
+        Destroy(go, clip.length + .1f);
+    }
+
+    private static void PlayArrowEffect(GameObject prefab, Vector3 position, Vector3 direction, float scale)
+    {
+        if (!prefab) return;
+        var effect = Instantiate(prefab, position,
+            direction.sqrMagnitude > .0001f ? Quaternion.LookRotation(direction) : Quaternion.identity);
+        // World-space instance: player/weapon scale must not magnify these particles.
+        effect.transform.localScale = Vector3.one * scale;
+        float lifetime = 0f;
+        foreach (var ps in effect.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = ps.main;
+            main.loop = false;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            lifetime = Mathf.Max(lifetime, main.startDelay.constantMax + main.duration + main.startLifetime.constantMax);
+        }
+        foreach (var audio in effect.GetComponentsInChildren<AudioSource>(true))
+        {
+            audio.loop = false;
+            audio.spatialBlend = 1f;
+            audio.minDistance = 2f;
+            audio.maxDistance = 25f;
+            audio.volume *= .35f;
+            if (audio.clip) lifetime = Mathf.Max(lifetime, audio.clip.length);
+        }
+        foreach (var ps in effect.GetComponentsInChildren<ParticleSystem>(true))
+            if (ps.transform == effect.transform || !ps.transform.parent.GetComponentInParent<ParticleSystem>())
+                ps.Play(true);
+        Destroy(effect, Mathf.Clamp(lifetime + .25f, .5f, 8f));
+    }
+
     private void TickArrows()
     {
         for (int i = flying.Count - 1; i >= 0; i--)
         {
-            var a = flying[i]; float step = arrowSpeed * Time.deltaTime;
-            if (TryHit(a.position, a.direction, step) || Now >= a.expires) flying.RemoveAt(i);
-            else a.position += a.direction * step;
+            var arrow = flying[i];
+            float end = Mathf.Clamp((float)(Now - arrow.started), 0f, arrowLifetime);
+            bool hitSomething = false;
+            while (arrow.age < end)
+            {
+                float next = Mathf.Min(end, arrow.age + 1f / 120f);
+                Vector3 from = ArrowPoint(arrow, arrow.age);
+                Vector3 to = ArrowPoint(arrow, next);
+                if (CastArrow(from, to - from, out var hit))
+                {
+                    HitArrow(arrow, hit, arrow.velocity + arrow.gravity * next);
+                    hitSomething = true;
+                    break;
+                }
+                arrow.age = next;
+            }
+            if (hitSomething || Now - arrow.started >= arrowLifetime) flying.RemoveAt(i);
         }
     }
+
+    private static Vector3 ArrowPoint(ServerArrow arrow, float time) =>
+        arrow.origin + arrow.velocity * time + .5f * arrow.gravity * time * time;
+
     private static PoseValue Read(Transform t) => new PoseValue { p = t.localPosition, q = t.localRotation, s = t.localScale };
     private static void Write(Transform t, PoseValue p) { t.localPosition = p.p; t.localRotation = p.q; t.localScale = p.s; }
     private Transform Clone(Transform source, Transform parent)
@@ -346,19 +521,106 @@ public sealed class MouseBowCombat : NetworkBehaviour
     }
 }
 
-// Cosmetic only. Damage stays on the authoritative server above.
+// Flight and impact are cosmetic. Only the server decides collisions and damage.
 public sealed class MouseBowArrowVisual : MonoBehaviour
 {
-    private Transform owner; private Vector3 velocity; private float remaining, length, hitRadius; private LayerMask layers;
-    public void Initialize(Transform shooter, Vector3 speed, float seconds, LayerMask mask, float shaftLength, float radius)
-    { owner = shooter; velocity = speed; remaining = seconds; layers = mask; length = shaftLength; hitRadius = radius; }
+    private Vector3 origin, velocity, gravity;
+    private Quaternion initialRotation;
+    private float length, lifetime, stuckUntil;
+    private double launchedAt;
+    private bool stuck;
+    private Action destroyed;
+    private GameObject flightEffect;
+    private double Now => NetworkManager.Singleton && NetworkManager.Singleton.IsListening
+        ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
+
+    public void Initialize(Vector3 tipOrigin, Vector3 initialVelocity, Vector3 acceleration,
+        Quaternion rotation, float shaftLength, double started, float seconds, Action onDestroyed)
+    {
+        origin = tipOrigin; velocity = initialVelocity; gravity = acceleration;
+        initialRotation = rotation; length = shaftLength; launchedAt = started;
+        lifetime = seconds; destroyed = onDestroyed;
+        ApplyFlight();
+    }
+
+    public void AttachFlightEffect(GameObject source, float scale)
+    {
+        if (!source) return;
+        flightEffect = new GameObject("Arrow Shot (flight glow)");
+        flightEffect.transform.localScale = Vector3.one * scale;
+        for (int i = 1; i <= 3; i++)
+        {
+            var template = source.transform.Find("Projectile/Projectile 0" + i);
+            if (!template) continue;
+            var part = Instantiate(template.gameObject, flightEffect.transform, false);
+            part.transform.localPosition = Vector3.zero;
+            foreach (Transform child in part.transform) child.gameObject.SetActive(false);
+            var ps = part.GetComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var collision = ps.collision; collision.enabled = false;
+            var subs = ps.subEmitters; subs.enabled = false;
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.startSpeed = 25f;
+            main.startLifetime = .06f;
+            main.loop = true;
+            main.simulationSpeed = 1f;
+            var size = ps.sizeOverLifetime; size.enabled = false;
+            var shape = ps.shape; shape.enabled = false;
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.SetBursts(new ParticleSystem.Burst[0]);
+            emission.rateOverTime = 50f;
+            ps.Play(false);
+            ps.Simulate(.04f, false, false, false);
+            ps.Play(false);
+        }
+        ApplyFlight();
+    }
+
+    private void ApplyFlight()
+    {
+        float time = Mathf.Clamp((float)(Now - launchedAt), 0f, lifetime);
+        Vector3 currentVelocity = velocity + gravity * time;
+        Vector3 tip = origin + velocity * time + .5f * gravity * time * time;
+        Quaternion rotation = Quaternion.FromToRotation(velocity, currentVelocity) * initialRotation;
+        transform.SetPositionAndRotation(tip - currentVelocity.normalized * length, rotation);
+        if (flightEffect) flightEffect.transform.SetPositionAndRotation(tip,
+            Quaternion.LookRotation(currentVelocity.normalized));
+    }
+
+    public void Stick(Vector3 position, Quaternion rotation, Transform parent,
+        Vector3 localPosition, Quaternion localRotation, float seconds)
+    {
+        stuck = true;
+        if (flightEffect) Destroy(flightEffect);
+        transform.SetPositionAndRotation(position, rotation);
+        if (parent)
+        {
+            transform.SetParent(parent, true);
+            transform.position = parent.TransformPoint(localPosition);
+            transform.rotation = parent.rotation * localRotation;
+        }
+        gameObject.name = "Cheese arrow (stuck)";
+        stuckUntil = Time.time + seconds;
+    }
+
     private void Update()
     {
-        float distance = velocity.magnitude * Time.deltaTime;
-        Vector3 direction = velocity.normalized;
-        Vector3 tip = transform.position + direction * length;
-        foreach (var hit in Physics.SphereCastAll(tip, hitRadius, direction, distance, layers, QueryTriggerInteraction.Ignore))
-            if (!owner || !hit.transform.IsChildOf(owner)) { Destroy(gameObject); return; }
-        transform.position += velocity * Time.deltaTime; remaining -= Time.deltaTime; if (remaining <= 0) Destroy(gameObject);
+        if (stuck)
+        {
+            if (Time.time >= stuckUntil) Destroy(gameObject);
+            return;
+        }
+        ApplyFlight();
+        // Leave a short grace period for the authoritative impact message.
+        if (Now - launchedAt > lifetime + .5f) Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (flightEffect) Destroy(flightEffect);
+        destroyed?.Invoke();
     }
 }
