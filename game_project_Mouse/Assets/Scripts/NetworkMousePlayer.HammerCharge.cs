@@ -13,13 +13,21 @@ public sealed partial class NetworkMousePlayer
     [SerializeField, Range(0f, 1f)] private float hammerChargedContact = 5f / 38f;
     [SerializeField, Min(.01f)] private float hammerChargeCancelSeconds = .35f;
     [SerializeField, Min(0f)] private float hammerChargeRecoverySeconds = .15f;
-    [SerializeField] private bool stopMovementDuringHammerCharge = true;
+    [SerializeField, Range(.05f, 1f)] private float hammerChargeWalkSpeedMultiplier = .4f;
+    [SerializeField, Min(.02f)] private float hammerReleaseBlendSeconds = .12f;
+    [UnityEngine.Serialization.FormerlySerializedAs("stopMovementDuringHammerCharge")]
+    [SerializeField] private bool stopMovementDuringChargedSwing = true;
     private readonly NetworkVariable<byte> hammerChargePhase = new NetworkVariable<byte>();
     private readonly NetworkVariable<double> hammerChargeStarted = new NetworkVariable<double>();
-    private bool requestedHammerCharge, releaseHammerAfterCharge, presentingHammerCharge;
+    private readonly NetworkVariable<float> hammerReleasedCharge = new NetworkVariable<float>(1f);
+    private bool requestedHammerCharge, presentingHammerCharge;
+    private Vector3[] hammerReleasePositions, hammerReleaseScales;
+    private Quaternion[] hammerReleaseRotations;
     private int displayedHammerChargePhase = -1;
     private bool HammerChargeActive => hammerChargePhase.Value != 0;
-    private bool IsHammerChargeMovementLocked => HasHammer && stopMovementDuringHammerCharge && HammerChargeActive;
+    public bool UsesHammerChargeMovement => HasHammer && (ChargePhase == HammerChargePhase.Charge || ChargePhase == HammerChargePhase.Hold);
+    public float HammerChargeWalkSpeedMultiplier => hammerChargeWalkSpeedMultiplier;
+    private bool IsHammerChargeMovementLocked => HasHammer && stopMovementDuringChargedSwing && (ChargePhase == HammerChargePhase.Swing || ChargePhase == HammerChargePhase.Cancel);
     private HammerChargePhase ChargePhase => (HammerChargePhase)hammerChargePhase.Value;
     private bool HasHammerChargeClips => hammerChargeClip && hammerChargeHoldClip && hammerChargedSwingClip && hammerChargeCancelClip && hammerChargeVisual;
     private AnimationClip ChargeMotion(HammerChargePhase phase)
@@ -74,7 +82,7 @@ public sealed partial class NetworkMousePlayer
             {
                 if (ChargePhase == HammerChargePhase.Charge)
                 {
-                    if (releaseHammerAfterCharge) FireChargedHammer(); else SetChargePhase(HammerChargePhase.Hold);
+                    SetChargePhase(HammerChargePhase.Hold);
                 }
                 else { SetChargePhase(HammerChargePhase.None); nextAttackTime = ServerNow + hammerChargeRecoverySeconds; }
             }
@@ -110,13 +118,11 @@ public sealed partial class NetworkMousePlayer
         {
             if (HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;
             ResetComboOnServer();
-            releaseHammerAfterCharge = false;
             SetChargePhase(HammerChargePhase.Charge);
         }
         else if (ChargePhase == HammerChargePhase.Charge || ChargePhase == HammerChargePhase.Hold)
         {
             if (cancel) SetChargePhase(HammerChargePhase.Cancel);
-            else if (ChargePhase == HammerChargePhase.Charge) releaseHammerAfterCharge = true;
             else FireChargedHammer();
         }
     }
@@ -128,8 +134,57 @@ public sealed partial class NetworkMousePlayer
     }
     private void FireChargedHammer()
     {
+        hammerReleasedCharge.Value = ChargePhase == HammerChargePhase.Hold ? 1f
+            : Mathf.Clamp01((float)(ServerNow - hammerChargeStarted.Value) / Mathf.Max(.1f, hammerChargeSeconds));
         SetChargePhase(HammerChargePhase.Swing);
         if (melee) melee.BeginStrike(1, ChargeDuration(HammerChargePhase.Swing), hammerChargedContact);
+    }
+    private void BlendPartialHammerRelease(float clipTime)
+    {
+        if (!presentingHammerCharge || ChargePhase != HammerChargePhase.Swing || hammerReleasedCharge.Value >= .999f) return;
+        float blend = Mathf.SmoothStep(0f, 1f, clipTime / Mathf.Max(.001f, hammerChargedSwingSpeed * hammerReleaseBlendSeconds));
+        if (blend >= 1f) return;
+        int count = authoredSampleTransforms.Length;
+        if (hammerReleasePositions == null || hammerReleasePositions.Length != count)
+        {
+            hammerReleasePositions = new Vector3[count]; hammerReleaseScales = new Vector3[count]; hammerReleaseRotations = new Quaternion[count];
+        }
+        for (int i = 0; i < count; i++)
+        {
+            var sample = authoredSampleTransforms[i];
+            hammerReleasePositions[i] = sample.localPosition; hammerReleaseRotations[i] = sample.localRotation; hammerReleaseScales[i] = sample.localScale;
+        }
+        hammerChargeClip.SampleAnimation(authoredHammerSampler, hammerReleasedCharge.Value * hammerChargeClip.length);
+        for (int i = 0; i < count; i++)
+        {
+            var sample = authoredSampleTransforms[i];
+            sample.localPosition = Vector3.Lerp(sample.localPosition, hammerReleasePositions[i], blend);
+            sample.localRotation = Quaternion.Slerp(sample.localRotation, hammerReleaseRotations[i], blend);
+            sample.localScale = Vector3.Lerp(sample.localScale, hammerReleaseScales[i], blend);
+        }
+    }
+    private bool KeepHammerLocomotion(Transform bone)
+    {
+        if (!UsesHammerChargeMovement || !combatAnimator || (!combatAnimator.GetBool("IsWalking") && !combatAnimator.GetBool("IsRunning"))) return false;
+        if (bone.name == "Mouse_Rig" || bone.name == "metarig") return true;
+        for (var parent = bone; parent && parent != combatAnimator.transform; parent = parent.parent)
+            if (parent.name.StartsWith("thigh.") || parent.name.StartsWith("pelvis.")) return true;
+        return false;
+    }
+    private void PrepareMovingHammerPose()
+    {
+        if (!presentingHammerCharge || !combatAnimator || !UsesHammerChargeMovement
+            || (!combatAnimator.GetBool("IsWalking") && !combatAnimator.GetBool("IsRunning"))) return;
+        int root = -1, spine = -1;
+        for (int i = 0; i < authoredHammerTransforms.Length; i++)
+        {
+            if (authoredHammerTransforms[i].name == "metarig") root = i;
+            if (authoredHammerTransforms[i].name == "spine") spine = i;
+        }
+        // Keep the authored upper-body twist while the locomotion root and legs keep walking.
+        if (root >= 0 && spine >= 0)
+            authoredSampleTransforms[spine].localRotation = Quaternion.Inverse(authoredBaseRotations[root])
+                * authoredSampleTransforms[root].localRotation * authoredSampleTransforms[spine].localRotation;
     }
     private bool ApplyHammerChargeVisuals()
     {

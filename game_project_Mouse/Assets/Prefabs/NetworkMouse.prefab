@@ -2461,7 +2461,7 @@ Animator:
     2'\n\tFrom animation clip 'Cheese Sword Attack 3'\n\tFrom animation clip 'Mouse
     Blender Hammer Attack 1'\n\tFrom animation clip 'Mouse Blender Hammer Attack
     2'\n\tFrom animation clip 'Mouse Blender Hammer Attack 3'\n\tFrom animation clip
-    'Mouse_Bow_Ready'\n\tand more ..."
+    'Hammer Charge'\n\tand more ..."
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -4035,7 +4035,9 @@ MonoBehaviour:
   hammerChargedContact: 0.13157895
   hammerChargeCancelSeconds: 0.35
   hammerChargeRecoverySeconds: 0.15
-  stopMovementDuringHammerCharge: 1
+  hammerChargeWalkSpeedMultiplier: 0.4
+  hammerReleaseBlendSeconds: 0.12
+  stopMovementDuringChargedSwing: 1
   startWithWeapon: 0
   equipmentToggleKey: 31
   equipmentInteractKey: 19

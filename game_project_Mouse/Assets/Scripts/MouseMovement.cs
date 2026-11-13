@@ -103,7 +103,8 @@ public class MouseMovement : MonoBehaviour
         float yaw = movementCamera != null ? movementCamera.eulerAngles.y : 0f;
         bool attackLocked = combat && combat.IsAttackMovementLocked;
         bool bowAiming = bow && bow.UsesAimMovement;
-        bool running = runHeld && !bowAiming;
+        bool hammerCharging = combat && combat.UsesHammerChargeMovement;
+        bool running = runHeld && !bowAiming && !hammerCharging;
         if (attackLocked) jumpRequestedUntil = -1f;
         Vector3 input = attackLocked ? Vector3.zero : Vector3.ClampMagnitude(new Vector3(turnInput, 0f, forwardInput), 1f);
         Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * input;
@@ -114,6 +115,7 @@ public class MouseMovement : MonoBehaviour
         bool grounded = Time.time - lastJumpTime > 0.15f && body.linearVelocity.y <= 0.1f && CheckGrounded();
         float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
         float speed = bowAiming ? moveSpeed * bow.AimWalkSpeedMultiplier : running ? runSpeed : moveSpeed;
+        if (hammerCharging) speed = moveSpeed * combat.HammerChargeWalkSpeedMultiplier;
         Vector3 targetVelocity = direction * speed * loadSpeed;
         Vector3 currentVelocity = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
         bool braking = input.sqrMagnitude < .0001f || targetVelocity.sqrMagnitude < currentVelocity.sqrMagnitude;

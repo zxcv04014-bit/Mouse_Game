@@ -777,11 +777,14 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         // Sampling on a transform-only hierarchy bypasses Humanoid's restriction
         // on direct mapped-bone curves, then transfers the exact local pose.
         CurrentAuthoredMotion.SampleAnimation(authoredHammerSampler, time);
+        BlendPartialHammerRelease(time);
+        PrepareMovingHammerPose();
         float weight=Mathf.SmoothStep(0,1,!HasHammer&&currentSwordMotion?attackLayerWeight:hammerAttackWeight);
         for(int i=0;i<authoredHammerTransforms.Length;i++)
         {
             var t=authoredHammerTransforms[i];
             var sample=authoredSampleTransforms[i];
+            if (presentingHammerCharge && KeepHammerLocomotion(t)) continue;
             t.localPosition=Vector3.Lerp(authoredBasePositions[i],sample.localPosition,weight);
             t.localRotation=Quaternion.Slerp(authoredBaseRotations[i],sample.localRotation,weight);
             t.localScale=Vector3.Lerp(authoredBaseScales[i],sample.localScale,weight);
