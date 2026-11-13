@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 // Movement is owner-authoritative; melee hits and health are resolved by the server.
 [DefaultExecutionOrder(-200), DisallowMultipleComponent]
-public sealed class NetworkMousePlayer : NetworkBehaviour
+public sealed partial class NetworkMousePlayer : NetworkBehaviour
 {
     private static readonly HashSet<int> usedColors = new HashSet<int>();
     private readonly NetworkVariable<int> scarfColor = new NetworkVariable<int>();
@@ -71,7 +71,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     private bool stopMovementDuringHammerAttack = true;
     [SerializeField, Range(.1f, 1f), Tooltip("Portion of each strike during which movement and new jumps are blocked.")]
     private float hammerMovementLockFraction = .9f;
-    public bool IsAttackMovementLocked => (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
+    public bool IsAttackMovementLocked => IsHammerChargeMovementLocked || (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
         && (HasHammer ? stopMovementDuringHammerAttack && swingRemaining > currentSwingDuration * (1f - hammerMovementLockFraction)
             : useAuthoredSwordAnimations && stopMovementDuringSwordAttack && swingRemaining > currentSwingDuration * (1f - swordMovementLockFraction));
     private int hammerAttackLayer = -1;
@@ -410,6 +410,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         RestoreCombatPose();
         swingRemaining = Mathf.Max(0f, swingRemaining - Time.deltaTime);
         if (IsServer) UpdateComboOnServer();
+        UpdateHammerCharge();
         UpdateAttackAnimation();
         bool wantsBlock = IsOwner && localControl && IsAlive && HasShield && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
             && Time.timeScale > 0f && Mouse.current != null && Mouse.current.rightButton.isPressed;
@@ -450,7 +451,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void AttackRpc() => TryAttack();
     private void TryAttack()
     {
-        if (!IsAlive || !weaponEquipped || HasBow || blocking) return;
+        if (!IsAlive || !weaponEquipped || HasBow || blocking || HammerChargeActive) return;
         if (HasHammer)
         {
             if (hammerComboActive)
@@ -535,7 +536,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     {
         if (!combatAnimator) return;
         if (hammerAttackLayer < 0) hammerAttackLayer = combatAnimator.GetLayerIndex("Hammer Attack");
-        float hammerTarget = HasHammer && hammerAttackClip && swingRemaining > 0f ? 1f : 0f;
+        float hammerTarget = HasHammer && (HammerChargeActive || hammerAttackClip && swingRemaining > 0f) ? 1f : 0f;
         hammerAttackWeight = Mathf.MoveTowards(hammerAttackWeight, hammerTarget, Time.deltaTime / .09f);
         if (hammerAttackLayer >= 0) combatAnimator.SetLayerWeight(hammerAttackLayer, hammerAttackWeight);
         if (attackLayer < 0) attackLayer = combatAnimator.GetLayerIndex("Sword Attack");
@@ -556,6 +557,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
     }
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void SwingRpc(int step, float duration)
     {
+        presentingHammerCharge = false;
         swingRemaining = currentSwingDuration = duration;
         previousSwordProgress = -1f;
         swordEdgeRoll = 0f;
@@ -655,6 +657,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
         if(authoredSwordVisual && authoredSwordVisual.activeSelf!=authoredSword)authoredSwordVisual.SetActive(authoredSword);
         if(useAuthoredSwordAnimations && weaponSocket && weaponSocket.gameObject.activeSelf!=(HasWeapon&&!HasHammer&&!authoredSword))weaponSocket.gameObject.SetActive(HasWeapon&&!HasHammer&&!authoredSword);
         if(authoredSword){if(authoredHammerVisual)authoredHammerVisual.SetActive(false);ApplyAuthoredHammerPose();guardWeight=lowerBodyGuardWeight=0;return;}
+        if (ApplyHammerChargeVisuals()) { ApplyAuthoredHammerPose(); guardWeight = lowerBodyGuardWeight = 0f; return; }
         bool authoredHammer = useAuthoredHammerAnimations && HasHammer && (swingRemaining > 0f || hammerAttackWeight > .001f);
         if (authoredHammerVisual && authoredHammerVisual.activeSelf != authoredHammer) authoredHammerVisual.SetActive(authoredHammer);
         if (useAuthoredHammerAnimations && hammerSocket && hammerSocket.gameObject.activeSelf != (HasHammer && !authoredHammer))
@@ -770,6 +773,7 @@ public sealed class NetworkMousePlayer : NetworkBehaviour
             authoredBasePositions[i]=t.localPosition;authoredBaseRotations[i]=t.localRotation;authoredBaseScales[i]=t.localScale;
         }
         float time = Mathf.Clamp01((currentSwingDuration-swingRemaining)/Mathf.Max(.001f,currentSwingDuration))*CurrentAuthoredMotion.length;
+        if (presentingHammerCharge) time = HammerChargeSampleTime;
         // Sampling on a transform-only hierarchy bypasses Humanoid's restriction
         // on direct mapped-bone curves, then transfers the exact local pose.
         CurrentAuthoredMotion.SampleAnimation(authoredHammerSampler, time);
