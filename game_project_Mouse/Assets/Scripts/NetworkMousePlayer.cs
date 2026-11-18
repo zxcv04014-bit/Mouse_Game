@@ -138,6 +138,38 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     [Header("Combat - Mouse Buttons")]
     [SerializeField, Min(.1f)] private float attackDuration = .45f;
     [SerializeField, Min(.1f)] private float attackCooldown = .55f;
+    [Header("Sword weapon trail")]
+    [SerializeField] private GameObject swordSlashEffect;
+    [SerializeField] private Transform swordTrailStart, swordTrailEnd;
+    [SerializeField, Min(.1f)] private float swordParticleScale = 10f;
+    [SerializeField] private Vector3 swordParticleRotation = Vector3.zero;
+    [SerializeField, Tooltip("Reverse the asset sweep while keeping the effect on the blade side.")]
+    private bool swordParticleReverseSweep = true;
+    [SerializeField, Range(.05f, .4f)] private float swordSlashSeconds = .18f;
+    [SerializeField, Tooltip("Normalized blade swing start for strikes 1, 2 and 3, separate from damage contact.")]
+    private Vector3 swordEffectStartPoints = new Vector3(16f / 68f, 15f / 39f, 30f / 73f);
+    [SerializeField] private Vector3 swordEffectEndPoints = new Vector3(41f / 68f, 37f / 39f, 42f / 73f);
+    [Header("Hammer slash")]
+    [SerializeField] private GameObject hammerSlashEffect;
+    [SerializeField] private Transform hammerTrailStart, hammerTrailEnd;
+    [SerializeField, Min(.1f)] private float hammerParticleScale = 18f;
+    [SerializeField] private Vector3 hammerParticleRotation = Vector3.zero;
+    [SerializeField, Min(0f)] private float swordFirstSlashForward = .2f;
+    [SerializeField, Min(0f)] private float swordFirstSlashLeft = .80f;
+    [SerializeField, Min(0f)] private float hammerFirstSlashForward = .2f;
+    [SerializeField, Range(.5f, .99f)] private float hammerSpinSlashLength = .96f;
+    [SerializeField] private Vector2 hammerSpinEffectWindow = new Vector2(.22f, .72f);
+    [Header("Sword downward slash range")]
+    [SerializeField] private Vector3 swordThirdSlashOffset = new Vector3(.3f, .55f, .45f);
+    [SerializeField, Range(.1f, 2f)] private float swordThirdSlashScale = .8f;
+    [SerializeField] private float swordThirdSlashAngle;
+    [SerializeField, Range(-45f, 45f)] private float swordThirdSlashTilt = -15f;
+    private Transform hammerSpinBurst;
+    private Quaternion hammerSpinBaseRotation;
+    private float hammerSpinHeight, hammerSpinDirection;
+    private int swordTrailStep;
+    [SerializeField] private bool swordSlashParticles = true;
+    private bool swordSlashParticlesPlayed;
     [Header("Sword attack")]
     [SerializeField] private AnimationClip[] swordAttackClips = new AnimationClip[1];
     [SerializeField, HideInInspector] private int swordComboLength = 1;
@@ -555,10 +587,193 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             combatAnimator.SetLayerWeight(fullBodyAttackLayer, fullBodyAttackWeight);
         }
     }
+    private Vector3 WeaponEffectSweepNormal(bool hammer, Vector3 fallback)
+    {
+        var clip = hammer ? currentHammerMotion : currentSwordMotion;
+        var visual = hammer ? authoredHammerVisual : authoredSwordVisual;
+        if (!clip || !visual || !authoredHammerSampler || authoredHammerTransforms == null) return fallback;
+        int index = System.Array.IndexOf(authoredHammerTransforms, visual.transform);
+        if (index < 0) return fallback;
+        var sample = authoredSampleTransforms[index];
+        Vector3 bottom = hammer ? hammerTrailStart.localPosition : SwordMeshGrip;
+        Vector3 tip = hammer ? hammerTrailEnd.localPosition : swordTipInMesh;
+        float contact = clip.length * (hammer ? hammerContactPoints : swordContactPoints)[Mathf.Clamp(swordTrailStep - 1, 0, 2)];
+        clip.SampleAnimation(authoredHammerSampler, Mathf.Max(0f, contact - .015f));
+        Vector3 before = sample.TransformPoint(tip);
+        clip.SampleAnimation(authoredHammerSampler, Mathf.Min(clip.length, contact + .015f));
+        Vector3 radial = sample.TransformPoint(tip) - sample.TransformPoint(bottom);
+        Vector3 normal = Vector3.Cross(radial, sample.TransformPoint(tip) - before);
+        if (!hammer && swordTrailStep == 1)
+        {
+            // Fit the slash plane to the complete cutting path, including arm translation,
+            // rather than the blade's instantaneous wrist angle at contact.
+            clip.SampleAnimation(authoredHammerSampler, clip.length * swordEffectStartPoints.x);
+            Vector3 first = sample.TransformPoint(tip);
+            clip.SampleAnimation(authoredHammerSampler, contact);
+            Vector3 middle = sample.TransformPoint(tip);
+            clip.SampleAnimation(authoredHammerSampler, clip.length * swordEffectEndPoints.x);
+            Vector3 last = sample.TransformPoint(tip);
+            Vector3 pathNormal = Vector3.Cross(middle - first, last - middle);
+            if (pathNormal.sqrMagnitude > .000001f)
+                normal = Vector3.Dot(pathNormal, normal) < 0f ? -pathNormal : pathNormal;
+        }
+        normal = combatAnimator.transform.TransformDirection(authoredHammerSampler.transform.InverseTransformDirection(normal));
+        clip.SampleAnimation(authoredHammerSampler,
+            Mathf.Clamp01((currentSwingDuration - swingRemaining) / Mathf.Max(.001f, currentSwingDuration)) * clip.length);
+        return normal.sqrMagnitude > .000001f ? normal.normalized : fallback;
+    }
+
+    private bool TryFitHammerFirstSwing(out Vector3 centre, out Quaternion rotation, out float scale, out float arcLength)
+    {
+        centre = transform.position; rotation = transform.rotation; scale = 1f; arcLength = .4f;
+        if (!currentHammerMotion || !authoredHammerSampler || !authoredHammerVisual || !hammerTrailEnd
+            || !combatAnimator || authoredHammerTransforms == null || authoredSampleTransforms == null) return false;
+        int index = System.Array.IndexOf(authoredHammerTransforms, authoredHammerVisual.transform);
+        if (index < 0) return false;
+        Transform sampled = authoredSampleTransforms[index];
+        Vector3 tip = hammerTrailEnd.localPosition;
+        float begin = Mathf.Clamp01(hammerContactPoints.x - .16f);
+        float end = Mathf.Clamp01(hammerContactPoints.x + .14f);
+        Matrix4x4 toWorld = combatAnimator.transform.localToWorldMatrix * authoredHammerSampler.transform.worldToLocalMatrix;
+        currentHammerMotion.SampleAnimation(authoredHammerSampler, currentHammerMotion.length * begin);
+        Vector3 first = toWorld.MultiplyPoint3x4(sampled.TransformPoint(tip));
+        currentHammerMotion.SampleAnimation(authoredHammerSampler, currentHammerMotion.length * ((begin + end) * .5f));
+        Vector3 middle = toWorld.MultiplyPoint3x4(sampled.TransformPoint(tip));
+        currentHammerMotion.SampleAnimation(authoredHammerSampler, currentHammerMotion.length * end);
+        Vector3 last = toWorld.MultiplyPoint3x4(sampled.TransformPoint(tip));
+        currentHammerMotion.SampleAnimation(authoredHammerSampler,
+            Mathf.Clamp01((currentSwingDuration - swingRemaining) / Mathf.Max(.001f, currentSwingDuration)) * currentHammerMotion.length);
+        Vector3 a = middle - first, b = last - first;
+        Vector3 n = Vector3.Cross(a, b);
+        if (n.sqrMagnitude < .000001f) return false;
+        centre = first + (Vector3.Cross(b, n) * a.sqrMagnitude + Vector3.Cross(n, a) * b.sqrMagnitude) / (2f * n.sqrMagnitude);
+        float radius = Vector3.Distance(first, centre);
+        if (radius < .2f || radius > 2f) return false;
+        float degrees = Vector3.Angle(first - centre, middle - centre) + Vector3.Angle(middle - centre, last - centre);
+        arcLength = Mathf.Clamp(degrees / 360f, .15f, .65f);
+        // The supplied mesh has an outer radius of 0.17 at prefab scale 1.
+        scale = radius / .17f;
+        // Native SlashMesh UVs start 15 degrees from +Z and run clockwise.
+        // Anchor that seam to the first head sample, with the arc following the
+        // first -> middle -> last winding. Do not flatten or offset the real path.
+        rotation = Quaternion.LookRotation((first - centre).normalized, -n.normalized)
+            * Quaternion.Euler(0f, -15f, 0f);
+        return true;
+    }
+
+    private void PlayOriginalWeaponSlash(bool hammer, float cuttingSeconds)
+    {
+        GameObject effect = hammer ? hammerSlashEffect : swordSlashEffect;
+        if (!effect || swordSlashParticlesPlayed || !swordSlashParticles) return;
+        Vector3 bottom = hammer ? hammerTrailStart.position : authoredSwordVisual.transform.TransformPoint(SwordMeshGrip);
+        Vector3 tip = hammer ? hammerTrailEnd.position : authoredSwordVisual.transform.TransformPoint(swordTipInMesh);
+        Vector3 radial = tip - bottom;
+        if (radial.sqrMagnitude < .000001f) return;
+        bool spin = hammer && swordTrailStep == 3;
+        Vector3 normal = spin ? transform.up : WeaponEffectSweepNormal(hammer, transform.up);
+        Vector3 effectPosition = bottom;
+        if (swordTrailStep == 1)
+            effectPosition += transform.forward * (hammer ? hammerFirstSlashForward : swordFirstSlashForward);
+        if (!hammer && swordTrailStep == 1)
+            effectPosition -= transform.right * swordFirstSlashLeft;
+        if (spin)
+        {
+            // Centre the original circular slash on the player at the hammer's current height.
+            effectPosition = transform.position + transform.up * Vector3.Dot(bottom - transform.position, transform.up);
+            var spinRadial = Vector3.ProjectOnPlane(tip - effectPosition, transform.up);
+            if (spinRadial.sqrMagnitude > .000001f) radial = spinRadial;
+        }
+        if (!hammer && swordTrailStep == 1)
+        {
+            Vector3 inPlane = Vector3.ProjectOnPlane(radial, normal);
+            if (inPlane.sqrMagnitude > .000001f) radial = inPlane.normalized * radial.magnitude;
+        }
+        if (swordParticleReverseSweep) normal = -normal;
+        Vector3 rotation = hammer ? hammerParticleRotation
+            : swordParticleRotation + (swordTrailStep == 3 ? new Vector3(0f, 90f, 0f) : Vector3.zero);
+        bool downwardSword = !hammer && swordTrailStep == 3;
+        Quaternion effectRotation = Quaternion.LookRotation(radial.normalized, normal) * Quaternion.Euler(rotation);
+        if (downwardSword)
+        {
+            // Keep the finisher in the player's forward/up plane, centred below the head.
+            effectPosition = transform.TransformPoint(swordThirdSlashOffset);
+            effectRotation = Quaternion.AngleAxis(swordThirdSlashTilt, transform.forward)
+                * Quaternion.LookRotation(transform.up, -transform.right)
+                * Quaternion.Euler(0f, swordThirdSlashAngle, 0f);
+        }
+        float effectScale = Mathf.Clamp(radial.magnitude / 1.7f, .1f, 2f)
+            * (hammer ? hammerParticleScale : swordParticleScale) * (downwardSword ? swordThirdSlashScale : 1f);
+        float fittedArcLength = .4f;
+        bool fittedHammer = false;
+        if (hammer && swordTrailStep == 1)
+        {
+            Vector3 fittedPosition; Quaternion fittedRotation; float fittedScale;
+            fittedHammer = TryFitHammerFirstSwing(out fittedPosition, out fittedRotation, out fittedScale, out fittedArcLength);
+            if (fittedHammer) { effectPosition = fittedPosition; effectRotation = fittedRotation; effectScale = fittedScale; }
+        }
+        var burst = Instantiate(effect, effectPosition, effectRotation);
+        burst.name = effect.name + (hammer ? " original hammer " : " original sword ") + swordTrailStep;
+        if (spin)
+        {
+            hammerSpinBurst = burst.transform;
+            hammerSpinBaseRotation = burst.transform.rotation;
+            hammerSpinHeight = Vector3.Dot(effectPosition - transform.position, transform.up);
+            hammerSpinDirection = Vector3.Dot(WeaponEffectSweepNormal(true, transform.up), transform.up) >= 0f ? 1f : -1f;
+        }
+        burst.transform.localScale = Vector3.one * effectScale;
+        foreach (var vfx in burst.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
+        {
+            // Play the complete supplied effect: native slash mesh and bursting particles together.
+            if (vfx.HasBool("Spawn Slash")) vfx.SetBool("Spawn Slash", true);
+            if (vfx.HasBool("Spawn Particles")) vfx.SetBool("Spawn Particles", true);
+            if (spin && vfx.HasFloat("SlashLength")) vfx.SetFloat("SlashLength", hammerSpinSlashLength);
+            if (fittedHammer && vfx.HasFloat("SlashLength")) vfx.SetFloat("SlashLength", fittedArcLength);
+            vfx.playRate = Mathf.Clamp(.55f / Mathf.Max(.1f, cuttingSeconds), 1f, 4f);
+            vfx.Reinit();
+            // Keep only a small warm-up: at the accelerated play rate a longer
+            // pre-simulation consumes the finisher's slash before it can render.
+            vfx.Simulate(1f / 60f, 2u);
+        }
+        swordSlashParticlesPlayed = true;
+        Destroy(burst, 3f);
+    }
+
+    private void UpdateHammerTrailPresentation()
+    {
+        if (!IsSpawned || !IsAlive || !HasHammer || HammerChargeActive || swingRemaining <= 0f
+            || !authoredHammerVisual || !hammerTrailStart || !hammerTrailEnd) return;
+        float progress = (currentSwingDuration - swingRemaining) / Mathf.Max(.001f, currentSwingDuration);
+        float contact = hammerContactPoints[Mathf.Clamp(swordTrailStep - 1, 0, 2)];
+        bool spin = swordTrailStep == 3;
+        float lead = swordTrailStep == 1 ? .16f : .20f;
+        float start = spin ? hammerSpinEffectWindow.x : Mathf.Max(0f, contact - lead);
+        if (progress >= start)
+            PlayOriginalWeaponSlash(true, currentSwingDuration * (spin ? hammerSpinEffectWindow.y - start : lead + .14f));
+        if (spin && hammerSpinBurst)
+        {
+            float turn = Mathf.InverseLerp(hammerSpinEffectWindow.x, hammerSpinEffectWindow.y, progress);
+            hammerSpinBurst.SetPositionAndRotation(transform.position + transform.up * hammerSpinHeight,
+                Quaternion.AngleAxis(360f * turn * hammerSpinDirection, transform.up) * hammerSpinBaseRotation);
+        }
+    }
+
+    private void UpdateSwordTrailPresentation()
+    {
+        if (!IsSpawned || !IsAlive || !HasShield || IsBlocking || !authoredSwordVisual || swingRemaining <= 0f) return;
+        int strike = Mathf.Clamp(swordTrailStep - 1, 0, 2);
+        float start = currentSwingDuration * Mathf.Clamp01(swordEffectStartPoints[strike]);
+        float end = currentSwingDuration * Mathf.Clamp01(swordEffectEndPoints[strike]);
+        if (currentSwingDuration - swingRemaining >= start)
+            PlayOriginalWeaponSlash(false, end - start);
+    }
+
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void SwingRpc(int step, float duration)
     {
         presentingHammerCharge = false;
         swingRemaining = currentSwingDuration = duration;
+        swordTrailStep = step;
+        hammerSpinBurst = null;
+        swordSlashParticlesPlayed = false;
         previousSwordProgress = -1f;
         swordEdgeRoll = 0f;
         currentHammerMotion = HasHammer ? HammerClip(step) : null;
@@ -656,15 +871,15 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         bool authoredSword=useAuthoredSwordAnimations && HasWeapon && !HasHammer && !IsBlocking && (swingRemaining>0 || attackLayerWeight>.001f);
         if(authoredSwordVisual && authoredSwordVisual.activeSelf!=authoredSword)authoredSwordVisual.SetActive(authoredSword);
         if(useAuthoredSwordAnimations && weaponSocket && weaponSocket.gameObject.activeSelf!=(HasWeapon&&!HasHammer&&!authoredSword))weaponSocket.gameObject.SetActive(HasWeapon&&!HasHammer&&!authoredSword);
-        if(authoredSword){if(authoredHammerVisual)authoredHammerVisual.SetActive(false);ApplyAuthoredHammerPose();guardWeight=lowerBodyGuardWeight=0;return;}
+        if(authoredSword){if(authoredHammerVisual)authoredHammerVisual.SetActive(false);ApplyAuthoredHammerPose();UpdateSwordTrailPresentation();guardWeight=lowerBodyGuardWeight=0;return;}
         if (ApplyHammerChargeVisuals()) { ApplyAuthoredHammerPose(); guardWeight = lowerBodyGuardWeight = 0f; return; }
         bool authoredHammer = useAuthoredHammerAnimations && HasHammer && (swingRemaining > 0f || hammerAttackWeight > .001f);
         if (authoredHammerVisual && authoredHammerVisual.activeSelf != authoredHammer) authoredHammerVisual.SetActive(authoredHammer);
         if (useAuthoredHammerAnimations && hammerSocket && hammerSocket.gameObject.activeSelf != (HasHammer && !authoredHammer))
             hammerSocket.gameObject.SetActive(HasHammer && !authoredHammer);
-        if (authoredHammer) { ApplyAuthoredHammerPose(); guardWeight = lowerBodyGuardWeight = 0f; return; }
+        if (authoredHammer) { ApplyAuthoredHammerPose(); UpdateHammerTrailPresentation(); guardWeight = lowerBodyGuardWeight = 0f; return; }
         if (!weaponEquipped || HasHammer) swordSafeWristValid = false;
-        if (HasHammer) { ApplyHammerHoldingPose(); return; }
+        if (HasHammer) { ApplyHammerHoldingPose(); UpdateHammerTrailPresentation(); return; }
         if (UsesBakedSwordPose && swordCarryPose)
         {
             ApplyBakedSwordCarryPose();

@@ -1351,6 +1351,37 @@ Transform:
   - {fileID: 5521685511252697827}
   m_Father: {fileID: 5539556300584138597}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2647772107006453224
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7043722994431241330}
+  m_Layer: 0
+  m_Name: Sword Trail Start
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7043722994431241330
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2647772107006453224}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.23300749, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4481757923873435724}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2649318232934540087
 GameObject:
   m_ObjectHideFlags: 0
@@ -2070,6 +2101,37 @@ Transform:
   m_Children:
   - {fileID: 1028219386976689243}
   m_Father: {fileID: 9135826137615662506}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3726141834820727705
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4659748211858891484}
+  m_Layer: 0
+  m_Name: Hammer Trail Start
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4659748211858891484
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3726141834820727705}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0014650002, y: -0.0007325001, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2168107739632311883}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3788880179623253046
 GameObject:
@@ -3426,6 +3488,37 @@ Transform:
   - {fileID: 8776132310953238842}
   m_Father: {fileID: 484809607008417665}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &5875765903549953993
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3131338597666272893}
+  m_Layer: 0
+  m_Name: Sword Trail End
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3131338597666272893
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5875765903549953993}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.478271, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4481757923873435724}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5975378921747305036
 GameObject:
   m_ObjectHideFlags: 0
@@ -4086,6 +4179,30 @@ MonoBehaviour:
   shieldAvoidanceFollowSpeed: 12
   attackDuration: 0.45
   attackCooldown: 0.55
+  swordSlashEffect: {fileID: 2651161958785560430, guid: 85d4ca57c10595944bf2161f7f041d5c, type: 3}
+  swordTrailStart: {fileID: 7043722994431241330}
+  swordTrailEnd: {fileID: 3131338597666272893}
+  swordParticleScale: 10
+  swordParticleRotation: {x: 0, y: 0, z: 0}
+  swordParticleReverseSweep: 1
+  swordSlashSeconds: 0.18
+  swordEffectStartPoints: {x: 0.23529412, y: 0.3846154, z: 0.41095892}
+  swordEffectEndPoints: {x: 0.60294116, y: 0.94871795, z: 0.5753425}
+  hammerSlashEffect: {fileID: 2621086307623374857, guid: 872cf4e53187ab24887de51cda6c7323, type: 3}
+  hammerTrailStart: {fileID: 4659748211858891484}
+  hammerTrailEnd: {fileID: 7709365336268226540}
+  hammerParticleScale: 18
+  hammerParticleRotation: {x: 0, y: 0, z: 0}
+  swordFirstSlashForward: 0.2
+  swordFirstSlashLeft: 0.8
+  hammerFirstSlashForward: 0.2
+  hammerSpinSlashLength: 0.96
+  hammerSpinEffectWindow: {x: 0.22, y: 0.72}
+  swordThirdSlashOffset: {x: 0.3, y: 0.55, z: 0.45}
+  swordThirdSlashScale: 0.8
+  swordThirdSlashAngle: 0
+  swordThirdSlashTilt: -15
+  swordSlashParticles: 1
   swordAttackClips:
   - {fileID: 7400000, guid: 01444a975007f6045b8e314097736b63, type: 2}
   - {fileID: 7400000, guid: 00edd5f35f770924786e4a9f8f572077, type: 2}
@@ -4742,6 +4859,8 @@ MonoBehaviour:
   halfAngle: 65
   swordContact: 0.42
   hammerContact: 0.49
+  hitEffect: {fileID: 6982263153641847612, guid: 36a3ddd9e9258474aa29a08939eeda45, type: 3}
+  hitEffectScale: 0.3
 --- !u!114 &7629298064768303510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5328,7 +5447,9 @@ Transform:
   m_LocalPosition: {x: 0.5481063, y: 1.088021, z: 0.4106775}
   m_LocalScale: {x: 1.0000001, y: 1.0000005, z: 1.0000005}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 7043722994431241330}
+  - {fileID: 3131338597666272893}
   m_Father: {fileID: 484809607008417665}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6777534449823305612
@@ -5450,7 +5571,9 @@ Transform:
   m_LocalPosition: {x: -0.04545143, y: 0.8102952, z: 0.40845305}
   m_LocalScale: {x: 2.6793015, y: 2.143442, z: 1.6075808}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 4659748211858891484}
+  - {fileID: 7709365336268226540}
   m_Father: {fileID: 484809607008417665}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &930344624906134314
@@ -6512,6 +6635,37 @@ Transform:
   - {fileID: 307230829668744969}
   - {fileID: 5931060414325763183}
   m_Father: {fileID: 1129580123085828900}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8279703731143124370
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7709365336268226540}
+  m_Layer: 0
+  m_Name: Hammer Trail End
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7709365336268226540
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8279703731143124370}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.0014650002, y: -0.0007325001, z: 0.47534204}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2168107739632311883}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8450151594153864707
 GameObject:

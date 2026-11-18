@@ -86,3 +86,24 @@ $RECYCLE.BIN/
 /game_project_Mouse/Assets/Resources/PerformanceTestRunSettings.json*
 
 # Keep Assets (including .meta files), Packages, and ProjectSettings tracked.
+
+# Generated diagnostics and verified review images (keep source art and textures)
+**/mono_crash.*.json
+**/mono_crash.*.blob
+/unity-check.log
+/ArtEdits/BottleCapShield/Crown_Back.png
+/ArtEdits/BottleCapShield/Crown_Front.png
+/ArtEdits/BottleCapShield/Crown_Side.png
+/ArtEdits/BottleCapShield/NeedleGrip.png
+/ArtEdits/BottleCapShield/NewShield/Source_-1.png
+/ArtEdits/BottleCapShield/NewShield/Back_Unchanged.png
+/ArtEdits/BottleCapShield/NewShield/Front_Flat.png
+/ArtEdits/BottleCapShield/NewShield/Source_1.png
+/game_project_Mouse/ArtEdits/MouseBlink/MouseBlink_Preview.gif
+/game_project_Mouse/ArtEdits/MouseBlink/Blink_Open_Verified.png
+/game_project_Mouse/ArtEdits/MouseBlink/Blink_Closed_Verified.png
+/game_project_Mouse/ArtEdits/AcornWarhammer/Hammer_Attack_Strike.png
+/game_project_Mouse/ArtEdits/AcornWarhammer/Hammer_Attack_Recovery.png
+/game_project_Mouse/ArtEdits/AcornWarhammer/Lobby_Hammer_Preview.png
+/game_project_Mouse/ArtEdits/AcornWarhammer/Hammer_Attack_Windup.png
+/game_project_Mouse/ArtEdits/AcornWarhammer/Hammer_Equipped.png

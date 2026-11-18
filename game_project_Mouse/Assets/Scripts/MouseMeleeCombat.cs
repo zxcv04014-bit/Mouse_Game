@@ -13,6 +13,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     [SerializeField, Min(.1f)] private float swordReach = 1.65f, hammerReach = 2.05f;
     [SerializeField, Range(10,90)] private float halfAngle = 65f;
     [SerializeField, Range(0,1)] private float swordContact = .42f, hammerContact = .49f;
+    [Header("Confirmed hit effect")]
+    [SerializeField] private GameObject hitEffect;
+    [SerializeField, Min(.01f)] private float hitEffectScale = .3f;
     private NetworkMousePlayer player;
     private MouseHealth health;
     private bool pending, sampled;
@@ -58,7 +61,29 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
             if (!HasLineOfSight(origin, point, target.transform)) continue;
             struck.Add(target);
             if (!target.TakeDamage(damage, transform.position)) continue;
+            Vector3 normal = origin - point;
+            if (normal.sqrMagnitude < .0001f) normal = -transform.forward;
+            HitEffectRpc(point + normal.normalized * .025f, normal.normalized);
         }
+    }
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+    private void HitEffectRpc(Vector3 point, Vector3 normal)
+    {
+        if (!hitEffect) return;
+        var effect = Instantiate(hitEffect, point, Quaternion.LookRotation(normal));
+        effect.name = "Melee confirmed hit";
+        effect.transform.localScale *= hitEffectScale;
+        float lifetime = .1f;
+        foreach (var particles in effect.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = particles.main;
+            main.loop = false;
+            lifetime = Mathf.Max(lifetime, (main.startDelay.constantMax + main.duration
+                + main.startLifetime.constantMax) / Mathf.Max(.01f, main.simulationSpeed));
+        }
+        var root = effect.GetComponent<ParticleSystem>();
+        if (root) root.Play(true);
+        Destroy(effect, lifetime + .1f);
     }
     private bool HasLineOfSight(Vector3 origin, Vector3 point, Transform target)
     {
