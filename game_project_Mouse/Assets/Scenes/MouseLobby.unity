@@ -13352,6 +13352,9 @@ MonoBehaviour:
   bowAimShoulderOffset: {x: 1, y: 1.35, z: 0}
   bowAimFovReduction: 8
   bowAimZoomSeconds: 0.18
+  bowRecoilDegrees: 0.3
+  bowRecoilRiseSeconds: 0.02
+  bowRecoilReturnSeconds: 0.12
   freeLook: 1
   pauseFreeLookWhileReaching: 0
   captureCursorForFreeLook: 1
@@ -13585,7 +13588,7 @@ MonoBehaviour:
   requiredPlayers: 3
   closedGate: {fileID: 1343510733}
   exitZone: {fileID: 1307600782}
-  gameScene: Assets/Scenes/MultiplayerTest.unity
+  gameScene: Assets/Scenes/ForestTemple.unity
   departureDelay: 0
   requireEveryoneAtExit: 0
   doorOpenAngle: -90
