@@ -59,6 +59,8 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
         busy = true; status = "Relay에 연결하는 중...";
         try
         {
+            await MouseSceneTransition.CoverAsync();
+            if (!this) return;
             await SignInAsync();
             if (!this) return;
             var allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
@@ -74,7 +76,7 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
             if (networkManager && networkManager.IsListening) networkManager.Shutdown();
             status = "방 생성 실패: " + exception.Message;
         }
-        finally { busy = false; }
+        finally { busy = false; MouseSceneTransition.Reveal(); }
     }
 
     public async void JoinRoom()
@@ -116,12 +118,20 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
 
     private bool CanStart() => !busy && networkManager && relayTransport && !networkManager.IsListening && !networkManager.ShutdownInProgress;
 
-    public void StartLanHost()
+    public async void StartLanHost()
     {
         if (!CanStart()) return;
-        relayTransport.SetConnectionData("127.0.0.1", lanPort, "0.0.0.0");
-        try { status = networkManager.StartHost() ? "LAN 호스트 실행 중" : "LAN 호스트 시작 실패"; }
+        busy = true;
+        try
+        {
+            await MouseSceneTransition.CoverAsync();
+            if (!this) return;
+            relayTransport.SetConnectionData("127.0.0.1", lanPort, "0.0.0.0");
+            if (!networkManager.StartHost()) throw new InvalidOperationException("LAN 호스트 시작 실패");
+            status = "LAN 호스트 실행 중";
+        }
         catch (Exception exception) { Debug.LogException(exception); status = exception.Message; }
+        finally { busy = false; MouseSceneTransition.Reveal(); }
     }
 
     public void StartLanClient()

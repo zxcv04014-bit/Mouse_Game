@@ -48,6 +48,14 @@ public sealed class MouseSceneTransition : MonoBehaviour
         overlay.group.blocksRaycasts = true;
         overlay.animation = overlay.StartCoroutine(overlay.Fade(1f, instant ? 0 : FadeOutSeconds, false));
     }
+    public static async System.Threading.Tasks.Task CoverAsync()
+    {
+        var overlay = Ensure();
+        Cover();
+        while (overlay && !IsCovered) await System.Threading.Tasks.Task.Yield();
+        // Let the fully black frame render before synchronous network/player setup.
+        await System.Threading.Tasks.Task.Yield();
+    }
     public static void Reveal()
     {
         if (!instance) return;

@@ -107,3 +107,12 @@ $RECYCLE.BIN/
 /game_project_Mouse/ArtEdits/AcornWarhammer/Lobby_Hammer_Preview.png
 /game_project_Mouse/ArtEdits/AcornWarhammer/Hammer_Attack_Windup.png
 /game_project_Mouse/ArtEdits/AcornWarhammer/Hammer_Equipped.png
+
+# Local Blender source work, exports and review files.
+# Unity uses the imported assets under game_project_Mouse/Assets.
+/ArtEdits/Honeyguard/
+/ArtEdits/MouseRunBackFix/
+/ArtEdits/MouseRunFresh/
+/ArtEdits/MouseRunHandsClear/
+/ArtEdits/MouseRunOriginalArms/
+/ArtEdits/MouseRunRelaxedArms/

@@ -134,6 +134,13 @@ public sealed class MouseHealth : NetworkBehaviour
         var hud = FindFirstObjectByType<MousePartyHud>();
         if (hud) hud.SetHearts(OwnerClientId, current.Value, maximum.Value);
     }
+    public void ResetForEncounter()
+    {
+        if (!IsSpawned || !IsServer || player) return;
+        nextDamageAt = 0;
+        current.Value = maximum.Value;
+    }
+
     public bool TakeDamage(int amount, Vector3 source)
     {
         if (!IsSpawned || !IsServer || amount <= 0 || IsDead || Now < nextDamageAt) return false;

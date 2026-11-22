@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
 public class MouseMovement : MonoBehaviour
@@ -15,6 +16,9 @@ public class MouseMovement : MonoBehaviour
     private bool preventCollisionRotation = true;
     [SerializeField, Tooltip("Remove capsule friction so holding movement into a wall cannot suspend the player in midair.")]
     private bool preventWallSticking = true;
+    [Header("Small steps")]
+    [SerializeField, Range(0f, .5f), Tooltip("Automatically climb low floor seams and stair lips, while retaining wall collisions.")]
+    private float stepHeight = .32f;
     [SerializeField, Min(0f)] private float runSpeed = 6f;
     [SerializeField, Min(0f)] private float jumpHeight = 1.2f;
     [SerializeField] private LayerMask groundLayers = ~0;
@@ -34,6 +38,8 @@ public class MouseMovement : MonoBehaviour
     private float jumpFlightDuration;
     private CapsuleCollider capsule;
     private readonly RaycastHit[] groundHits = new RaycastHit[24];
+    private readonly RaycastHit[] stepHits = new RaycastHit[24];
+    private readonly Collider[] stepClearance = new Collider[24];
     private bool runHeld;
     private float jumpRequestedUntil = -1f;
     private float lastJumpTime = -10f;
@@ -112,7 +118,9 @@ public class MouseMovement : MonoBehaviour
         // Read the velocity resolved by physics so walking stops against a wall.
         bool movingForward = direction.sqrMagnitude > 0f
             && Vector3.Dot(body.linearVelocity, direction.normalized) > 0.05f;
-        bool grounded = Time.time - lastJumpTime > 0.15f && body.linearVelocity.y <= 0.1f && CheckGrounded();
+        // Walking uphill creates upward velocity too; only an actual jump
+        // should suppress the ground probe during its initial take-off.
+        bool grounded = Time.time - lastJumpTime > 0.15f && CheckGrounded();
         float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
         float speed = bowAiming ? moveSpeed * bow.AimWalkSpeedMultiplier : running ? runSpeed : moveSpeed;
         if (hammerCharging) speed = moveSpeed * combat.HammerChargeWalkSpeedMultiplier;
@@ -127,6 +135,9 @@ public class MouseMovement : MonoBehaviour
         Vector3 velocity = attackLocked ? Vector3.zero : Vector3.MoveTowards(currentVelocity,
             targetVelocity, Mathf.Max(moveSpeed, speed) * Time.fixedDeltaTime / Mathf.Max(.01f, response));
         velocity.y = body.linearVelocity.y;
+        if (grounded && jumpStage == 0 && Time.time > jumpRequestedUntil
+            && !attackLocked && TryClimbStep(direction, speed))
+            velocity.y = Mathf.Max(0f, velocity.y);
         if (jumpStage == 0 && grounded && Time.time <= jumpRequestedUntil)
         {
             jumpRequestedUntil = -1f;
@@ -246,7 +257,7 @@ public class MouseMovement : MonoBehaviour
         Bounds bounds = capsule.bounds;
         float radius = Mathf.Min(bounds.extents.x, bounds.extents.z) * 0.8f;
         Vector3 origin = new Vector3(bounds.center.x, bounds.min.y + radius + 0.04f, bounds.center.z);
-        int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundHits,
+        int count = gameObject.scene.GetPhysicsScene().SphereCast(origin, radius, Vector3.down, groundHits,
             0.12f, groundLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
             if (groundHits[i].collider.attachedRigidbody != body
@@ -256,6 +267,55 @@ public class MouseMovement : MonoBehaviour
                 && groundHits[i].normal.y > 0.55f)
                 return true;
         return false;
+    }
+
+    private bool IsOwnOrHeldCollider(Collider hit) => hit.attachedRigidbody == body
+        || grabber && grabber.HeldBody && hit.attachedRigidbody == grabber.HeldBody;
+
+    private bool TryClimbStep(Vector3 direction, float speed)
+    {
+        if (stepHeight <= 0f || direction.sqrMagnitude < .001f || body.isKinematic) return false;
+        direction.Normalize();
+        var physics = gameObject.scene.GetPhysicsScene();
+        Bounds bounds = capsule.bounds;
+        float radius = Mathf.Min(bounds.extents.x, bounds.extents.z);
+        float reach = radius + Mathf.Min(.12f, speed * Time.fixedDeltaTime) + .02f;
+        Vector3 feet = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        int count = physics.Raycast(feet + Vector3.up * .025f, direction, stepHits,
+            reach, ~0, QueryTriggerInteraction.Ignore);
+        RaycastHit obstacle = default;
+        float closest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = stepHits[i];
+            if (IsOwnOrHeldCollider(hit.collider) || hit.collider.attachedRigidbody
+                || hit.normal.y > .55f || hit.distance >= closest) continue;
+            closest = hit.distance;
+            obstacle = hit;
+        }
+        if (!obstacle.collider) return false;
+
+        // Find an upward-facing landing just behind the lip, rather than
+        // treating the side of a wall or railing as a climbable surface.
+        Vector3 top = obstacle.point + direction * .06f;
+        top.y = feet.y + stepHeight + .04f;
+        if (!physics.Raycast(top, Vector3.down, out var landing, stepHeight + .06f,
+            groundLayers, QueryTriggerInteraction.Ignore) || landing.normal.y < .65f
+            || IsOwnOrHeldCollider(landing.collider)) return false;
+        float rise = landing.point.y - feet.y;
+        if (rise < .015f || rise > stepHeight) return false;
+
+        Vector3 lift = Vector3.up * (rise + .015f);
+        Vector3 center = bounds.center + lift;
+        float halfSegment = Mathf.Max(0f, bounds.extents.y - radius);
+        int overlaps = physics.OverlapCapsule(center - Vector3.up * halfSegment,
+            center + Vector3.up * halfSegment, Mathf.Max(.01f, radius - .015f),
+            stepClearance, ~0, QueryTriggerInteraction.Ignore);
+        if (overlaps == stepClearance.Length) return false;
+        for (int i = 0; i < overlaps; i++)
+            if (!IsOwnOrHeldCollider(stepClearance[i])) return false;
+        body.position += lift;
+        return true;
     }
 
     private void OnDisable()

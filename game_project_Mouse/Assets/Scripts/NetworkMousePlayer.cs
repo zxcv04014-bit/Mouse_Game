@@ -45,6 +45,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private bool useBakedSwordPresentation;
     [SerializeField] private AnimationClip swordCarryPose;
     private bool[] authoredCarryTransforms;
+    private float swordCarryLocomotionBlend;
     public bool UsesBakedSwordPose => useBakedSwordPresentation && HasShield && !IsBlocking;
     [SerializeField, Min(.1f), Tooltip("Full sword length in world units for the carried and animated sword.")]
     private float swordVisualLength = 1.7425f;
@@ -883,6 +884,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         if (UsesBakedSwordPose && swordCarryPose)
         {
             ApplyBakedSwordCarryPose();
+            if (swordCarryLocomotionBlend > .001f) ApplySwordHeadClearance();
             guardWeight = lowerBodyGuardWeight = 0f;
             if (combatAnimator)
             {
@@ -1026,6 +1028,10 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private void ApplyBakedSwordCarryPose()
     {
         if (!combatAnimator) return;
+        bool running = combatAnimator.GetBool("IsRunning");
+        bool moving = running || combatAnimator.GetBool("IsWalking");
+        float movementWeight = moving && combatAnimator.GetBool("IsGrounded") ? (running ? .35f : .25f) : 0f;
+        swordCarryLocomotionBlend = Mathf.MoveTowards(swordCarryLocomotionBlend, movementWeight, Time.deltaTime * 3f);
         EnsureAuthoredPoseSampler();
         if (authoredCarryTransforms == null)
         {
@@ -1061,8 +1067,13 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             if (!authoredCarryTransforms[i]) continue;
             var target = authoredHammerTransforms[i];
             var sample = authoredSampleTransforms[i];
-            target.localPosition = sample.localPosition;
-            target.localRotation = sample.localRotation;
+            // Retain the authored grip while allowing the actual locomotion clip
+            // to swing both arms in time with the feet. Fingers stay in the carry pose.
+            bool armJoint = target.name.StartsWith("shoulder.") || target.name.StartsWith("upper_arm.")
+                || target.name.StartsWith("forearm.");
+            float locomotion = armJoint ? swordCarryLocomotionBlend : 0f;
+            target.localPosition = Vector3.Lerp(sample.localPosition, authoredBasePositions[i], locomotion);
+            target.localRotation = Quaternion.Slerp(sample.localRotation, authoredBaseRotations[i], locomotion);
             target.localScale = sample.localScale;
         }
         authoredHammerPoseApplied = true;

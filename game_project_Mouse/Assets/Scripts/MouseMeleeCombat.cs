@@ -21,9 +21,11 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private bool pending, sampled;
     private double opensAt, closesAt, endsAt;
     private MouseWeaponKind weapon;
-    private int damage;
+    private int damage, strikeStep;
+    private readonly HashSet<ForestCuttableBrush> cutBrushes = new HashSet<ForestCuttableBrush>();
     private float reach;
     private readonly HashSet<MouseHealth> struck = new HashSet<MouseHealth>();
+    private readonly HashSet<ForestFlowerRelayTarget> struckPuzzleTargets = new HashSet<ForestFlowerRelayTarget>();
     private readonly Collider[] overlaps = new Collider[64];
     private readonly RaycastHit[] walls = new RaycastHit[32];
     private double Now => NetworkManager.ServerTime.Time;
@@ -31,6 +33,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     public void BeginStrike(int step, float seconds, float contactOverride = -1f)
     {
         if (!IsSpawned || !IsServer || health.IsDead || !player.HasWeapon) return;
+        strikeStep = step; cutBrushes.Clear();
         weapon = player.WeaponKind;
         bool hammer = weapon == MouseWeaponKind.Hammer;
         damage = hammer ? (step == 3 ? hammerFinisherDamage : hammerDamage) : swordDamage;
@@ -38,9 +41,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
-        struck.Clear(); pending = true;
+        struck.Clear(); struckPuzzleTargets.Clear(); pending = true;
     }
-    public void CancelStrike() { pending = false; struck.Clear(); }
+    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); }
     public override void OnNetworkDespawn() => CancelStrike();
     private void FixedUpdate()
     {
@@ -53,7 +56,23 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         int count = Physics.OverlapSphereNonAlloc(origin, reach, overlaps, ~0, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
-            var hit = overlaps[i]; var target = hit.GetComponentInParent<MouseHealth>();
+            var hit = overlaps[i];
+            var puzzle = hit.GetComponentInParent<ForestFlowerRelayTarget>();
+            if (weapon == MouseWeaponKind.Hammer && strikeStep == 2 && puzzle && !struckPuzzleTargets.Contains(puzzle))
+            {
+                Vector3 padDirection = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
+                if ((padDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, padDirection) <= halfAngle)
+                    && HasLineOfSight(origin, hit.ClosestPoint(origin), puzzle.transform) && puzzle.TryHammer(player))
+                    struckPuzzleTargets.Add(puzzle);
+            }
+            var brush = hit.GetComponentInParent<ForestCuttableBrush>();
+            if (weapon == MouseWeaponKind.SwordAndShield && brush && !cutBrushes.Contains(brush))
+            {
+                Vector3 direction = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
+                if ((direction.sqrMagnitude < .001f || Vector3.Angle(transform.forward, direction) <= halfAngle)
+                    && HasLineOfSight(origin, hit.ClosestPoint(origin), brush.transform) && brush.TryCut(player)) cutBrushes.Add(brush);
+            }
+            var target = hit.GetComponentInParent<MouseHealth>();
             if (!target || target == health || target.IsPlayer || target.IsDead || !target.IsSpawned || struck.Contains(target)) continue;
             Vector3 point = hit.ClosestPoint(origin);
             Vector3 forward = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
@@ -63,21 +82,35 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
             if (!target.TakeDamage(damage, transform.position)) continue;
             Vector3 normal = origin - point;
             if (normal.sqrMagnitude < .0001f) normal = -transform.forward;
-            HitEffectRpc(point + normal.normalized * .025f, normal.normalized);
+            point += normal.normalized * .025f;
+            HitEffectRpc(new NetworkObjectReference(target.NetworkObject),
+                target.transform.InverseTransformPoint(point),
+                target.transform.InverseTransformDirection(normal.normalized), point, normal.normalized);
         }
     }
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
-    private void HitEffectRpc(Vector3 point, Vector3 normal)
+    private void HitEffectRpc(NetworkObjectReference targetReference, Vector3 localPoint, Vector3 localNormal,
+        Vector3 point, Vector3 normal)
     {
         if (!hitEffect) return;
+        Transform target = null;
+        if (targetReference.TryGet(out var targetObject))
+        {
+            target = targetObject.transform;
+            point = target.TransformPoint(localPoint);
+            normal = target.TransformDirection(localNormal);
+        }
         var effect = Instantiate(hitEffect, point, Quaternion.LookRotation(normal));
         effect.name = "Melee confirmed hit";
         effect.transform.localScale *= hitEffectScale;
+        if (target) effect.AddComponent<MouseHitEffectAnchor>().Attach(target, localPoint, localNormal);
         float lifetime = .1f;
         foreach (var particles in effect.GetComponentsInChildren<ParticleSystem>(true))
         {
             var main = particles.main;
             main.loop = false;
+            // Emitted particles follow the impact anchor as the victim moves.
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
             lifetime = Mathf.Max(lifetime, (main.startDelay.constantMax + main.duration
                 + main.startLifetime.constantMax) / Mathf.Max(.01f, main.simulationSpeed));
         }

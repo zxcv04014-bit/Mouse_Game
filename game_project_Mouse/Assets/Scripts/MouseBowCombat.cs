@@ -23,6 +23,10 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private float carryBowMaxTilt = 28f;
     [SerializeField, Min(0f), Tooltip("Side clearance for the left hand while carrying the bow.")]
     private float carryHandClearance = .46f;
+    [Header("Bow carry while running")]
+    [SerializeField, Range(0f, 1f)] private float runningArmStabilization = .35f;
+    [SerializeField, Min(0f)] private float runningHandExtraClearance = .05f;
+    private float runningCarryWeight;
     [Header("Timing")]
     [SerializeField, Range(.5f, 2f)] private float drawSpeed = 1.15f, releaseSpeed = 1.3f, redrawSpeed = 1.35f, cancelSpeed = 1.2f;
     [SerializeField, Min(.02f)] private float poseBlendSeconds = .12f;
@@ -288,6 +292,8 @@ public sealed class MouseBowCombat : NetworkBehaviour
 
     private void HitArrow(ServerArrow arrow, RaycastHit hit, Vector3 velocity)
     {
+        var puzzle = hit.collider.GetComponentInParent<ForestFlowerRelayTarget>();
+        if (puzzle) puzzle.TryArrow(player);
         var health = hit.collider.GetComponentInParent<MouseHealth>();
         if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
         Vector3 direction = velocity.normalized;
@@ -446,11 +452,17 @@ public sealed class MouseBowCombat : NetworkBehaviour
         float time = carrying ? 0f : Phase == BowPhase.Aim ? Mathf.Repeat(Elapsed, Mathf.Max(.001f, clip.length)) : Mathf.Min(Elapsed, clip.length);
         clip.SampleAnimation(sampler, time);
         float transition = Mathf.SmoothStep(0, 1, (Time.time - phaseBlendStarted) / Mathf.Max(.02f, poseBlendSeconds));
-        bool moving = animator.GetBool("IsWalking") || animator.GetBool("IsRunning") || !animator.GetBool("IsGrounded");
+        bool running = animator.GetBool("IsRunning") && animator.GetBool("IsGrounded");
+        runningCarryWeight = Mathf.MoveTowards(runningCarryWeight, carrying && running ? 1f : 0f,
+            Time.deltaTime / Mathf.Max(.02f, poseBlendSeconds));
+        bool moving = animator.GetBool("IsWalking") || running || !animator.GetBool("IsGrounded");
         for (int i = 0; i < targets.Length; i++)
         {
             // Ready supplies the grip alignment, while the base Animator drives the arms.
-            var v = carrying ? bases[i] : Read(samples[i]); var from = previousPose[i];
+            var v = carrying ? bases[i] : Read(samples[i]);
+            if (carrying && runningCarryWeight > 0f && IsCarryArm(targets[i].name))
+                v.q = Quaternion.Slerp(v.q, samples[i].localRotation, runningArmStabilization * runningCarryWeight);
+            var from = previousPose[i];
             v.p = Vector3.Lerp(from.p, v.p, transition); v.q = Quaternion.Slerp(from.q, v.q, transition); v.s = Vector3.Lerp(from.s, v.s, transition);
             float w = moving && LowerBody(targets[i]) ? 0 : weight;
             var b = bases[i]; var final = new PoseValue { p = Vector3.Lerp(b.p, v.p, w), q = Quaternion.Slerp(b.q, v.q, w), s = Vector3.Lerp(b.s, v.s, w) };
@@ -493,11 +505,15 @@ public sealed class MouseBowCombat : NetworkBehaviour
         bow.SetPositionAndRotation(actualHand.position + correction * (bow.position - actualHand.position),
             correction * bow.rotation);
     }
+    private static bool IsCarryArm(string bone) =>
+        bone == "upper_arm.L" || bone == "forearm.L" || bone == "upper_arm.R" || bone == "forearm.R";
+
     private void ClearCarryHand()
     {
         if (!carryUpperArm) return;
         float handX = transform.InverseTransformPoint(actualHand.position).x;
-        float clearance = Mathf.Max(0f, carryHandClearance + handX) * carryGripWeight;
+        float minimumClearance = carryHandClearance + runningHandExtraClearance * runningCarryWeight;
+        float clearance = Mathf.Max(0f, minimumClearance + handX) * carryGripWeight;
         Vector3 arm = actualHand.position - carryUpperArm.position;
         Vector3 outward = transform.TransformVector(Vector3.left * clearance);
         carryUpperArm.rotation = Quaternion.FromToRotation(arm, arm + outward) * carryUpperArm.rotation;

@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 
 public sealed partial class NetworkMousePlayer
 {
+    [Header("Hammer right-click action")]
+    [SerializeField] private bool hammerRightClickUsesSecondAttack = true;
     private enum HammerChargePhase : byte { None, Charge, Hold, Swing, Cancel }
     [Header("Hammer charged attack (right mouse)")]
     [SerializeField] private AnimationClip hammerChargeClip, hammerChargeHoldClip, hammerChargedSwingClip, hammerChargeCancelClip;
@@ -64,9 +66,14 @@ public sealed partial class NetworkMousePlayer
     private void UpdateHammerCharge()
     {
         if (!HasHammer && hammerChargeVisual) hammerChargeVisual.SetActive(false);
+        if (IsOwner && hammerRightClickUsesSecondAttack && localControl && IsAlive && HasHammer && Application.isFocused
+            && Time.timeScale > 0f && !MouseRoomMenuView.CapturesGameplayInput && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            if (IsServer) TryHammerSlam(); else HammerSlamRpc();
+        }
         if (IsOwner)
         {
-            bool valid = localControl && IsAlive && HasHammer && HasHammerChargeClips && Application.isFocused
+            bool valid = !hammerRightClickUsesSecondAttack && localControl && IsAlive && HasHammer && HasHammerChargeClips && Application.isFocused
                 && Time.timeScale > 0f && !MouseRoomMenuView.CapturesGameplayInput;
             bool held = valid && Mouse.current != null && Mouse.current.rightButton.isPressed;
             if (held != requestedHammerCharge)
@@ -108,6 +115,13 @@ public sealed partial class NetworkMousePlayer
             displayedHammerChargePhase = -1;
             if (!HasHammer || hammerAttackWeight < .001f) presentingHammerCharge = false;
         }
+    }
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void HammerSlamRpc() => TryHammerSlam();
+    private void TryHammerSlam()
+    {
+        if (!hammerRightClickUsesSecondAttack || !IsAlive || !HasHammer || HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;
+        BeginHammerCombo(2);
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void HammerChargeInputRpc(bool held, bool cancel) => SetHammerCharge(held, cancel);
