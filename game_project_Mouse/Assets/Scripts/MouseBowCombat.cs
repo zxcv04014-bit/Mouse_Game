@@ -24,13 +24,20 @@ public sealed class MouseBowCombat : NetworkBehaviour
     [SerializeField, Min(0f), Tooltip("Side clearance for the left hand while carrying the bow.")]
     private float carryHandClearance = .46f;
     [Header("Bow carry while running")]
-    [SerializeField, Range(0f, 1f)] private float runningArmStabilization = .35f;
-    [SerializeField, Min(0f)] private float runningHandExtraClearance = .05f;
+    [SerializeField, Range(0f, 1f), Tooltip("How much the bow arm's swing is pulled toward its running average, so the bow stays steady at the side.")]
+    private float runningBowArmSteadiness = .6f;
+    [SerializeField, Min(.05f), Tooltip("Averaging time for the bow arm's steady pose (about one run cycle).")]
+    private float runningBowArmAverageSeconds = .4f;
+    [SerializeField, Range(0f, 1f), Tooltip("Pull of the free (right) arm toward the Ready pose. 0 keeps the normal run swing.")]
+    private float runningFreeArmToReady = 0f;
+    [SerializeField, Min(0f)] private float runningHandExtraClearance = 0f;
     private float runningCarryWeight;
     [Header("Timing")]
     [SerializeField, Range(.5f, 2f)] private float drawSpeed = 1.15f, releaseSpeed = 1.3f, redrawSpeed = 1.35f, cancelSpeed = 1.2f;
     [SerializeField, Min(.02f)] private float poseBlendSeconds = .12f;
     [SerializeField, Min(0)] private float releaseArrowAt = 2f / 24f;
+    [SerializeField, Min(0), Tooltip("Redraw clip time when the new arrow appears in the hand (taken from the quiver).")]
+    private float redrawArrowVisibleAt = 3f / 24f;
     [SerializeField, Tooltip("Plant the reviewed full-body pose while aiming. Disable to walk using the base lower-body animation.")]
     private bool stopMovementWhileAiming;
     [Header("Arrow")]
@@ -72,6 +79,8 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private Transform[] targets, samples;
     private PoseValue[] sampleDefaults;
     private PoseValue[] bases, previousPose, lastPose;
+    private Quaternion[] bowArmAverage;
+    private bool bowArmAverageReady;
     private bool poseApplied, haveLastPose;
     private int lastPhase = -1, layer = -1;
     private float weight, phaseBlendStarted, carryGripWeight;
@@ -113,7 +122,9 @@ public sealed class MouseBowCombat : NetworkBehaviour
     {
         bool visible = player && player.HasBow && player.IsAlive;
         if (bowVisual) bowVisual.gameObject.SetActive(visible);
-        if (quiverVisual) quiverVisual.SetActive(visible && IsSpawned);
+        // The quiver stays on the back while the bow is holstered (bare hands).
+        bool ownsBow = player && player.IsAlive && player.HasUnlockedEquipment && player.WeaponKind == MouseWeaponKind.Bow;
+        if (quiverVisual) quiverVisual.SetActive(ownsBow && IsSpawned);
         if (nockedArrow && !visible) nockedArrow.gameObject.SetActive(false);
         if (!visible) carryGripWeight = 0f;
     }
@@ -417,7 +428,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
             var t = animator.transform.Find(path); var p = sampler.transform.Find(path);
             if (t && p) { dst.Add(t); src.Add(p); defaults.Add(defaultPose != null && i < defaultPose.Length ? defaultPose[i] : Read(t)); }
         }
-        targets = dst.ToArray(); samples = src.ToArray(); sampleDefaults = defaults.ToArray(); bases = new PoseValue[targets.Length]; previousPose = new PoseValue[targets.Length]; lastPose = new PoseValue[targets.Length];
+        targets = dst.ToArray(); samples = src.ToArray(); sampleDefaults = defaults.ToArray(); bases = new PoseValue[targets.Length]; previousPose = new PoseValue[targets.Length]; lastPose = new PoseValue[targets.Length]; bowArmAverage = new Quaternion[targets.Length];
         foreach (var t in targets)
         {
             if (t.name == "hand.L") actualHand = t;
@@ -456,12 +467,20 @@ public sealed class MouseBowCombat : NetworkBehaviour
         runningCarryWeight = Mathf.MoveTowards(runningCarryWeight, carrying && running ? 1f : 0f,
             Time.deltaTime / Mathf.Max(.02f, poseBlendSeconds));
         bool moving = animator.GetBool("IsWalking") || running || !animator.GetBool("IsGrounded");
+        // Track the bow arm's average pose from the base Animator; it becomes the steady carry pose.
+        float averageStep = 1f - Mathf.Exp(-Time.deltaTime / runningBowArmAverageSeconds);
+        for (int i = 0; i < targets.Length; i++)
+            if (IsCarryArm(targets[i].name) && IsBowArm(targets[i].name))
+                bowArmAverage[i] = bowArmAverageReady ? Quaternion.Slerp(bowArmAverage[i], bases[i].q, averageStep) : bases[i].q;
+        bowArmAverageReady = carrying;
         for (int i = 0; i < targets.Length; i++)
         {
             // Ready supplies the grip alignment, while the base Animator drives the arms.
             var v = carrying ? bases[i] : Read(samples[i]);
             if (carrying && runningCarryWeight > 0f && IsCarryArm(targets[i].name))
-                v.q = Quaternion.Slerp(v.q, samples[i].localRotation, runningArmStabilization * runningCarryWeight);
+                v.q = IsBowArm(targets[i].name)
+                    ? Quaternion.Slerp(v.q, bowArmAverage[i], runningBowArmSteadiness * runningCarryWeight)
+                    : Quaternion.Slerp(v.q, samples[i].localRotation, runningFreeArmToReady * runningCarryWeight);
             var from = previousPose[i];
             v.p = Vector3.Lerp(from.p, v.p, transition); v.q = Quaternion.Slerp(from.q, v.q, transition); v.s = Vector3.Lerp(from.s, v.s, transition);
             float w = moving && LowerBody(targets[i]) ? 0 : weight;
@@ -481,7 +500,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
         }
         poseApplied = haveLastPose = true;
         bool visible = player.HasBow && player.IsAlive; bowVisual.gameObject.SetActive(visible);
-        bool arrow = Phase == BowPhase.Aim || Phase == BowPhase.Draw && time >= 11f / 24f || Phase == BowPhase.Release && time < releaseArrowAt || Phase == BowPhase.Redraw && time >= 3f / 24f || Phase == BowPhase.Cancel && time < 12f / 24f;
+        bool arrow = Phase == BowPhase.Aim || Phase == BowPhase.Draw && time >= 11f / 24f || Phase == BowPhase.Release && time < releaseArrowAt || Phase == BowPhase.Redraw && time >= redrawArrowVisibleAt || Phase == BowPhase.Cancel && time < 12f / 24f;
         nockedArrow.gameObject.SetActive(visible && arrow);
     }
     private void FollowHand(Transform target, Transform sample, Quaternion gripRotation)
@@ -505,6 +524,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
         bow.SetPositionAndRotation(actualHand.position + correction * (bow.position - actualHand.position),
             correction * bow.rotation);
     }
+    private static bool IsBowArm(string bone) => bone.EndsWith(".L");
     private static bool IsCarryArm(string bone) =>
         bone == "upper_arm.L" || bone == "forearm.L" || bone == "upper_arm.R" || bone == "forearm.R";
 

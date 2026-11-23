@@ -3199,8 +3199,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5563564924248103062}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.013173105, y: -0.008918547, z: 0.56055784, w: 0.8279624}
-  m_LocalPosition: {x: -0.0003705439, y: 0.0008896944, z: -0.0033416017}
+  m_LocalRotation: {x: 0.014224507, y: -0.007122783, z: 0.44769147, w: 0.8940466}
+  m_LocalPosition: {x: 0.00032945606, y: 0.0011895383, z: -0.0033320566}
   m_LocalScale: {x: 0.0036873966, y: 0.003687397, z: 0.003687397}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4055,6 +4055,7 @@ GameObject:
   - component: {fileID: 1212254021748208879}
   - component: {fileID: 5864528389996924429}
   - component: {fileID: 7629298064768303510}
+  - component: {fileID: 434070341270109949}
   m_Layer: 0
   m_Name: NetworkMouse
   m_TagString: Untagged
@@ -4530,9 +4531,18 @@ MonoBehaviour:
     m_Bits: 4294967295
   animator: {fileID: 2415817684217545788}
   movementCamera: {fileID: 0}
+  moveBlendDampSeconds: 0.12
+  walkClipGroundSpeed: 1.03
+  runClipGroundSpeed: 1.55
+  locomotionPlaybackRange: {x: 0.8, y: 1}
   jumpAnticipation: 0.12
   jumpRecovery: 0.18
   jumpInputBuffer: 0.15
+  riseGravityMultiplier: 1.3
+  apexGravityMultiplier: 0.6
+  apexSpeedBand: 0.8
+  fallGravityMultiplier: 2.6
+  maxFallSpeed: 20
 --- !u!114 &8898757182957658672
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4819,6 +4829,14 @@ MonoBehaviour:
       NameHash: 487213769
       Synchronize: 1
       ParameterType: 1
+    - name: MoveBlend
+      NameHash: -1142910944
+      Synchronize: 1
+      ParameterType: 1
+    - name: LocomotionSpeed
+      NameHash: -169249270
+      Synchronize: 1
+      ParameterType: 1
   AnimatorParametersExpanded: 0
 --- !u!114 &1212254021748208879
 MonoBehaviour:
@@ -4880,7 +4898,7 @@ MonoBehaviour:
   drawClip: {fileID: 7400000, guid: 8df75f1fc5f22754ba525c7daf7398a5, type: 2}
   aimClip: {fileID: 7400000, guid: 9157a1d02222a824da0dbbc9f67b47b0, type: 2}
   releaseClip: {fileID: 7400000, guid: 78027b949578c544a9e4bdeb75667448, type: 2}
-  redrawClip: {fileID: 7400000, guid: 166f506b81e49ae46b0979e3a95d4d48, type: 2}
+  redrawClip: {fileID: 7400000, guid: 23cd16ba703114c1db5a6e30cc819efb, type: 2}
   cancelClip: {fileID: 7400000, guid: 667f545be50ef214cb263e2ffe2565c9, type: 2}
   animatedPaths:
   - Bow_Animation_Prop
@@ -5291,12 +5309,17 @@ MonoBehaviour:
   carryBowEuler: {x: 15, y: -55, z: 5}
   carryBowMaxTilt: 28
   carryHandClearance: 0.46
+  runningBowArmSteadiness: 0.6
+  runningBowArmAverageSeconds: 0.4
+  runningFreeArmToReady: 0
+  runningHandExtraClearance: 0
   drawSpeed: 1.15
   releaseSpeed: 1.3
-  redrawSpeed: 1.35
+  redrawSpeed: 1
   cancelSpeed: 1.2
   poseBlendSeconds: 0.12
   releaseArrowAt: 0.083333336
+  redrawArrowVisibleAt: 0.45
   stopMovementWhileAiming: 0
   arrowSpeed: 28
   damage: 1
@@ -5323,6 +5346,36 @@ MonoBehaviour:
   aimRange: 60
   turnDegreesPerSecond: 720
   showAimReticle: 1
+--- !u!114 &434070341270109949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6252528926398351744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08945bdcb3f874f60af4f15d49eede46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseWeaponHolster
+  player: {fileID: 802000000000000001}
+  backBone: {fileID: 7592142959886358830}
+  sword:
+    source: {fileID: 4151641750627664363}
+    localPosition: {x: 0.27736023, y: 0.30061695, z: -0.3849973}
+    localEuler: {x: 315.37766, y: 319.72528, z: 165.17892}
+  shield:
+    source: {fileID: 7492237250563422670}
+    localPosition: {x: 0.06635116, y: -0.17086017, z: -0.45756513}
+    localEuler: {x: 81.44094, y: 5.0586967, z: 183.33897}
+  hammer:
+    source: {fileID: 5407169636610586007}
+    localPosition: {x: -0.94450426, y: 1.6491702, z: -0.53223646}
+    localEuler: {x: 29.286495, y: 260.2665, z: 358.24014}
+  bow:
+    source: {fileID: 7005212306843383163}
+    localPosition: {x: -0.24915726, y: -0.054153033, z: -0.42261916}
+    localEuler: {x: 335.26233, y: 95.12664, z: 277.21667}
 --- !u!1 &6342937525480206696
 GameObject:
   m_ObjectHideFlags: 0

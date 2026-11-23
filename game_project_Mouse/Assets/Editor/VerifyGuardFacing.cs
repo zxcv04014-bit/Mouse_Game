@@ -29,7 +29,9 @@ public static class VerifyGuardFacing
                 typeof(NetworkMousePlayer).GetMethod("RestoreCombatPose", flags).Invoke(player, null);
                 root.transform.rotation = Quaternion.Euler(0f, heading, 0f);
                 float phase = frame / 8f, fullWeight = state == "Idle" ? 1f : 0f;
-                animator.Play(state, 0, phase);
+                // Walk and Run are now the two ends of the Locomotion blend tree.
+                if (state != "Idle") animator.SetFloat("MoveBlend", state == "Run" ? 1f : 0f);
+                animator.Play(state == "Idle" ? "Idle" : "Locomotion", 0, phase);
                 animator.Play("Shield Block Idle", upper, phase);
                 animator.Play("Shield Block Full Body", full, phase);
                 animator.SetLayerWeight(upper, 1f); animator.SetLayerWeight(full, fullWeight); animator.Update(0f);

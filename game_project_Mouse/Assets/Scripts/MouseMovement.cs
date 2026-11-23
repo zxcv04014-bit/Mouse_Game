@@ -29,13 +29,35 @@ public class MouseMovement : MonoBehaviour
     private static readonly int IsRunning = Animator.StringToHash("IsRunning");
     private static readonly int IsGrounded = Animator.StringToHash("IsGrounded");
     private static readonly int JumpPhase = Animator.StringToHash("JumpPhase");
+    private static readonly int MoveBlend = Animator.StringToHash("MoveBlend");
+    [SerializeField, Min(0f), Tooltip("Smoothing for the walk/run blend (0 = walk, 1 = run), driven by actual ground speed.")]
+    private float moveBlendDampSeconds = .12f;
+    private static readonly int LocomotionSpeed = Animator.StringToHash("LocomotionSpeed");
+    [SerializeField, Min(.1f), Tooltip("Ground speed the walk clip's planted foot travels at 1x playback (m/s).")]
+    private float walkClipGroundSpeed = 1.03f;
+    [SerializeField, Min(.1f), Tooltip("Ground speed the run clip's planted foot travels at 1x playback (m/s).")]
+    private float runClipGroundSpeed = 1.55f;
+    [SerializeField, Tooltip("Locomotion playback is sped up to match movement, within this range, so feet slide less.")]
+    private Vector2 locomotionPlaybackRange = new Vector2(.8f, 1f);
     [Header("Jump timing")]
     [SerializeField, Min(.01f)] private float jumpAnticipation = .12f;
     [SerializeField, Min(.01f)] private float jumpRecovery = .18f;
     [SerializeField, Min(0f)] private float jumpInputBuffer = .15f;
+    [Header("Jump arc")]
+    [SerializeField, Min(.1f), Tooltip("Gravity multiplier while rising. Higher = sharper slowdown on the way up.")]
+    private float riseGravityMultiplier = 1.3f;
+    [SerializeField, Range(.1f, 1f), Tooltip("Gravity multiplier near the top of the jump, for a short hang.")]
+    private float apexGravityMultiplier = .6f;
+    [SerializeField, Min(0f), Tooltip("Vertical speed (m/s) below which the apex hang applies.")]
+    private float apexSpeedBand = .8f;
+    [SerializeField, Min(1f), Tooltip("Gravity multiplier while falling. Higher = faster, heavier drop.")]
+    private float fallGravityMultiplier = 2.6f;
+    [SerializeField, Min(1f), Tooltip("Maximum falling speed (m/s).")]
+    private float maxFallSpeed = 20f;
     private int jumpStage; // 0: locomotion, 1: anticipation, 2: airborne, 3: landing.
     private float jumpStageStarted;
     private float jumpFlightDuration;
+    private bool launchedJump; // true from take-off until landing; ledge drops skip the apex hang.
     private CapsuleCollider capsule;
     private readonly RaycastHit[] groundHits = new RaycastHit[24];
     private readonly RaycastHit[] stepHits = new RaycastHit[24];
@@ -154,8 +176,9 @@ public class MouseMovement : MonoBehaviour
             if (!grounded) { jumpStage = 2; jumpStageStarted = Time.time; jumpFlightDuration = 0.3f; }
             else if (Time.time - jumpStageStarted >= jumpAnticipation)
             {
-                velocity.y = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * jumpHeight);
-                jumpFlightDuration = 2f * velocity.y / Mathf.Max(0.01f, Mathf.Abs(Physics.gravity.y));
+                velocity.y = JumpLaunchSpeed();
+                launchedJump = true;
+                jumpFlightDuration = JumpFlightSeconds(velocity.y);
                 lastJumpTime = Time.time;
                 jumpStageStarted = Time.time;
                 jumpStage = 2;
@@ -186,11 +209,19 @@ public class MouseMovement : MonoBehaviour
             phase = Mathf.Lerp(0.95f / 1.5f, 1f, (Time.time - jumpStageStarted) / jumpRecovery);
             if (Time.time - jumpStageStarted >= jumpRecovery) jumpStage = 0;
         }
+        if (grounded && jumpStage != 2) launchedJump = false;
+        if (!grounded && jumpStage == 2) velocity.y = ApplyJumpGravity(velocity.y);
         body.linearVelocity = velocity;
         if (animator != null)
         {
             animator.SetBool(IsWalking, movingForward);
             animator.SetBool(IsRunning, movingForward && running);
+            float planarSpeed = new Vector2(velocity.x, velocity.z).magnitude;
+            float blend = runSpeed > moveSpeed ? Mathf.Clamp01((planarSpeed - moveSpeed) / (runSpeed - moveSpeed)) : 0f;
+            animator.SetFloat(MoveBlend, blend, moveBlendDampSeconds, Time.fixedDeltaTime);
+            float clipSpeed = Mathf.Lerp(walkClipGroundSpeed, runClipGroundSpeed, animator.GetFloat(MoveBlend));
+            float playback = Mathf.Clamp(planarSpeed / clipSpeed, locomotionPlaybackRange.x, locomotionPlaybackRange.y);
+            animator.SetFloat(LocomotionSpeed, Mathf.Round(playback * 20f) / 20f);
             animator.SetFloat(JumpPhase, phase);
             // Start blending back on touchdown, not after recovery. Otherwise
             // a buffered second jump interrupts that exit and rewinds the clip.
@@ -207,6 +238,41 @@ public class MouseMovement : MonoBehaviour
             if (grabber && grabber.HeldObject) requested = grabber.ConstrainCarryRotation(requested);
             body.MoveRotation(requested);
         }
+    }
+
+    private float GravityScale(float verticalSpeed) =>
+        launchedJump && Mathf.Abs(verticalSpeed) < apexSpeedBand ? apexGravityMultiplier
+        : verticalSpeed > 0f ? riseGravityMultiplier : fallGravityMultiplier;
+
+    // Rigidbody gravity already adds 1x; this adds the difference so rising slows, the top hangs, and falling speeds up.
+    private float ApplyJumpGravity(float verticalSpeed)
+    {
+        float g = Mathf.Abs(Physics.gravity.y);
+        verticalSpeed -= (GravityScale(verticalSpeed) - 1f) * g * Time.fixedDeltaTime;
+        return Mathf.Max(verticalSpeed, -maxFallSpeed);
+    }
+
+    // Launch speed that still peaks at jumpHeight with the rise and apex gravity above.
+    private float JumpLaunchSpeed()
+    {
+        float g = Mathf.Abs(Physics.gravity.y);
+        float band = apexSpeedBand;
+        float apexHeight = band * band / (2f * g * apexGravityMultiplier);
+        if (apexHeight >= jumpHeight) return Mathf.Sqrt(2f * g * apexGravityMultiplier * jumpHeight);
+        return Mathf.Sqrt(2f * g * riseGravityMultiplier * (jumpHeight - apexHeight) + band * band);
+    }
+
+    // Time in the air for a jump that lands back at its take-off height (drives the jump animation).
+    private float JumpFlightSeconds(float launchSpeed)
+    {
+        float g = Mathf.Abs(Physics.gravity.y);
+        float band = Mathf.Min(apexSpeedBand, launchSpeed);
+        float rise = (launchSpeed - band) / (g * riseGravityMultiplier) + band / (g * apexGravityMultiplier);
+        float apexDrop = band * band / (2f * g * apexGravityMultiplier);
+        float fallHeight = Mathf.Max(0f, jumpHeight - apexDrop);
+        float fallStart = band / (g * apexGravityMultiplier);
+        float fallRest = (Mathf.Sqrt(band * band + 2f * g * fallGravityMultiplier * fallHeight) - band) / (g * fallGravityMultiplier);
+        return rise + fallStart + fallRest;
     }
 
     private void ConfigureRotationConstraints()
@@ -334,6 +400,8 @@ public class MouseMovement : MonoBehaviour
         {
             animator.SetBool(IsWalking, false);
             animator.SetBool(IsRunning, false);
+            animator.SetFloat(MoveBlend, 0f);
+            animator.SetFloat(LocomotionSpeed, 1f);
             animator.SetBool(IsGrounded, true);
         }
     }

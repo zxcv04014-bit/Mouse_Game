@@ -42,7 +42,9 @@ public static class ReviewMouseGuard
             preview.lights[1].intensity = .8f;
             foreach (string state in new [] { "Idle", "Walk", "Run" })
             {
-                var clip = (AnimationClip)controller.layers[0].stateMachine.states.First(s => s.state.name == state).state.motion;
+                var clip = state == "Walk" ? AssetDatabase.LoadAssetAtPath<AnimationClip>(SetupMouseLocomotionBlend.WalkClip)
+                    : state == "Run" ? AssetDatabase.LoadAssetAtPath<AnimationClip>(SetupMouseLocomotionBlend.RunClip)
+                    : (AnimationClip)controller.layers[0].stateMachine.states.First(s => s.state.name == state).state.motion;
                 for (int phase = 0; phase < 48; phase++)
                 {
                     type.GetMethod("RestoreCombatPose", flags).Invoke(player, null);
@@ -122,7 +124,7 @@ public static class ReviewMouseGuard
             var animator = root.GetComponentInChildren<Animator>();
             var controller = (AnimatorController)animator.runtimeAnimatorController;
             var idle = (AnimationClip)controller.layers[0].stateMachine.states.First(s => s.state.name == "Idle").state.motion;
-            var walk = (AnimationClip)controller.layers[0].stateMachine.states.First(s => s.state.name == "Walk").state.motion;
+            var walk = AssetDatabase.LoadAssetAtPath<AnimationClip>(SetupMouseLocomotionBlend.WalkClip);
             var block = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/ShieldBlockIdle_Loop.anim");
             var fullBlock = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/Animations/ShieldBlockFullBody_Loop.anim");
             var hips = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "spine");

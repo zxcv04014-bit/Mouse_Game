@@ -25,6 +25,7 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     private bool wasController;
     private GrabbableObject Item => item ? item : item = GetComponent<GrabbableObject>();
     private bool LocalController => IsSpawned && IsClient && holderId == NetworkManager.LocalClientId;
+    public event System.Action ReleasedOnServer;
     private NetworkObject Sender(ulong clientId) => NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) ? client.PlayerObject : null;
 
     private void Awake() => FreezeUntilSpawned();
@@ -104,9 +105,10 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     {
         var sender = Sender(rpc.Receive.SenderClientId);
         if (!IsHolder(sender)) return;
-        AcceptPose(position, rotation, sender);
+        bool accepted = AcceptPose(position, rotation, sender);
         holderId = ulong.MaxValue; UpdatePhysicsRole();
         Item.Body.linearVelocity = IsFinite(velocity) ? Vector3.ClampMagnitude(velocity, 15) : Vector3.zero;
+        if (accepted) ReleasedOnServer?.Invoke();
     }
     private bool IsHolder(NetworkObject sender) => sender && sender.OwnerClientId == holderId;
     private static bool IsFinite(Vector3 v) => !float.IsNaN(v.x + v.y + v.z) && !float.IsInfinity(v.x + v.y + v.z);

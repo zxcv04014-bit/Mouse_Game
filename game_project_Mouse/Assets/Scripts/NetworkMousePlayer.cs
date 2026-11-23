@@ -390,6 +390,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         scarfColor.OnValueChanged += OnColorChanged;
         equippedState.OnValueChanged += OnWeaponChanged;
         weaponKindState.OnValueChanged += OnWeaponKindChanged;
+        unlockedState.OnValueChanged += OnWeaponChanged; // returning the weapon also hides the quiver
         if (IsServer) InitializeServerPlayer();
         ApplyColor(); ApplyEquipment();
         if (IsOwner) StartLocalPlayer();
@@ -415,6 +416,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         scarfColor.OnValueChanged -= OnColorChanged;
         equippedState.OnValueChanged -= OnWeaponChanged;
         weaponKindState.OnValueChanged -= OnWeaponKindChanged;
+        unlockedState.OnValueChanged -= OnWeaponChanged;
         StopLocalPlayer();
     }
 

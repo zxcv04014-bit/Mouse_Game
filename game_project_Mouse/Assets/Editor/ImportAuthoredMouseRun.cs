@@ -87,6 +87,9 @@ public static class ImportAuthoredMouseRun
         settings.loopBlend = false;
         AnimationUtility.SetAnimationClipSettings(clip, settings);
         EditorUtility.SetDirty(clip);
+        // The authored run has no tail keys; re-apply the walk's tail sway after every import.
+        SetupMouseLocomotionBlend.AddRunTailSway();
+        SetupMouseLocomotionBlend.BuildSoftRun();
 
         var root = PrefabUtility.LoadPrefabContents(Prefab);
         int changed;
@@ -97,11 +100,16 @@ public static class ImportAuthoredMouseRun
             changed = TransferTorsoWeights(sourceSkin, targetSkin);
             var animator = root.GetComponentInChildren<Animator>(true);
             var controller = (AnimatorController)animator.runtimeAnimatorController;
-            var state = controller.layers[0].stateMachine.states.Single(s => s.state.name == "Run").state;
-            state.motion = clip;
-            state.speed = 1;
-            EditorUtility.SetDirty(state);
-            EditorUtility.SetDirty(controller);
+            // The clip keeps its GUID, so the Locomotion blend tree stays connected to it.
+            // Older controllers that still have a separate Run state are updated directly.
+            var state = controller.layers[0].stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == "Run");
+            if (state)
+            {
+                state.motion = clip;
+                state.speed = 1;
+                EditorUtility.SetDirty(state);
+                EditorUtility.SetDirty(controller);
+            }
             PrefabUtility.SaveAsPrefabAsset(root, Prefab);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
