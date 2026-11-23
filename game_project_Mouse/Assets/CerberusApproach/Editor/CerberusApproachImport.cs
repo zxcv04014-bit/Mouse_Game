@@ -321,6 +321,117 @@ namespace CerberusApproach.EditorTools
 
         static void SetArray(SerializedProperty p, GameObject g) { p.arraySize = 1; p.GetArrayElementAtIndex(0).objectReferenceValue = g; }
 
+        [MenuItem("Tools/Cerberus Approach/5. Setup Quest Logic (CerberusApproach scene)")]
+        static void SetupQuests()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "CerberusApproach" && !EditorUtility.DisplayDialog("Cerberus", "Active scene is '" + scene.name + "', not CerberusApproach. Continue?", "Continue", "Cancel")) return;
+            var all = new Dictionary<string, Transform>();
+            foreach (var r in scene.GetRootGameObjects())
+                foreach (var t in r.GetComponentsInChildren<Transform>(true)) if (!all.ContainsKey(t.name)) all[t.name] = t;
+            System.Func<string, Transform> T = n => { Transform t; all.TryGetValue(n, out t); if (!t) Debug.LogWarning("[Cerberus] not found: " + n); return t; };
+
+            // controller (in-scene NetworkObject)
+            var ctrl = Object.FindObjectsByType<CerberusQuestController>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault();
+            if (!ctrl)
+            {
+                var go = new GameObject("CerberusQuestController", typeof(Unity.Netcode.NetworkObject));
+                Undo.RegisterCreatedObjectUndo(go, "Cerberus quests");
+                ctrl = go.AddComponent<CerberusQuestController>();
+            }
+            var so = new SerializedObject(ctrl);
+
+            // 1) archery targets
+            var pivots = new List<Transform>();
+            for (int i = 1; i <= 4; i++)
+            {
+                var target = T("ArcheryTarget_0" + i); var pivot = T("Pivot_Target_0" + i);
+                if (!target || !pivot) continue;
+                pivots.Add(pivot);
+                var mf = target.GetComponent<MeshFilter>();
+                var box = target.GetComponent<BoxCollider>(); if (!box) box = Undo.AddComponent<BoxCollider>(target.gameObject);
+                if (mf && mf.sharedMesh) { box.center = mf.sharedMesh.bounds.center; box.size = mf.sharedMesh.bounds.size; }
+                var at = target.GetComponent<CerberusArcheryTarget>(); if (!at) at = Undo.AddComponent<CerberusArcheryTarget>(target.gameObject);
+                var aso = new SerializedObject(at); aso.FindProperty("controller").objectReferenceValue = ctrl; aso.FindProperty("index").intValue = pivots.Count - 1; aso.ApplyModifiedProperties();
+            }
+            SetObjects(so.FindProperty("targetPivots"), pivots.Cast<Object>().ToArray());
+            so.FindProperty("portcullisPivot").objectReferenceValue = T("Pivot_Portcullis");
+            var colP = T("COL_Portcullis"); so.FindProperty("portcullisBlocker").objectReferenceValue = colP ? colP.GetComponent<Collider>() : null;
+
+            // 2) hammer wall
+            var colW = T("COL_ThickWall");
+            if (colW)
+            {
+                var hw = colW.GetComponent<CerberusHammerWall>(); if (!hw) hw = Undo.AddComponent<CerberusHammerWall>(colW.gameObject);
+                var hso = new SerializedObject(hw); hso.FindProperty("controller").objectReferenceValue = ctrl; hso.ApplyModifiedProperties();
+                so.FindProperty("wallBlocker").objectReferenceValue = colW.GetComponent<Collider>();
+            }
+            SetObjects(so.FindProperty("wallIntact"), new Object[] { Go(T("ThickWall_Intact")), Go(T("ThickWall_Rubble")) });
+            SetObjects(so.FindProperty("wallBroken"), new Object[] { Go(T("ThickWall_Broken")) });
+            var chunks = new List<Object>(); for (int i = 1; i <= 12; i++) { var c = T("ThickWall_Chunk_" + i.ToString("00")); if (c) chunks.Add(c); }
+            SetObjects(so.FindProperty("wallChunks"), chunks.ToArray());
+            so.FindProperty("wallShake").objectReferenceValue = T("ThickWall_Intact");
+
+            // 3) vines: three sword-cut blockers (team ForestCuttableBrush) replace the single COL_Vines
+            var colV = T("COL_Vines");
+            var brushes = new List<Object>();
+            if (colV)
+            {
+                var vb = colV.GetComponent<Collider>().bounds;
+                bool alongX = vb.size.x >= vb.size.z;
+                float width = (alongX ? vb.size.x : vb.size.z) / 3f;
+                var segs = new List<Transform> { T("ThornVines_Seg_01"), T("ThornVines_Seg_02"), T("ThornVines_Seg_03") };
+                for (int k = 0; k < 3; k++)
+                {
+                    string name = "CerberusVineCut_" + (k + 1);
+                    var existing = all.ContainsKey(name) ? all[name] : null;
+                    GameObject g = existing ? existing.gameObject : new GameObject(name, typeof(Unity.Netcode.NetworkObject));
+                    if (!existing) Undo.RegisterCreatedObjectUndo(g, "Vine cut");
+                    float off = -1.5f * width + width * (k + .5f);
+                    g.transform.position = vb.center + (alongX ? new Vector3(off, 0, 0) : new Vector3(0, 0, off));
+                    g.transform.rotation = Quaternion.identity;
+                    var box = g.GetComponent<BoxCollider>(); if (!box) box = g.AddComponent<BoxCollider>();
+                    box.size = alongX ? new Vector3(width, vb.size.y, vb.size.z) : new Vector3(vb.size.x, vb.size.y, width);
+                    var brush = g.GetComponent<ForestCuttableBrush>(); if (!brush) brush = g.AddComponent<ForestCuttableBrush>();
+                    // foliage = the vine segment whose centre is closest to this box
+                    Transform best = null; float bd = float.MaxValue;
+                    foreach (var sg in segs)
+                    {
+                        if (!sg) continue; var rr = sg.GetComponentsInChildren<Renderer>(true); if (rr.Length == 0) continue;
+                        float d = Vector3.Distance(rr[0].bounds.center, g.transform.position); if (d < bd) { bd = d; best = sg; }
+                    }
+                    var bso = new SerializedObject(brush);
+                    bso.FindProperty("swordHitsToCut").intValue = 2;
+                    bso.FindProperty("foliage").objectReferenceValue = best ? best.gameObject : null;
+                    bso.FindProperty("blocker").objectReferenceValue = box;
+                    bso.ApplyModifiedProperties();
+                    brushes.Add(brush);
+                }
+                Undo.RecordObject(colV.gameObject, "Disable COL_Vines"); colV.gameObject.SetActive(false);
+            }
+            SetObjects(so.FindProperty("vineSegments"), brushes.ToArray());
+            so.FindProperty("vinesCut").objectReferenceValue = Go(T("ThornVines_Cut"));
+
+            // 4) gather + gate
+            var gz = T("Trigger_BossGather"); so.FindProperty("gatherZone").objectReferenceValue = gz ? gz.GetComponent<BoxCollider>() : null;
+            so.FindProperty("gateLeft").objectReferenceValue = T("Pivot_GateLeaf_L");
+            so.FindProperty("gateRight").objectReferenceValue = T("Pivot_GateLeaf_R");
+            var colG = T("COL_BossGate_Closed"); so.FindProperty("gateBlocker").objectReferenceValue = colG ? colG.GetComponent<Collider>() : null;
+            so.FindProperty("gateOpenTowards").objectReferenceValue = T("Socket_CerberusArena");
+            so.ApplyModifiedProperties();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeGameObject = ctrl.gameObject;
+            Debug.Log("[Cerberus] quest logic set up: targets " + pivots.Count + ", chunks " + chunks.Count + ", vine cuts " + brushes.Count + ". Save the scene.");
+        }
+
+        static GameObject Go(Transform t) => t ? t.gameObject : null;
+        static void SetObjects(SerializedProperty p, Object[] items)
+        {
+            p.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
         [MenuItem("Tools/Cerberus Approach/2. Scene Report")]
         static void Report()
         {

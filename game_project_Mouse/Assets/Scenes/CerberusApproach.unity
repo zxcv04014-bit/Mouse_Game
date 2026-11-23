@@ -181,6 +181,123 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 28584daed193b804e8840b37631c7e8c, type: 3}
   m_PrefabInstance: {fileID: 9138360}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &147579330
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 147579332}
+  - component: {fileID: 147579331}
+  - component: {fileID: 147579333}
+  m_Layer: 0
+  m_Name: CerberusQuestController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &147579331
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 147579330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2585007241
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &147579332
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 147579330}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &147579333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 147579330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed9154b0885b4a54ca89664749c90469, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusApproach.CerberusQuestController
+  ShowTopMostFoldoutHeaderGroup: 1
+  targetPivots:
+  - {fileID: 2031276112}
+  - {fileID: 2031276111}
+  - {fileID: 2031276110}
+  - {fileID: 2031276109}
+  portcullisPivot: {fileID: 2031276108}
+  portcullisBlocker: {fileID: 1724705179}
+  portcullisDrop: 9.2
+  portcullisSeconds: 2.5
+  wallHitsRequired: 5
+  wallHitCooldown: 0.25
+  wallIntact:
+  - {fileID: 2146360350}
+  - {fileID: 2146360349}
+  wallBroken:
+  - {fileID: 2146360348}
+  wallChunks:
+  - {fileID: 2146360347}
+  - {fileID: 2146360346}
+  - {fileID: 2146360345}
+  - {fileID: 2146360344}
+  - {fileID: 2146360343}
+  - {fileID: 2146360342}
+  - {fileID: 2146360341}
+  - {fileID: 2146360340}
+  - {fileID: 2146360339}
+  - {fileID: 2146360338}
+  - {fileID: 2146360337}
+  - {fileID: 2146360336}
+  wallBlocker: {fileID: 1724705180}
+  wallShake: {fileID: 2146360335}
+  vineSegments:
+  - {fileID: 1203282185}
+  - {fileID: 1747101413}
+  - {fileID: 1704231384}
+  vinesCut: {fileID: 505694375}
+  gatherZone: {fileID: 1724705176}
+  gateLeft: {fileID: 1642399106}
+  gateRight: {fileID: 1642399105}
+  gateBlocker: {fileID: 1724705178}
+  gateOpenTowards: {fileID: 1724705177}
+  gateOpenAngle: 80
+  gateSeconds: 2.2
+  gatherHoldSeconds: 1
 --- !u!1001 &505694370
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -243,6 +360,26 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 45617fef64ec369418578b4bb1b4f8b5, type: 3}
   m_PrefabInstance: {fileID: 505694370}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &505694372 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -1464853558112234811, guid: 45617fef64ec369418578b4bb1b4f8b5, type: 3}
+  m_PrefabInstance: {fileID: 505694370}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &505694373 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1797860107629174576, guid: 45617fef64ec369418578b4bb1b4f8b5, type: 3}
+  m_PrefabInstance: {fileID: 505694370}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &505694374 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -6578208295758364088, guid: 45617fef64ec369418578b4bb1b4f8b5, type: 3}
+  m_PrefabInstance: {fileID: 505694370}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &505694375 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -7411422030389532718, guid: 45617fef64ec369418578b4bb1b4f8b5, type: 3}
+  m_PrefabInstance: {fileID: 505694370}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &894563440
 GameObject:
   m_ObjectHideFlags: 0
@@ -280,6 +417,24 @@ Transform:
   - {fileID: 2100919719}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &968262050 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -2604025840061128297, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+  m_PrefabInstance: {fileID: 2100919718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &968262051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 968262050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f82c9c50d43d8df49b1ee940b771fa71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusApproach.CerberusHammerWall
+  controller: {fileID: 147579333}
 --- !u!1 &1020680531
 GameObject:
   m_ObjectHideFlags: 0
@@ -372,6 +527,140 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1060144439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3378cb93977fac2498142d09e086e587, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusApproach.CerberusArcheryTarget
+  controller: {fileID: 147579333}
+  index: 1
+--- !u!65 &1060144440
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546271}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.8671653, y: 1.8991053, z: 0.343}
+  m_Center: {x: -0.013517588, y: 0.016241044, z: -0.0185}
+--- !u!1 &1203282182
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1203282184}
+  - component: {fileID: 1203282183}
+  - component: {fileID: 1203282186}
+  - component: {fileID: 1203282185}
+  m_Layer: 0
+  m_Name: CerberusVineCut_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1203282183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1203282182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2368114087
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &1203282184
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1203282182}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.3333335, y: 4.5, z: -58.65}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1203282185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1203282182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c37923fe6a6949e49bf32f7dc60d4fae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ForestCuttableBrush
+  ShowTopMostFoldoutHeaderGroup: 1
+  swordHitsToCut: 2
+  maximumCutDistance: 2.8
+  foliage: {fileID: 505694372}
+  blocker: {fileID: 1203282186}
+--- !u!65 &1203282186
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1203282182}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4.3333335, y: 9, z: 0.8999939}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1225546267
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -427,13 +716,162 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8830615815744928563, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1225546278}
+    - targetCorrespondingSourceObject: {fileID: 8830615815744928563, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1225546277}
+    - targetCorrespondingSourceObject: {fileID: 3173566821670084725, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1060144440}
+    - targetCorrespondingSourceObject: {fileID: 3173566821670084725, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1060144439}
+    - targetCorrespondingSourceObject: {fileID: -8979129515204666437, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1225546276}
+    - targetCorrespondingSourceObject: {fileID: -8979129515204666437, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1225546275}
+    - targetCorrespondingSourceObject: {fileID: 7744249871899276332, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1225546274}
+    - targetCorrespondingSourceObject: {fileID: 7744249871899276332, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1225546273}
   m_SourcePrefab: {fileID: 100100000, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
 --- !u!4 &1225546268 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
   m_PrefabInstance: {fileID: 1225546267}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1225546269 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7744249871899276332, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1225546270 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8979129515204666437, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1225546271 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3173566821670084725, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1225546272 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8830615815744928563, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1225546273
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3378cb93977fac2498142d09e086e587, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusApproach.CerberusArcheryTarget
+  controller: {fileID: 147579333}
+  index: 3
+--- !u!65 &1225546274
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546269}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.8671653, y: 1.8991053, z: 0.343}
+  m_Center: {x: -0.013517588, y: 0.016241044, z: -0.0185}
+--- !u!114 &1225546275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3378cb93977fac2498142d09e086e587, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusApproach.CerberusArcheryTarget
+  controller: {fileID: 147579333}
+  index: 2
+--- !u!65 &1225546276
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546270}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.8671653, y: 1.8991053, z: 0.343}
+  m_Center: {x: -0.013517588, y: 0.016241044, z: -0.0185}
+--- !u!114 &1225546277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546272}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3378cb93977fac2498142d09e086e587, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusApproach.CerberusArcheryTarget
+  controller: {fileID: 147579333}
+  index: 0
+--- !u!65 &1225546278
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1225546272}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.8671653, y: 1.8991053, z: 0.343}
+  m_Center: {x: -0.013517588, y: 0.016241044, z: -0.0185}
 --- !u!1001 &1642399103
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -496,6 +934,264 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e060644ec89f2fc46914027d3fde95d7, type: 3}
   m_PrefabInstance: {fileID: 1642399103}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &1642399105 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6883393626314428984, guid: e060644ec89f2fc46914027d3fde95d7, type: 3}
+  m_PrefabInstance: {fileID: 1642399103}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1642399106 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 494329548127883303, guid: e060644ec89f2fc46914027d3fde95d7, type: 3}
+  m_PrefabInstance: {fileID: 1642399103}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1704231381
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1704231383}
+  - component: {fileID: 1704231382}
+  - component: {fileID: 1704231385}
+  - component: {fileID: 1704231384}
+  m_Layer: 0
+  m_Name: CerberusVineCut_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1704231382
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1704231381}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 132478155
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &1704231383
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1704231381}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.3333335, y: 4.5, z: -58.65}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1704231384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1704231381}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c37923fe6a6949e49bf32f7dc60d4fae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ForestCuttableBrush
+  ShowTopMostFoldoutHeaderGroup: 1
+  swordHitsToCut: 2
+  maximumCutDistance: 2.8
+  foliage: {fileID: 505694374}
+  blocker: {fileID: 1704231385}
+--- !u!65 &1704231385
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1704231381}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4.3333335, y: 9, z: 0.8999939}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!65 &1724705176 stripped
+BoxCollider:
+  m_CorrespondingSourceObject: {fileID: -8572184972329024868, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+  m_PrefabInstance: {fileID: 2100919718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1724705177 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2922761097974294555, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+  m_PrefabInstance: {fileID: 2100919718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &1724705178 stripped
+MeshCollider:
+  m_CorrespondingSourceObject: {fileID: -1952754956307036079, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+  m_PrefabInstance: {fileID: 2100919718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &1724705179 stripped
+MeshCollider:
+  m_CorrespondingSourceObject: {fileID: -4830851615713065993, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+  m_PrefabInstance: {fileID: 2100919718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!64 &1724705180 stripped
+MeshCollider:
+  m_CorrespondingSourceObject: {fileID: 3199830102783607519, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+  m_PrefabInstance: {fileID: 2100919718}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1747101410
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1747101412}
+  - component: {fileID: 1747101411}
+  - component: {fileID: 1747101414}
+  - component: {fileID: 1747101413}
+  m_Layer: 0
+  m_Name: CerberusVineCut_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1747101411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747101410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 4017585369
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &1747101412
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747101410}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 4.5, z: -58.65}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1747101413
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747101410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c37923fe6a6949e49bf32f7dc60d4fae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ForestCuttableBrush
+  ShowTopMostFoldoutHeaderGroup: 1
+  swordHitsToCut: 2
+  maximumCutDistance: 2.8
+  foliage: {fileID: 505694373}
+  blocker: {fileID: 1747101414}
+--- !u!65 &1747101414
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1747101410}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4.3333335, y: 9, z: 0.8999939}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &2031276108 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3780021012006559143, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2031276109 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6218981692884873764, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2031276110 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5935620716952360780, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2031276111 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3475354783634376048, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2031276112 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3098376241152216278, guid: 96cde734bd8d3d84ea94238317e09e22, type: 3}
+  m_PrefabInstance: {fileID: 1225546267}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2100919718
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -544,6 +1240,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -2160817297011698955, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
       propertyPath: m_Name
       value: CerberusApproach_MarkersColliders
@@ -552,6 +1252,9 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -2604025840061128297, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 968262051}
     - targetCorrespondingSourceObject: {fileID: 4379218819126474843, guid: 694d3335195a23d47872593fe9c5632f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2100919725}
@@ -680,9 +1383,93 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
   m_PrefabInstance: {fileID: 2146360333}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360335 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3432482513604029395, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360336 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 151338688439718764, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360337 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2980023930476521542, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360338 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4176523810221023082, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360339 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3518675132221723660, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360340 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6291463155424848005, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360341 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5326726873494887474, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360342 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6793710859274064269, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360343 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2848866386337741320, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360344 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7014992749399519649, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360345 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8546401302699532464, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360346 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2263307911569152744, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2146360347 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8594003678375463621, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2146360348 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7905668786598513450, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2146360349 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7208316465417430906, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2146360350 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7040367405884344012, guid: 5f05dc300ac18de4da08e9c54eb9a95b, type: 3}
+  m_PrefabInstance: {fileID: 2146360333}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 894563441}
   - {fileID: 1020680534}
+  - {fileID: 147579332}
+  - {fileID: 1203282184}
+  - {fileID: 1747101412}
+  - {fileID: 1704231383}
