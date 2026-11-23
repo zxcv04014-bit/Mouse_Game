@@ -275,6 +275,52 @@ namespace CerberusApproach.EditorTools
             Debug.Log("[Cerberus] material rules applied to " + n + " materials");
         }
 
+        [MenuItem("Tools/Cerberus Approach/4. Add or Update Medusa Exit (ForestTemple)")]
+        static void AddMedusaExit()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "ForestTemple" && !EditorUtility.DisplayDialog("Cerberus", "Active scene is '" + scene.name + "', not ForestTemple. Continue?", "Continue", "Cancel")) return;
+            var existing = Object.FindObjectsByType<CerberusSceneExit>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            GameObject go;
+            if (existing.Length > 0) { go = existing[0].gameObject; Undo.RegisterFullObjectHierarchyUndo(go, "Update Medusa Exit"); }
+            else
+            {
+                // back of the Medusa room (Blender EN29: MED_Temple_Root local (0, 6.5), floor 14.44) -> Unity (-x, z, -y)
+                go = new GameObject("MedusaSecretExit_ToCerberus");
+                Undo.RegisterCreatedObjectUndo(go, "Add Medusa Exit");
+                go.transform.SetPositionAndRotation(new Vector3(-58.55f, 14.44f + 1.25f, -130.91f), Quaternion.Euler(0f, -124f, 0f));
+                var box = go.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = new Vector3(6f, 2.5f, 2.5f);
+                go.AddComponent<CerberusSceneExit>();
+            }
+            var old = go.transform.Find("ExitGlow"); if (old) Undo.DestroyObjectImmediate(old.gameObject);
+            var locked = EnsureLight(go, "Seal_Locked_Red", new Color(1f, .22f, .15f), 1.4f);
+            var open = EnsureLight(go, "Exit_Unlocked_Blue", new Color(.35f, .55f, 1f), 2.2f);
+            var exit = go.GetComponent<CerberusSceneExit>();
+            var so = new SerializedObject(exit);
+            so.FindProperty("lockUntilGuardiansDefeated").boolValue = true;
+            so.FindProperty("guardianGroup").stringValue = "Medusa";
+            SetArray(so.FindProperty("showWhenLocked"), locked);
+            SetArray(so.FindProperty("showWhenUnlocked"), open);
+            so.ApplyModifiedProperties();
+            open.SetActive(false); locked.SetActive(true);
+            EditorSceneManager.MarkSceneDirty(go.scene);
+            Selection.activeGameObject = go; SceneView.lastActiveSceneView?.FrameSelected();
+            Debug.Log("[Cerberus] Medusa exit ready (locked until Medusa is defeated) at " + go.transform.position + ". Save the scene.");
+        }
+
+        static GameObject EnsureLight(GameObject parent, string name, Color color, float intensity)
+        {
+            var t = parent.transform.Find(name);
+            GameObject g = t ? t.gameObject : new GameObject(name);
+            if (!t) { Undo.RegisterCreatedObjectUndo(g, "Exit light"); g.transform.SetParent(parent.transform, false); }
+            g.transform.localPosition = new Vector3(0f, 0.6f, 0.9f);
+            var l = g.GetComponent<Light>(); if (l == null) l = g.AddComponent<Light>();
+            l.type = LightType.Point; l.color = color; l.range = 6f; l.intensity = intensity; l.shadows = LightShadows.None;
+            return g;
+        }
+
+        static void SetArray(SerializedProperty p, GameObject g) { p.arraySize = 1; p.GetArrayElementAtIndex(0).objectReferenceValue = g; }
+
         [MenuItem("Tools/Cerberus Approach/2. Scene Report")]
         static void Report()
         {
