@@ -1,0 +1,248 @@
+{
+ "scene": "CerberusApproach.unity (회랑 전용 씬)",
+ "source_blend": "output/blender/CerberusApproach/CerberusApproach.blend (편집 원본) · CerberusApproach_UnityOpt.blend (최적화 복제본, 내보내기용)",
+ "transform_rule": {
+  "method": "모든 FBX가 같은 월드 원점(입구 문턱 중앙 바닥)을 공유하는 절대 좌표 방식. 각 FBX 루트를 Unity에서 (0,0,0), 회전 0, 스케일 1로 배치. 장치 루트에 위치를 두 번 적용하지 말 것.",
+  "export": "Blender FBX: Forward -Z, Up Y, Apply Unit(FBX_SCALE_UNITS), Apply Transform(bake_space_transform), custom props, path STRIP",
+  "axis_note": "Blender +Y(회랑 진행) / +Z(위). Unity에서의 진행 방향은 AxisCheck.fbx의 화살표로 확인 (1m 큐브 크기도 함께 확인).",
+  "unit": "1 unit = 1 m"
+ },
+ "files": {
+  "CerberusApproach_Architecture.fbx": "구조를 Y 구간 4개로 병합: Arch_Section_A_Entry / B_Archer / C_Hammer / D_Boss (바닥·벽·볼트·리브·장식·불꽃 메시) + POINT 라이트 34개",
+  "CerberusApproach_Q1_Archer.fbx": "ArcheryTarget_01~04 (부모 Pivot_Target_0k=천장 고정점), TargetChain, Portcullis_Closed (부모 Pivot_Portcullis), PortcullisSlot",
+  "CerberusApproach_Q2_Hammer.fbx": "ThickWall_Intact(+Core/Shards/Cracks), ThickWall_Rubble, ThickWall_Broken(+Core/DebrisPile), ThickWall_Chunk_01~12",
+  "CerberusApproach_Q3_Sword.fbx": "ThornVines_Seg_01~03 / ThornVines_RibWrap / ThornVines_Cut — 각각 빈 오브젝트(속성 보유) 아래 _LOD0/_LOD1/_LOD2 (Unity가 LODGroup 자동 생성). ThornVines_Intact는 위치 표시용",
+  "CerberusGate.fbx": "Pivot_GateLeaf_L/R(루트, 경첩) → GateLeaf, GateRelief, Handle, Studs. CerberusGate는 위치 표시용",
+  "CerberusApproach_MarkersColliders.fbx": "COL_* 충돌 메시 8개, Socket/Spawn/Trigger/Door 마커",
+  "AxisCheck.fbx": "1m 큐브 + +Y 전진 화살표 + 경첩 피벗 샘플 — 첫 반입 때 축·크기 확인 후 삭제"
+ },
+ "initial_visibility": {
+  "show": [
+   "ThickWall_Intact 계열",
+   "ThornVines_Seg_01~03",
+   "ThornVines_RibWrap",
+   "Portcullis_Closed",
+   "GateLeaf_*"
+  ],
+  "hide": [
+   "ThickWall_Broken",
+   "ThickWall_Core_Broken",
+   "ThickWall_DebrisPile",
+   "ThickWall_Chunk_*",
+   "ThornVines_Cut"
+  ],
+  "renderer_off": [
+   "COL_*",
+   "Trigger_*"
+  ]
+ },
+ "quests": [
+  {
+   "id": 1,
+   "weapon": "bow",
+   "objects": [
+    "ArcheryTarget_01",
+    "ArcheryTarget_02",
+    "ArcheryTarget_03",
+    "ArcheryTarget_04"
+   ],
+   "hits_each": 1,
+   "on_complete": "Pivot_Portcullis 를 -9.2 m (Blender Z = Unity 위쪽) 내림, COL_Portcullis 끄기",
+   "target_hit_fx": "Pivot_Target_0k 를 X축으로 감쇠 흔들림(Blender 미리보기 5~40프레임 참고)"
+  },
+  {
+   "id": 2,
+   "weapon": "hammer",
+   "object": "ThickWall_Intact",
+   "hits": 5,
+   "on_complete": "Intact 계열 끄고 Broken+DebrisPile 켜기, Chunk_01~12 물리로 날리기(원점=자기 중심), COL_ThickWall 끄기",
+   "broken_opening_m": "5.0~6.5 폭"
+  },
+  {
+   "id": 3,
+   "weapon": "sword",
+   "objects": [
+    "ThornVines_Seg_01",
+    "ThornVines_Seg_02",
+    "ThornVines_Seg_03"
+   ],
+   "hits_each": 2,
+   "on_complete": "세 구간 모두 끄면 ThornVines_Cut 켜기, COL_Vines 끄기"
+  },
+  {
+   "id": "boss",
+   "on_gather": "Trigger_BossGather 안에 3명 → Pivot_GateLeaf_L/R 각각 +80°/-80° (아레나 쪽으로 열림), COL_BossGate_Closed 끄기"
+  }
+ ],
+ "markers": {
+  "Socket_MedusaEntry": {
+   "blender_location": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "size": null
+  },
+  "Spawn_Approach_01": {
+   "blender_location": [
+    -1.4,
+    2.5,
+    0.0
+   ],
+   "size": null
+  },
+  "Spawn_Approach_02": {
+   "blender_location": [
+    0.0,
+    2.5,
+    0.0
+   ],
+   "size": null
+  },
+  "Spawn_Approach_03": {
+   "blender_location": [
+    1.4,
+    2.5,
+    0.0
+   ],
+   "size": null
+  },
+  "Trigger_Q1_Enter": {
+   "blender_location": [
+    0.0,
+    12.3,
+    1.5
+   ],
+   "size": "13.00×0.50×3.00"
+  },
+  "Trigger_Q2_Enter": {
+   "blender_location": [
+    0.0,
+    33.0,
+    1.5
+   ],
+   "size": "13.00×0.50×3.00"
+  },
+  "Trigger_Q3_Enter": {
+   "blender_location": [
+    0.0,
+    52.0,
+    1.5
+   ],
+   "size": "13.00×0.50×3.00"
+  },
+  "Trigger_BossGather": {
+   "blender_location": [
+    0.0,
+    83.0,
+    1.5
+   ],
+   "size": "10.00×5.00×3.00"
+  },
+  "Door_Cerberus_Center": {
+   "blender_location": [
+    0.0,
+    88.0,
+    0.0
+   ],
+   "size": null
+  },
+  "Socket_CerberusArena": {
+   "blender_location": [
+    0.0,
+    88.4,
+    0.0
+   ],
+   "size": null
+  }
+ },
+ "player_reference": {
+  "capsule_radius": 0.35,
+  "capsule_height": 1.8,
+  "jump_height": 1.2
+ },
+ "textures_colorspace": {
+  "T_Banner_BaseColor.png": "sRGB",
+  "T_Bark_BaseColor.png": "sRGB",
+  "T_Bark_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_BigBlock_BaseColor.png": "sRGB",
+  "T_BigBlock_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_BigBlock_Roughness.png": "Linear (sRGB off)",
+  "T_FloorTile_BaseColor.png": "sRGB",
+  "T_FloorTile_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_FloorTile_Roughness.png": "Linear (sRGB off)",
+  "T_GateWood_BaseColor.png": "sRGB",
+  "T_GateWood_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_Shield_BaseColor.png": "sRGB",
+  "T_Shield_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_Target_BaseColor.png": "sRGB",
+  "T_Target_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_TrimStone_BaseColor.png": "sRGB",
+  "T_TrimStone_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_TrimStone_Roughness.png": "Linear (sRGB off)",
+  "T_U_AshlarStone_BaseColor.png": "sRGB",
+  "T_U_AshlarStone_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Bronze_BaseColor.png": "sRGB",
+  "T_U_Bronze_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_CatRelief_BaseColor.png": "sRGB",
+  "T_U_CatRelief_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_CrackChip_BaseColor.png": "sRGB",
+  "T_U_CrackChip_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Gold_BaseColor.png": "sRGB",
+  "T_U_Gold_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_IronRust_BaseColor.png": "sRGB",
+  "T_U_IronRust_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Iron_BaseColor.png": "sRGB",
+  "T_U_Iron_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Leaf_BaseColor.png": "sRGB",
+  "T_U_Leaf_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Rope_BaseColor.png": "sRGB",
+  "T_U_Rope_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Rubble_BaseColor.png": "sRGB",
+  "T_U_Rubble_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_StatueStone_BaseColor.png": "sRGB",
+  "T_U_StatueStone_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Straw_BaseColor.png": "sRGB",
+  "T_U_Straw_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Thorn_BaseColor.png": "sRGB",
+  "T_U_Thorn_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_U_Wood_BaseColor.png": "sRGB",
+  "T_U_Wood_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_WallBrick_BaseColor.png": "sRGB",
+  "T_WallBrick_Normal.png": "Linear (sRGB off) — Normal Map",
+  "T_WallBrick_Roughness.png": "Linear (sRGB off)",
+  "T_WindowGlass_BaseColor.png": "sRGB"
+ },
+ "optimization": {
+  "pipeline": [
+   "모디파이어 적용",
+   "볼트 Decimate 0.30",
+   "덩굴 Decimate 0.55 + LOD1 0.35 / LOD2 0.12",
+   "벽 블록 베벨 2→1",
+   "안 보이는 면 삭제(볼트 윗면, 벽 바깥면, 바닥 밑면, 장식 뒷면) −12,244면",
+   "구조 399개 → 4개 구간 메시로 병합",
+   "절차 재질 14개 → 512px 텍스처, 벽 블록 색 → 재질 3종(Mid/Dark/Light)",
+   "리뷰용 카메라·보조광 제거",
+   "UV 없는 면 박스 투영"
+  ],
+  "tris_all_states": {
+   "blender_original": 428728,
+   "export": "약 25.2만 (LOD1/2 포함)"
+  },
+  "start_visible_tris_lod0": 195134,
+  "objects": {
+   "before": 540,
+   "after_export": 123
+  },
+  "materials": 36,
+  "textures": 52,
+  "lights": 34
+ },
+ "verified_in_blender_reimport": "7개 FBX 재임포트: 오브젝트 수 일치, 재질 없는 메시 0, 피벗 위치 일치(Portcullis (0,27.6,0), GateLeaf (±2.6,88,0)), 커스텀 속성 유지(quest_id/allowed_weapon/hits_required/isTrigger), 1m 큐브 1.000",
+ "unity_status": "미검증 — Unity 반입·플레이 테스트 전",
+ "unity_scripts": {
+  "Editor/CerberusApproachImport.cs": "폴더 이름 'CerberusApproach' 안의 에셋에 자동 적용: 모델 임포트 설정, 텍스처(Normal/Roughness), URP 재질 규칙(인스턴싱·발광·양면·Smoothness), COL_→MeshCollider(렌더러 제거), Trigger_→BoxCollider isTrigger, 부서진/잘린 상태 비활성, Static 플래그(움직이는 것 제외), 라이트(범위 8m, 그림자 없음, Mixed), LOD 전환 높이. 메뉴 Tools > Cerberus Approach > 1. Build Test Scene / 2. Scene Report",
+  "Scripts/CerberusApproachData.cs": "Blender 속성(quest_id, allowed_weapon, hits_required, state, segment, target_index, isTrigger, barrier) 보관 컴포넌트 + AcceptsWeapon()",
+  "compile_check": "Unity 6000.3.11f1 Roslyn으로 런타임/에디터 모두 컴파일 오류 0"
+ }
+}

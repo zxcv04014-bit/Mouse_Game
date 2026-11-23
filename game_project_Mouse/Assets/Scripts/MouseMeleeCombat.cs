@@ -26,6 +26,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private float reach;
     private readonly HashSet<MouseHealth> struck = new HashSet<MouseHealth>();
     private readonly HashSet<ForestFlowerRelayTarget> struckPuzzleTargets = new HashSet<ForestFlowerRelayTarget>();
+    private readonly HashSet<CerberusApproach.CerberusHammerWall> struckCerberusWalls = new HashSet<CerberusApproach.CerberusHammerWall>(); // Cerberus corridor: hammer-only wall
     private readonly Collider[] overlaps = new Collider[64];
     private readonly RaycastHit[] walls = new RaycastHit[32];
     private double Now => NetworkManager.ServerTime.Time;
@@ -41,9 +42,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
-        struck.Clear(); struckPuzzleTargets.Clear(); pending = true;
+        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); pending = true;
     }
-    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); }
+    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); }
     public override void OnNetworkDespawn() => CancelStrike();
     private void FixedUpdate()
     {
@@ -71,6 +72,15 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                 Vector3 direction = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
                 if ((direction.sqrMagnitude < .001f || Vector3.Angle(transform.forward, direction) <= halfAngle)
                     && HasLineOfSight(origin, hit.ClosestPoint(origin), brush.transform) && brush.TryCut(player)) cutBrushes.Add(brush);
+            }
+            var cerberusWall = hit.GetComponentInParent<CerberusApproach.CerberusHammerWall>();
+            if (weapon == MouseWeaponKind.Hammer && cerberusWall && !struckCerberusWalls.Contains(cerberusWall))
+            {
+                Vector3 wallPoint = hit.ClosestPoint(origin);
+                Vector3 wallDirection = Vector3.ProjectOnPlane(wallPoint - origin, Vector3.up);
+                if ((wallDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, wallDirection) <= halfAngle)
+                    && HasLineOfSight(origin, wallPoint, cerberusWall.transform) && cerberusWall.TryHammer(player))
+                    struckCerberusWalls.Add(cerberusWall);
             }
             var target = hit.GetComponentInParent<MouseHealth>();
             if (!target || target == health || target.IsPlayer || target.IsDead || !target.IsSpawned || struck.Contains(target)) continue;
