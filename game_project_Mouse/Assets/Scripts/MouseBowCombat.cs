@@ -307,6 +307,10 @@ public sealed class MouseBowCombat : NetworkBehaviour
         if (puzzle) puzzle.TryArrow(player);
         var cerberusTarget = hit.collider.GetComponentInParent<CerberusApproach.CerberusArcheryTarget>(); // Cerberus corridor archery targets
         if (cerberusTarget) cerberusTarget.TryArrow(player);
+        var lever = hit.collider.GetComponentInParent<ForestLeverTarget>(); // zone 3: an arrow also jams a pulled lever
+        if (lever) lever.TryBreak(player);
+        var hideout = hit.collider.GetComponentInParent<ForestTemple.ForestBeetleHideout>();
+        if (hideout) hideout.TryHit();
         var health = hit.collider.GetComponentInParent<MouseHealth>();
         if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
         Vector3 direction = velocity.normalized;

@@ -16,6 +16,8 @@ namespace ForestTemple
 
         [SerializeField] private Piece[] pieces;
         [SerializeField] private Transform[] doors;
+        [SerializeField, Tooltip("On: each door swings around its own pivot (standard gate doors are pivoted at the hinge). Off: pivots are door centres.")]
+        private bool doorsPivotAtHinge;
         [SerializeField] private Collider gateBlocker;
         private readonly NetworkVariable<int> placed = new NetworkVariable<int>();
         private Action[] releaseHandlers;
@@ -105,7 +107,7 @@ namespace ForestTemple
                 for (int i = 0; i < doors.Length; i++)
                 {
                     float side = i == 0 ? 1f : -1f;
-                    Vector3 hinge = closedDoorPositions[i] + separation * (.5f * side);
+                    Vector3 hinge = doorsPivotAtHinge ? closedDoorPositions[i] : closedDoorPositions[i] + separation * (.5f * side);
                     Quaternion swing = Quaternion.AngleAxis(-side * 95f * Mathf.SmoothStep(0f, 1f, doorOpening), Vector3.up);
                     doors[i].SetPositionAndRotation(
                         hinge + swing * (closedDoorPositions[i] - hinge),

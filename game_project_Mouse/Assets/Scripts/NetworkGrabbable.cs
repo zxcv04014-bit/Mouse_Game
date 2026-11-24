@@ -26,6 +26,8 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     private GrabbableObject Item => item ? item : item = GetComponent<GrabbableObject>();
     private bool LocalController => IsSpawned && IsClient && holderId == NetworkManager.LocalClientId;
     public event System.Action ReleasedOnServer;
+    public bool HasControlLease => holderId != ulong.MaxValue;
+    public bool PhysicsLocked { get; set; }
     private NetworkObject Sender(ulong clientId) => NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) ? client.PlayerObject : null;
 
     private void Awake() => FreezeUntilSpawned();
@@ -72,7 +74,7 @@ public sealed class NetworkGrabbable : NetworkBehaviour
 
     public bool RequestControl()
     {
-        if (!IsSpawned || !IsClient) return false;
+        if (!IsSpawned || !IsClient || PhysicsLocked) return false;
         if (LocalController) { UpdatePhysicsRole(); return true; }
         if (holderId == ulong.MaxValue && Time.unscaledTime >= nextRequest)
         {
@@ -85,7 +87,7 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     private void RequestRpc(RpcParams rpc = default)
     {
         var sender = Sender(rpc.Receive.SenderClientId);
-        if (holderId != ulong.MaxValue || !sender) return;
+        if (PhysicsLocked || holderId != ulong.MaxValue || !sender) return;
         var player = sender.GetComponent<NetworkMousePlayer>();
         if (!player || player.HasWeapon || Item.DistanceTo(sender.transform.position + Vector3.up * .8f) > serverGrabRange) return;
         holderId = sender.OwnerClientId; lastPublish = NetworkManager.ServerTime.Time;
@@ -132,7 +134,7 @@ public sealed class NetworkGrabbable : NetworkBehaviour
     }
     private void UpdatePhysicsRole()
     {
-        bool simulate = IsSpawned && (LocalController || IsServer && holderId == ulong.MaxValue && activated);
+        bool simulate = !PhysicsLocked && IsSpawned && (LocalController || IsServer && holderId == ulong.MaxValue && activated);
         Item.Body.isKinematic = !simulate;
     }
     private void ActivateSupportedProps()

@@ -82,6 +82,23 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                     && HasLineOfSight(origin, wallPoint, cerberusWall.transform) && cerberusWall.TryHammer(player))
                     struckCerberusWalls.Add(cerberusWall);
             }
+            // Zone 3: any weapon jams a pulled lever in place.
+            var lever = hit.GetComponentInParent<ForestLeverTarget>();
+            if (lever)
+            {
+                Vector3 leverDirection = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
+                if ((leverDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, leverDirection) <= halfAngle)
+                    && HasLineOfSight(origin, hit.ClosestPoint(origin), lever.transform)) lever.TryBreak(player);
+            }
+            var hideout = hit.GetComponentInParent<ForestTemple.ForestBeetleHideout>();
+            if (hideout)
+            {
+                Vector3 pointOnHideout = hit.ClosestPoint(origin);
+                Vector3 direction = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
+                if ((direction.sqrMagnitude < .001f || Vector3.Angle(transform.forward, direction) <= halfAngle) &&
+                    HasLineOfSight(origin, pointOnHideout, hideout.transform) && hideout.TryHit())
+                    HitEffectRpc(default, Vector3.zero, Vector3.zero, pointOnHideout, -transform.forward);
+            }
             var target = hit.GetComponentInParent<MouseHealth>();
             if (!target || target == health || target.IsPlayer || target.IsDead || !target.IsSpawned || struck.Contains(target)) continue;
             Vector3 point = hit.ClosestPoint(origin);

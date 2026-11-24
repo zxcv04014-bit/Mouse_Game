@@ -25,6 +25,7 @@ public class MouseMovement : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private Transform movementCamera;
 
+    private MouseLeverHand leverHand;
     private static readonly int IsWalking = Animator.StringToHash("IsWalking");
     private static readonly int IsRunning = Animator.StringToHash("IsRunning");
     private static readonly int IsGrounded = Animator.StringToHash("IsGrounded");
@@ -132,7 +133,9 @@ public class MouseMovement : MonoBehaviour
         bool attackLocked = combat && combat.IsAttackMovementLocked;
         bool bowAiming = bow && bow.UsesAimMovement;
         bool hammerCharging = combat && combat.UsesHammerChargeMovement;
-        bool running = runHeld && !bowAiming && !hammerCharging;
+        if (!leverHand) leverHand = GetComponent<MouseLeverHand>();
+        bool holdingLever = leverHand && leverHand.IsHolding;
+        bool running = runHeld && !bowAiming && !hammerCharging && !holdingLever;
         if (attackLocked) jumpRequestedUntil = -1f;
         Vector3 input = attackLocked ? Vector3.zero : Vector3.ClampMagnitude(new Vector3(turnInput, 0f, forwardInput), 1f);
         Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * input;
@@ -146,7 +149,9 @@ public class MouseMovement : MonoBehaviour
         float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
         float speed = bowAiming ? moveSpeed * bow.AimWalkSpeedMultiplier : running ? runSpeed : moveSpeed;
         if (hammerCharging) speed = moveSpeed * combat.HammerChargeWalkSpeedMultiplier;
+        if (holdingLever) speed = moveSpeed * leverHand.HoldSpeedFactor;
         Vector3 targetVelocity = direction * speed * loadSpeed;
+        if (holdingLever) targetVelocity = leverHand.ConstrainVelocity(body.position, targetVelocity);
         Vector3 currentVelocity = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
         bool braking = input.sqrMagnitude < .0001f || targetVelocity.sqrMagnitude < currentVelocity.sqrMagnitude;
         bool changingDirection = input.sqrMagnitude > .0001f && currentVelocity.sqrMagnitude > .01f
@@ -227,7 +232,14 @@ public class MouseMovement : MonoBehaviour
             // a buffered second jump interrupts that exit and rewinds the clip.
             animator.SetBool(IsGrounded, grounded && (jumpStage == 0 || jumpStage == 3));
         }
-        if (direction.sqrMagnitude > 0f && !bowAiming)
+        if (holdingLever)
+        {
+            // Keep facing the lever knob while pulling or pushing it.
+            Vector3 toKnob = Vector3.ProjectOnPlane(leverHand.HeldKnob - body.position, Vector3.up);
+            if (toKnob.sqrMagnitude > .01f)
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(toKnob), rotationSpeed * Time.fixedDeltaTime));
+        }
+        else if (direction.sqrMagnitude > 0f && !bowAiming)
         {
             // Keep directional changes responsive while blending the visible turn.
             Quaternion desired = Quaternion.LookRotation(direction);

@@ -4056,6 +4056,7 @@ GameObject:
   - component: {fileID: 5864528389996924429}
   - component: {fileID: 7629298064768303510}
   - component: {fileID: 434070341270109949}
+  - component: {fileID: 7412456663104737598}
   m_Layer: 0
   m_Name: NetworkMouse
   m_TagString: Untagged
@@ -5376,6 +5377,20 @@ MonoBehaviour:
     source: {fileID: 7005212306843383163}
     localPosition: {x: -0.24915726, y: -0.054153033, z: -0.42261916}
     localEuler: {x: 335.26233, y: 95.12664, z: 277.21667}
+--- !u!114 &7412456663104737598
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6252528926398351744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83d0317c955f14824a8e09c2264798b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MouseLeverHand
+  ShowTopMostFoldoutHeaderGroup: 1
+  reach: 1.7
 --- !u!1 &6342937525480206696
 GameObject:
   m_ObjectHideFlags: 0

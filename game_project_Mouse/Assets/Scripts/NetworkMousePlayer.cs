@@ -393,7 +393,11 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         unlockedState.OnValueChanged += OnWeaponChanged; // returning the weapon also hides the quiver
         if (IsServer) InitializeServerPlayer();
         ApplyColor(); ApplyEquipment();
-        if (IsOwner) StartLocalPlayer();
+        if (IsOwner)
+        {
+            StartLocalPlayer();
+            StartCoroutine(WeaponSlashWarmup.Prepare(transform, swordSlashEffect, hammerSlashEffect));
+        }
     }
 
     private void InitializeServerPlayer()

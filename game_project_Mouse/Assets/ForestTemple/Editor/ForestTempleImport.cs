@@ -19,7 +19,7 @@ namespace ForestTemple.EditorTools
 
         void OnPreprocessModel()
         {
-            if (!IsOurs) return;
+            if (!IsOurs || assetPath == "Assets/ForestTemple/Models/Emberleaf/EmberleafCrawlGame.fbx") return;
             var mi = (ModelImporter)assetImporter;
             mi.importCameras = false;
             mi.importLights = true;
