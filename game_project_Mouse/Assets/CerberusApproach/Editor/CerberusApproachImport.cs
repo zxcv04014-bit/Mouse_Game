@@ -432,6 +432,46 @@ namespace CerberusApproach.EditorTools
             for (int i = 0; i < items.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
         }
 
+        [MenuItem("Tools/Cerberus Approach/6. Add or Update Exit To Boss Room (CerberusApproach scene)")]
+        static void AddBossRoomExit()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.name != "CerberusApproach" && !EditorUtility.DisplayDialog("Cerberus", "Active scene is '" + scene.name + "', not CerberusApproach. Continue?", "Continue", "Cancel")) return;
+            var ctrl = Object.FindObjectsByType<CerberusQuestController>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault();
+            if (!ctrl) { EditorUtility.DisplayDialog("Cerberus", "Run '5. Setup Quest Logic' first (no CerberusQuestController in this scene).", "OK"); return; }
+            Transform socket = null;
+            foreach (var r in scene.GetRootGameObjects())
+                foreach (var t in r.GetComponentsInChildren<Transform>(true)) if (t.name == "Socket_CerberusArena") { socket = t; break; }
+            if (!socket) { EditorUtility.DisplayDialog("Cerberus", "Socket_CerberusArena not found in this scene.", "OK"); return; }
+            CerberusSceneExit exit = null;
+            foreach (var e in Object.FindObjectsByType<CerberusSceneExit>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (e.gameObject.name == "CerberusGateExit_ToBossRoom") exit = e;
+            GameObject go;
+            if (exit) { go = exit.gameObject; Undo.RegisterFullObjectHierarchyUndo(go, "Update boss room exit"); }
+            else
+            {
+                go = new GameObject("CerberusGateExit_ToBossRoom");
+                Undo.RegisterCreatedObjectUndo(go, "Add boss room exit");
+                var box = go.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = new Vector3(8f, 3f, 3f);
+                exit = go.AddComponent<CerberusSceneExit>();
+            }
+            // just past the gate, on the floor at the socket, facing away from the gather zone
+            Transform gather = null;
+            foreach (var r in scene.GetRootGameObjects())
+                foreach (var t in r.GetComponentsInChildren<Transform>(true)) if (t.name == "Trigger_BossGather") { gather = t; break; }
+            Vector3 dir = gather ? socket.position - gather.position : socket.forward; dir.y = 0f; if (dir.sqrMagnitude < .01f) dir = Vector3.forward;
+            go.transform.SetPositionAndRotation(socket.position + Vector3.up * 1.5f, Quaternion.LookRotation(dir.normalized));
+            var so = new SerializedObject(exit);
+            so.FindProperty("destinationScene").stringValue = "Assets/Scenes/CerberusBossRoom.unity";
+            so.FindProperty("lockUntilGuardiansDefeated").boolValue = false;
+            so.FindProperty("requireGateOpen").objectReferenceValue = ctrl;
+            so.FindProperty("requireEveryone").boolValue = true;
+            so.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeGameObject = go; SceneView.lastActiveSceneView?.FrameSelected();
+            Debug.Log("[Cerberus] boss room exit ready at " + go.transform.position + " (opens after the Cerberus gate). Save the scene.");
+        }
+
         [MenuItem("Tools/Cerberus Approach/2. Scene Report")]
         static void Report()
         {
