@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace CerberusApproach
 {
     /// <summary>
-    /// Scene exit volume (Medusa room → CerberusApproach).
+    /// Scene exit volume (Medusa room → CerberusApproach, and CerberusApproach gate → CerberusBossRoom).
     /// LOCKED until every guardian (the Medusa boss) is defeated; before that the volume does nothing.
     /// Guardians = MouseHealth references in the inspector and/or any object carrying CerberusExitGuardian
     /// with the same group name (use that for a boss prefab spawned at runtime).
@@ -33,6 +33,10 @@ namespace CerberusApproach
         private MouseHealth[] guardians = new MouseHealth[0];
         [SerializeField, Tooltip("Also count CerberusExitGuardian components with this group (for spawned bosses).")]
         private string guardianGroup = "Medusa";
+
+        [Header("Lock: wait for the corridor gate (optional)")]
+        [SerializeField, Tooltip("If set, the exit stays locked until this corridor's Cerberus gate has opened.")]
+        private CerberusQuestController requireGateOpen;
 
         [Header("Feedback")]
         [SerializeField] private GameObject[] showWhenLocked = new GameObject[0];
@@ -83,7 +87,7 @@ namespace CerberusApproach
 
         private void Update()
         {
-            Unlocked = forceUnlocked || !lockUntilGuardiansDefeated || GuardiansDefeated();
+            Unlocked = forceUnlocked || ((!lockUntilGuardiansDefeated || GuardiansDefeated()) && (requireGateOpen == null || requireGateOpen.GateOpen));
             ApplyFeedback(Unlocked);                      // runs on every client (boss health is networked)
 
             var nm = NetworkManager.Singleton;

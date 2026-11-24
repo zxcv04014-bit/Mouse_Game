@@ -1,0 +1,1048 @@
+{
+ "items": [
+  {
+   "name": "Aged castle dry moss",
+   "color": [
+    0.022,
+    0.033,
+    0.019
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.98,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle hairline fractures",
+   "color": [
+    0.012,
+    0.012,
+    0.01
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.98,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle rain-darkened seams",
+   "color": [
+    0.035,
+    0.034,
+    0.029
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.98,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Slate (0.72, 0.78, 0.84)",
+   "color": [
+    0.72,
+    0.78,
+    0.84
+   ],
+   "albedo": "AgedCastle_Slate_BaseColor",
+   "normal": "AgedCastle_Slate_Normal",
+   "roughnessMap": "AgedCastle_Slate_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Slate (0.94, 0.86, 0.75)",
+   "color": [
+    0.94,
+    0.86,
+    0.75
+   ],
+   "albedo": "AgedCastle_Slate_BaseColor",
+   "normal": "AgedCastle_Slate_Normal",
+   "roughnessMap": "AgedCastle_Slate_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Slate (1, 1, 1)",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "albedo": "AgedCastle_Slate_BaseColor",
+   "normal": "AgedCastle_Slate_Normal",
+   "roughnessMap": "AgedCastle_Slate_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Slate (1.2, 1.12, 0.98)",
+   "color": [
+    1.2,
+    1.12,
+    0.98
+   ],
+   "albedo": "AgedCastle_Slate_BaseColor",
+   "normal": "AgedCastle_Slate_Normal",
+   "roughnessMap": "AgedCastle_Slate_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Stone (0.78, 0.81, 0.83)",
+   "color": [
+    0.78,
+    0.81,
+    0.83
+   ],
+   "albedo": "AgedCastle_Stone_BaseColor",
+   "normal": "AgedCastle_Stone_Normal",
+   "roughnessMap": "AgedCastle_Stone_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Stone (0.91, 0.94, 1.02)",
+   "color": [
+    0.91,
+    0.94,
+    1.02
+   ],
+   "albedo": "AgedCastle_Stone_BaseColor",
+   "normal": "AgedCastle_Stone_Normal",
+   "roughnessMap": "AgedCastle_Stone_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Stone (1, 1, 1)",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "albedo": "AgedCastle_Stone_BaseColor",
+   "normal": "AgedCastle_Stone_Normal",
+   "roughnessMap": "AgedCastle_Stone_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Stone (1.08, 1.02, 0.9)",
+   "color": [
+    1.08,
+    1.02,
+    0.9
+   ],
+   "albedo": "AgedCastle_Stone_BaseColor",
+   "normal": "AgedCastle_Stone_Normal",
+   "roughnessMap": "AgedCastle_Stone_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged castle Stone (1.08, 1.03, 0.94)",
+   "color": [
+    1.08,
+    1.03,
+    0.94
+   ],
+   "albedo": "AgedCastle_Stone_BaseColor",
+   "normal": "AgedCastle_Stone_Normal",
+   "roughnessMap": "AgedCastle_Stone_Roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged forged iron",
+   "color": [
+    0.0385,
+    0.048,
+    0.056
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.43,
+   "metallic": 0.78,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged forged iron.001",
+   "color": [
+    0.0385,
+    0.048,
+    0.056
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.43,
+   "metallic": 0.78,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Aged forged iron.003",
+   "color": [
+    0.0385,
+    0.048,
+    0.056
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.43,
+   "metallic": 0.78,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Amber orange fire",
+   "color": [
+    1.0,
+    0.18,
+    0.015
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.5,
+   "metallic": 0.0,
+   "emission": [
+    3.0,
+    0.285,
+    0.012
+   ]
+  },
+  {
+   "name": "Carved limestone moldings",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.55,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Castle crown smoky blue glass",
+   "color": [
+    0.11,
+    0.2,
+    0.3
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.26,
+   "metallic": 0.12,
+   "emission": [
+    0.045,
+    0.099,
+    0.171
+   ]
+  },
+  {
+   "name": "Castle exterior blue leaded windows",
+   "color": [
+    0.015,
+    0.033,
+    0.047
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.4,
+   "metallic": 0.3,
+   "emission": [
+    0.005,
+    0.013,
+    0.024
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 00",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 00.001",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_001",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 00.003",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_003",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 01.001",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_001",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 02",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 02.001",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_001",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 03",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 03.001",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_001",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 04",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 04.001",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_001",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 05",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.485,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Cold weathered castle stone 05.001",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_StoneAlbedo_001",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "CrownedGuardian_Meshy_PBR",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "Meshy_AI_Crowned_Stone_Guardia_1014072342_texture",
+   "normal": "Meshy_AI_Crowned_Stone_Guardia_1014072342_texture_normal",
+   "roughnessMap": "Meshy_AI_Crowned_Stone_Guardia_1014072342_texture_roughness",
+   "roughness": 0.6,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Deep recess stone",
+   "color": [
+    0.02,
+    0.0245,
+    0.0305
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.9,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Detailed royal forged gate artwork",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_CerberusDoor_Albedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.4,
+   "metallic": 0.62,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Faded burgundy royal cloth",
+   "color": [
+    0.0975,
+    0.011,
+    0.019
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.94,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Golden flame core",
+   "color": [
+    1.0,
+    0.64,
+    0.12
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.5,
+   "metallic": 0.0,
+   "emission": [
+    4.0,
+    1.28,
+    0.1
+   ]
+  },
+  {
+   "name": "Mottled moon face",
+   "color": [
+    0.475,
+    0.61,
+    0.825
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.5,
+   "metallic": 0.0,
+   "emission": [
+    0.95,
+    1.22,
+    1.65
+   ]
+  },
+  {
+   "name": "PB aged dark oak",
+   "color": [
+    0.055,
+    0.029,
+    0.014
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB aged ivory book pages",
+   "color": [
+    0.3,
+    0.26,
+    0.17
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB faded ochre carpet weave",
+   "color": [
+    0.19,
+    0.115,
+    0.032
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.98,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB fire emissive",
+   "color": [
+    0.8,
+    0.13,
+    0.012
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    5.0,
+    0.85,
+    0.08
+   ]
+  },
+  {
+   "name": "PB leather book 0",
+   "color": [
+    0.12,
+    0.025,
+    0.016
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB leather book 1",
+   "color": [
+    0.025,
+    0.061,
+    0.049
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB leather book 2",
+   "color": [
+    0.08,
+    0.055,
+    0.025
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB leather book 3",
+   "color": [
+    0.03,
+    0.041,
+    0.065
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB old blue leaded glass",
+   "color": [
+    0.06,
+    0.11,
+    0.18
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.48,
+   "metallic": 0.0,
+   "emission": [
+    0.06,
+    0.12,
+    0.228
+   ]
+  },
+  {
+   "name": "PB old wall-foot damp moss",
+   "color": [
+    0.018,
+    0.03,
+    0.018
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB oxidized bell bronze",
+   "color": [
+    0.18,
+    0.12,
+    0.038
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.65,
+   "metallic": 0.72,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB worn oak edge",
+   "color": [
+    0.11,
+    0.069,
+    0.034
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Sparse ruin moss",
+   "color": [
+    0.022,
+    0.0415,
+    0.011
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.96,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Station 1 worn oxblood paint",
+   "color": [
+    0.25,
+    0.035,
+    0.02
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.65,
+   "metallic": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Station 2 worn ochre paint",
+   "color": [
+    0.35,
+    0.19,
+    0.035
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.65,
+   "metallic": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Station 3 worn slate teal paint",
+   "color": [
+    0.035,
+    0.15,
+    0.16
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.65,
+   "metallic": 0.4,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Tarnished antique brass",
+   "color": [
+    0.215,
+    0.131,
+    0.0395
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.42,
+   "metallic": 0.7,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Tarnished antique brass.002",
+   "color": [
+    0.215,
+    0.131,
+    0.0395
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.42,
+   "metallic": 0.7,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Vault smoke-dark limestone",
+   "color": [
+    0.1,
+    0.115,
+    0.14
+   ],
+   "albedo": "",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.84,
+   "metallic": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Weathered gold Cerberus royal crest",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "albedo": "BossHall_CerberusCrest_Albedo",
+   "normal": "",
+   "roughnessMap": "",
+   "roughness": 0.51,
+   "metallic": 0.25,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  }
+ ]
+}

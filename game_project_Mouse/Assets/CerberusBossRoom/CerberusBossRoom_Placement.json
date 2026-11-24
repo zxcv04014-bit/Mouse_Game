@@ -1,0 +1,983 @@
+{
+ "note": "Blender world coords after 0.6x, converted to Unity (x=-bx, y=bz, z=-by).",
+ "markers": [
+  {
+   "name": "Boss_Spawn",
+   "pos": [
+    -0.0,
+    0.24,
+    -21.0
+   ],
+   "role": ""
+  },
+  {
+   "name": "Player_Spawn_1",
+   "pos": [
+    1.2,
+    -5.16,
+    199.2
+   ],
+   "role": ""
+  },
+  {
+   "name": "Player_Spawn_2",
+   "pos": [
+    -0.0,
+    -5.16,
+    199.2
+   ],
+   "role": ""
+  },
+  {
+   "name": "Player_Spawn_3",
+   "pos": [
+    -1.2,
+    -5.16,
+    199.2
+   ],
+   "role": ""
+  },
+  {
+   "name": "Entrance_Connection",
+   "pos": [
+    -0.0,
+    0.24,
+    85.8
+   ],
+   "role": ""
+  },
+  {
+   "name": "PreBoss_Entrance",
+   "pos": [
+    -0.0,
+    -5.16,
+    201.6
+   ],
+   "role": "Player spawn / castle entrance"
+  },
+  {
+   "name": "PreBoss_Hub",
+   "pos": [
+    -0.0,
+    -5.16,
+    160.2
+   ],
+   "role": "Three-player rendezvous"
+  },
+  {
+   "name": "PreBoss_Armory",
+   "pos": [
+    38.4,
+    -5.16,
+    156.0
+   ],
+   "role": "Counterweight and pressure-plate puzzle room"
+  },
+  {
+   "name": "PreBoss_Library",
+   "pos": [
+    -38.4,
+    -5.16,
+    156.0
+   ],
+   "role": "Rotating shelves and lever puzzle room"
+  },
+  {
+   "name": "PreBoss_BellRoom",
+   "pos": [
+    41.4,
+    -5.16,
+    114.0
+   ],
+   "role": "Chain winch and bell puzzle room"
+  },
+  {
+   "name": "PreBoss_BossDoor",
+   "pos": [
+    -0.0,
+    0.186,
+    114.0
+   ],
+   "role": "Unlock after all three room mechanisms"
+  },
+  {
+   "name": "PreBoss_BossConnection",
+   "pos": [
+    -0.0,
+    0.186,
+    78.0
+   ],
+   "role": "Continuous connection to the existing keep"
+  },
+  {
+   "name": "PB_BossDoor_Unlock",
+   "pos": [
+    -0.0,
+    0.6,
+    114.0
+   ],
+   "role": "Combine three room completion states; placeholder"
+  },
+  {
+   "name": "PB_Armory_Completion",
+   "pos": [
+    36.0,
+    -4.98,
+    154.8
+   ],
+   "role": "Place heavy counterweight on plate; not scripted"
+  },
+  {
+   "name": "PB_Library_Completion",
+   "pos": [
+    -40.8,
+    -5.1,
+    151.2
+   ],
+   "role": "Rotate cases and operate lever; not scripted"
+  },
+  {
+   "name": "PB_BellRoom_Completion",
+   "pos": [
+    45.6,
+    -5.1,
+    118.2
+   ],
+   "role": "Cooperative bell winch timing; not scripted"
+  }
+ ],
+ "lights": [
+  {
+   "name": "Warm brazier light",
+   "type": "POINT",
+   "pos": [
+    40.1716,
+    1.8,
+    48.2501
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.001",
+   "type": "POINT",
+   "pos": [
+    48.3736,
+    1.8,
+    25.0846
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.002",
+   "type": "POINT",
+   "pos": [
+    51.0783,
+    1.8,
+    0.1371
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.003",
+   "type": "POINT",
+   "pos": [
+    48.434,
+    1.8,
+    -24.8104
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.004",
+   "type": "POINT",
+   "pos": [
+    -40.1716,
+    1.8,
+    48.2501
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.005",
+   "type": "POINT",
+   "pos": [
+    -48.3736,
+    1.8,
+    25.0846
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.006",
+   "type": "POINT",
+   "pos": [
+    -51.0783,
+    1.8,
+    0.1371
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.007",
+   "type": "POINT",
+   "pos": [
+    -48.434,
+    1.8,
+    -24.8104
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.008",
+   "type": "POINT",
+   "pos": [
+    24.8501,
+    1.8,
+    -44.4148
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Warm brazier light.009",
+   "type": "POINT",
+   "pos": [
+    -24.8501,
+    1.8,
+    -44.4148
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.3,
+    0.07
+   ],
+   "energy": 3903.01,
+   "radius": 0.45,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Blue moon directional light",
+   "type": "SUN",
+   "pos": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "dir": [
+    -0.2897,
+    -0.4942,
+    -0.1783
+   ],
+   "color": [
+    0.39,
+    0.57,
+    1.0
+   ],
+   "energy": 0.8,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Moon pool",
+   "type": "AREA",
+   "pos": [
+    -19.0352,
+    68.9614,
+    -29.1083
+   ],
+   "dir": [
+    0.1261,
+    -0.5583,
+    0.1801
+   ],
+   "color": [
+    0.35,
+    0.55,
+    1.0
+   ],
+   "energy": 18214.04,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    5.4,
+    5.4
+   ]
+  },
+  {
+   "name": "Entrance cool fill",
+   "type": "AREA",
+   "pos": [
+    -0.0,
+    7.2,
+    51.0973
+   ],
+   "dir": [
+    -0.0,
+    -0.0744,
+    -0.5954
+   ],
+   "color": [
+    0.36,
+    0.49,
+    0.8
+   ],
+   "energy": 3114.6,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    7.8,
+    7.8
+   ]
+  },
+  {
+   "name": "Gate soft blue rim",
+   "type": "AREA",
+   "pos": [
+    20.7941,
+    44.4912,
+    -53.1942
+   ],
+   "dir": [
+    -0.3478,
+    -0.4638,
+    0.1546
+   ],
+   "color": [
+    0.35,
+    0.48,
+    1.0
+   ],
+   "energy": 3863.98,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    4.8,
+    4.8
+   ]
+  },
+  {
+   "name": "Moon ray through collapsed vault",
+   "type": "SPOT",
+   "pos": [
+    -21.571,
+    77.8596,
+    -30.9548
+   ],
+   "dir": [
+    0.1722,
+    -0.5432,
+    0.1878
+   ],
+   "color": [
+    0.42,
+    0.64,
+    1.0
+   ],
+   "energy": 64399.62,
+   "radius": 0.18,
+   "spot": 18.3,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Moon ray through collapsed vault.001",
+   "type": "SPOT",
+   "pos": [
+    -4.7145,
+    77.8596,
+    -53.1256
+   ],
+   "dir": [
+    0.1266,
+    -0.5492,
+    0.2058
+   ],
+   "color": [
+    0.42,
+    0.64,
+    1.0
+   ],
+   "energy": 49763.34,
+   "radius": 0.18,
+   "spot": 13.8,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Upper vault soft cool bounce",
+   "type": "AREA",
+   "pos": [
+    33.4177,
+    28.704,
+    -15.8473
+   ],
+   "dir": [
+    -0.2904,
+    0.5066,
+    0.1377
+   ],
+   "color": [
+    0.32,
+    0.44,
+    0.68
+   ],
+   "energy": 15769.73,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    13.2,
+    13.2
+   ]
+  },
+  {
+   "name": "Upper vault soft cool bounce.001",
+   "type": "AREA",
+   "pos": [
+    -33.4177,
+    28.704,
+    -15.8473
+   ],
+   "dir": [
+    0.2904,
+    0.5066,
+    0.1377
+   ],
+   "color": [
+    0.32,
+    0.44,
+    0.68
+   ],
+   "energy": 15769.73,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    13.2,
+    13.2
+   ]
+  },
+  {
+   "name": "PB Hall warm fill",
+   "type": "AREA",
+   "pos": [
+    -0.0,
+    10.8,
+    165.0
+   ],
+   "dir": [
+    -0.0,
+    -0.5231,
+    -0.2939
+   ],
+   "color": [
+    1.0,
+    0.53,
+    0.25
+   ],
+   "energy": 6480.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    15.6,
+    15.6
+   ]
+  },
+  {
+   "name": "PB Hall cool vault fill",
+   "type": "AREA",
+   "pos": [
+    -0.0,
+    18.6,
+    146.4
+   ],
+   "dir": [
+    -0.0,
+    -0.5618,
+    -0.2107
+   ],
+   "color": [
+    0.4,
+    0.58,
+    1.0
+   ],
+   "energy": 10080.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    18.0,
+    18.0
+   ]
+  },
+  {
+   "name": "PB Boss landing warm rim",
+   "type": "AREA",
+   "pos": [
+    -0.0,
+    10.8,
+    119.4
+   ],
+   "dir": [
+    -0.0,
+    -0.3415,
+    0.4933
+   ],
+   "color": [
+    1.0,
+    0.64,
+    0.33
+   ],
+   "energy": 6480.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    12.0,
+    12.0
+   ]
+  },
+  {
+   "name": "PB Armory warm fill",
+   "type": "AREA",
+   "pos": [
+    42.0,
+    7.8,
+    154.2
+   ],
+   "dir": [
+    -0.0,
+    -0.5943,
+    0.0822
+   ],
+   "color": [
+    1.0,
+    0.57,
+    0.28
+   ],
+   "energy": 6300.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    12.0,
+    12.0
+   ]
+  },
+  {
+   "name": "PB Library cool fill",
+   "type": "AREA",
+   "pos": [
+    -42.0,
+    7.8,
+    154.2
+   ],
+   "dir": [
+    -0.0,
+    -0.5943,
+    0.0822
+   ],
+   "color": [
+    0.63,
+    0.74,
+    1.0
+   ],
+   "energy": 6300.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    12.0,
+    12.0
+   ]
+  },
+  {
+   "name": "PB Bell chamber fill",
+   "type": "AREA",
+   "pos": [
+    42.0,
+    9.0,
+    114.0
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.63,
+    0.34
+   ],
+   "energy": 8100.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    10.8,
+    10.8
+   ]
+  },
+  {
+   "name": "PB Foyer fill",
+   "type": "AREA",
+   "pos": [
+    -0.0,
+    6.0,
+    194.4
+   ],
+   "dir": [
+    -0.0,
+    -0.5867,
+    -0.1255
+   ],
+   "color": [
+    0.48,
+    0.63,
+    1.0
+   ],
+   "energy": 3600.0,
+   "radius": 0.0,
+   "spot": 0.0,
+   "size": [
+    7.2,
+    7.2
+   ]
+  },
+  {
+   "name": "PB brazier warm local light",
+   "type": "POINT",
+   "pos": [
+    15.6,
+    -3.12,
+    158.4
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB brazier warm local light.001",
+   "type": "POINT",
+   "pos": [
+    -15.6,
+    -3.12,
+    158.4
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB brazier warm local light.002",
+   "type": "POINT",
+   "pos": [
+    7.8,
+    -3.12,
+    144.0
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB brazier warm local light.003",
+   "type": "POINT",
+   "pos": [
+    -7.8,
+    -3.12,
+    144.0
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB brazier warm local light.004",
+   "type": "POINT",
+   "pos": [
+    53.4,
+    -3.12,
+    168.0
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB brazier warm local light.005",
+   "type": "POINT",
+   "pos": [
+    -53.4,
+    -3.12,
+    168.0
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "PB brazier warm local light.006",
+   "type": "POINT",
+   "pos": [
+    52.8,
+    -3.12,
+    103.2
+   ],
+   "dir": [
+    -0.0,
+    -0.6,
+    -0.0
+   ],
+   "color": [
+    1.0,
+    0.28,
+    0.07
+   ],
+   "energy": 432.0,
+   "radius": 0.72,
+   "spot": 0.0,
+   "size": [
+    0,
+    0
+   ]
+  }
+ ]
+}
