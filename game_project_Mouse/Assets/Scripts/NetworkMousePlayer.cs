@@ -72,7 +72,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private bool stopMovementDuringHammerAttack = true;
     [SerializeField, Range(.1f, 1f), Tooltip("Portion of each strike during which movement and new jumps are blocked.")]
     private float hammerMovementLockFraction = .9f;
-    public bool IsAttackMovementLocked => IsHammerChargeMovementLocked || (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
+    public bool IsAttackMovementLocked => IsPetrified || IsHammerChargeMovementLocked || (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
         && (HasHammer ? stopMovementDuringHammerAttack && swingRemaining > currentSwingDuration * (1f - hammerMovementLockFraction)
             : useAuthoredSwordAnimations && stopMovementDuringSwordAttack && swingRemaining > currentSwingDuration * (1f - swordMovementLockFraction));
     private int hammerAttackLayer = -1;
@@ -446,12 +446,13 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     {
         RestoreAuthoredHammerPose();
         if (!IsSpawned) return;
+        UpdatePetrify();
         RestoreCombatPose();
         swingRemaining = Mathf.Max(0f, swingRemaining - Time.deltaTime);
         if (IsServer) UpdateComboOnServer();
         UpdateHammerCharge();
         UpdateAttackAnimation();
-        bool wantsBlock = IsOwner && localControl && IsAlive && HasShield && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
+        bool wantsBlock = IsOwner && localControl && IsAlive && !IsPetrified && HasShield && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
             && Time.timeScale > 0f && Mouse.current != null && Mouse.current.rightButton.isPressed;
         if (IsOwner && requestedBlock != wantsBlock)
         {
@@ -484,13 +485,13 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void BlockRpc(bool value) => SetBlocking(value);
     private void SetBlocking(bool value)
     {
-        blocking = value && IsAlive && HasShield && shieldSocket;
+        blocking = value && IsAlive && !IsPetrified && HasShield && shieldSocket;
         if (blocking) { ResetComboOnServer(); CancelSwingRpc(); }
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void AttackRpc() => TryAttack();
     private void TryAttack()
     {
-        if (!IsAlive || !weaponEquipped || HasBow || blocking || HammerChargeActive) return;
+        if (!IsAlive || IsPetrified || !weaponEquipped || HasBow || blocking || HammerChargeActive) return;
         if (HasHammer)
         {
             if (hammerComboActive)

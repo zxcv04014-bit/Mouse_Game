@@ -17,6 +17,7 @@ public sealed class ForestFlowerBee : NetworkBehaviour
     private double nextAttack;
     private float lane;
 
+    public bool IsActive => IsSpawned && active.Value;
     private void Awake() => health = GetComponent<MouseHealth>();
 
     public void Launch(Vector3 position, float laneOffset)

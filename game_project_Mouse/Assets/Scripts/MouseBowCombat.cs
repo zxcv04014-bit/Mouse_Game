@@ -133,7 +133,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
         RestorePose();
         if (!IsSpawned) return;
         if (IsServer) { TickArrows(); TickServerState(); }
-        bool input = IsOwner && player && player.HasBow && player.IsAlive && Application.isFocused
+        bool input = IsOwner && player && player.HasBow && player.IsAlive && !player.IsPetrified && Application.isFocused
             && !MouseRoomMenuView.CapturesGameplayInput && Time.timeScale > 0 && Mouse.current != null;
         bool aim = input && Mouse.current.rightButton.isPressed;
         if (IsOwner && requestedAim != aim)
@@ -194,7 +194,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
     }
     private void FireOnServer(Vector3 point)
     {
-        if (!IsSpawned || !IsServer || !player.HasBow || !player.IsAlive || !aimHeld || Phase != BowPhase.Aim) return;
+        if (!IsSpawned || !IsServer || !player.HasBow || !player.IsAlive || player.IsPetrified || !aimHeld || Phase != BowPhase.Aim) return;
         if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z)) return;
         shotTarget = point; pendingShot = true; Begin(BowPhase.Release); shotAt = Now + releaseArrowAt / Mathf.Max(.1f, releaseSpeed);
     }
@@ -311,6 +311,8 @@ public sealed class MouseBowCombat : NetworkBehaviour
         if (lever) lever.TryBreak(player);
         var hideout = hit.collider.GetComponentInParent<ForestTemple.ForestBeetleHideout>();
         if (hideout) hideout.TryHit();
+        var gazeTarget = hit.collider.GetComponentInParent<ForestTemple.ForestGazeTarget>(); // gaze bridge: eye crystals
+        if (gazeTarget) gazeTarget.TryArrow(player);
         var health = hit.collider.GetComponentInParent<MouseHealth>();
         if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
         Vector3 direction = velocity.normalized;

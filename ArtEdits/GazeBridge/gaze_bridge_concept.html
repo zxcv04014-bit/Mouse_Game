@@ -1,0 +1,169 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#1d2a22;font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+</style></head><body>
+<svg width="1600" height="1100" viewBox="0 0 1600 1100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="stone" width="40" height="28" patternUnits="userSpaceOnUse">
+  <rect width="40" height="28" fill="#b9a98a"/><path d="M0 14H40M20 0V14M0 28V14M40 14V28" stroke="#9d8c6e" stroke-width="1.5"/>
+ </pattern>
+ <radialGradient id="gaze" cx="1" cy=".5" r="1">
+  <stop offset="0" stop-color="#ff5a3c" stop-opacity=".85"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/>
+ </radialGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#9ff7ff"/><stop offset="1" stop-color="#9ff7ff" stop-opacity="0"/></radialGradient>
+ <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffe7a0"/></marker>
+ <marker id="arw" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>
+</defs>
+<text x="40" y="58" fill="#f4ead2" font-size="38" font-weight="800">메두사 시선 다리 — 배치 구상 (위에서 본 모습)</text>
+<text x="40" y="94" fill="#c9d6c4" font-size="20">4구역 문 → 다리 46m (폭 7m, 아치 5개) → 메두사 신전. 방패를 앞세워 줄지어 전진하고, 활로 눈을 감기고, 망치로 길을 뚫는다.</text>
+
+<!-- chasm / forest below -->
+<rect x="0" y="130" width="1600" height="560" fill="#24382b"/>
+<g fill="#2f4a36"><circle cx="120" cy="190" r="50"/><circle cx="420" cy="660" r="60"/><circle cx="900" cy="180" r="45"/><circle cx="1150" cy="670" r="55"/><circle cx="700" cy="650" r="40"/><circle cx="300" cy="170" r="35"/></g>
+<path d="M0 640 C300 600 500 690 800 640 S1300 600 1600 650" stroke="#3b6b74" stroke-width="22" fill="none" opacity=".7"/>
+
+<!-- Q4 landing -->
+<rect x="20" y="300" width="150" height="220" rx="10" fill="#8f9a70"/>
+<rect x="30" y="360" width="20" height="100" fill="#6b4a2b"/><text x="60" y="292" fill="#f4ead2" font-size="18">4구역 문</text>
+<!-- warning sign -->
+<polygon points="150,300 172,262 194,300" fill="#f3c432" stroke="#5b4300" stroke-width="3"/><text x="166" y="296" font-size="22" font-weight="900" fill="#5b4300">!</text>
+
+<!-- bridge deck -->
+<rect x="170" y="330" width="1180" height="160" fill="url(#stone)"/>
+<rect x="170" y="318" width="1180" height="12" fill="#7d6c50"/><rect x="170" y="490" width="1180" height="12" fill="#7d6c50"/>
+<!-- arches positions marks + crystals on railing -->
+<g>
+ <g transform="translate(400,318)"><rect x="-30" y="-6" width="60" height="18" fill="#6a5a40"/></g>
+ <g transform="translate(620,318)"><rect x="-30" y="-6" width="60" height="18" fill="#6a5a40"/></g>
+ <g transform="translate(840,318)"><rect x="-30" y="-6" width="60" height="18" fill="#6a5a40"/></g>
+ <g transform="translate(1060,318)"><rect x="-30" y="-6" width="60" height="18" fill="#6a5a40"/></g>
+ <g transform="translate(1260,318)"><rect x="-30" y="-6" width="60" height="18" fill="#6a5a40"/></g>
+</g>
+<!-- torches -->
+<g fill="#ff9f3a"><circle cx="230" cy="324" r="6"/><circle cx="230" cy="496" r="6"/><circle cx="510" cy="324" r="6"/><circle cx="510" cy="496" r="6"/><circle cx="730" cy="324" r="6"/><circle cx="730" cy="496" r="6"/><circle cx="950" cy="324" r="6"/><circle cx="950" cy="496" r="6"/><circle cx="1160" cy="324" r="6"/><circle cx="1160" cy="496" r="6"/></g>
+
+<!-- medallions -->
+<g transform="translate(300,410)"><circle r="40" fill="#d4a93a" stroke="#8a6512" stroke-width="5"/><circle r="22" fill="none" stroke="#8a6512" stroke-width="3"/><text x="0" y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#5a3d00">1</text></g>
+<g transform="translate(950,410)"><circle r="40" fill="#d4a93a" stroke="#8a6512" stroke-width="5"/><circle r="22" fill="none" stroke="#8a6512" stroke-width="3"/><text x="0" y="8" text-anchor="middle" font-size="22" font-weight="900" fill="#5a3d00">2</text></g>
+
+<!-- statue + gaze -->
+<rect x="1350" y="270" width="230" height="280" rx="10" fill="#7f8577"/>
+<text x="1465" y="262" text-anchor="middle" fill="#f4ead2" font-size="18">메두사 신전 입구</text>
+<g transform="translate(1440,410)">
+ <path d="M-40 0 L-90 -330 L-90 330 Z" fill="url(#gaze)" transform="rotate(-14)" opacity=".0"/>
+</g>
+<!-- gaze cone pointing left, tilted (current sweep) -->
+<path d="M1395 410 L560 300 L560 470 Z" fill="url(#gaze)" opacity=".75"/>
+<path d="M1395 410 L560 330 L560 520" stroke="#ff8a6a" stroke-width="2" stroke-dasharray="8 6" fill="none" opacity=".0"/>
+<!-- sweep arc -->
+<path d="M720 250 Q640 410 720 570" stroke="#ffb199" stroke-width="3" stroke-dasharray="10 8" fill="none" marker-end="url(#arw)" marker-start="url(#arw)"/>
+<text x="740" y="262" fill="#ffd0c2" font-size="18">← 시선이 좌우로 쓸어요 (예고 0.6초)</text>
+<!-- statue head -->
+<g transform="translate(1410,410)">
+ <circle r="52" fill="#6e7466" stroke="#3f443a" stroke-width="5"/>
+ <path d="M-52 -20 C-90 -60 -40 -80 -30 -50 M-52 20 C-90 60 -40 80 -30 50 M0 -52 C10 -95 50 -80 30 -50 M0 52 C10 95 50 80 30 50" stroke="#4f6b45" stroke-width="10" fill="none" stroke-linecap="round"/>
+ <ellipse cx="-30" cy="-14" rx="10" ry="6" fill="#ff3b22"/><ellipse cx="-30" cy="14" rx="10" ry="6" fill="#ff3b22"/>
+</g>
+
+<!-- cover pillars -->
+<g fill="#8a8173" stroke="#4f4a40" stroke-width="3">
+ <rect x="470" y="345" width="34" height="34" rx="4"/>
+ <rect x="690" y="445" width="34" height="34" rx="4"/>
+ <rect x="1090" y="350" width="34" height="34" rx="4"/>
+ <rect x="1200" y="440" width="34" height="34" rx="4"/>
+</g>
+<!-- shadow (safe zone) behind cover pillar 1 -->
+<path d="M470 345 L380 340 L380 372 L470 379 Z" fill="#000" opacity=".22"/>
+<path d="M1090 350 L1010 344 L1010 380 L1090 384 Z" fill="#000" opacity=".22"/>
+
+<!-- rubble -->
+<g transform="translate(800,400)"><path d="M-30 -60 L10 -66 L34 -30 L26 10 L40 50 L0 66 L-34 40 L-24 0 Z" fill="#8c7b62" stroke="#4f4434" stroke-width="3"/><circle cx="-6" cy="-20" r="9" fill="#a69378"/><circle cx="12" cy="24" r="11" fill="#a69378"/></g>
+<g transform="translate(1180,410)"><path d="M-26 -76 L14 -70 L30 -30 L22 10 L36 60 L-6 76 L-30 40 L-22 0 Z" fill="#8c7b62" stroke="#4f4434" stroke-width="3"/><circle cx="0" cy="-30" r="10" fill="#a69378"/><circle cx="8" cy="30" r="9" fill="#a69378"/></g>
+
+<!-- crystals on arches (railing tops) -->
+<g>
+ <g transform="translate(400,312)"><circle r="26" fill="url(#glow)" opacity=".8"/><path d="M0 -15 L10 0 L0 15 L-10 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+ <g transform="translate(620,312)"><circle r="26" fill="url(#glow)" opacity=".8"/><path d="M0 -15 L10 0 L0 15 L-10 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+ <g transform="translate(1060,312)"><circle r="26" fill="url(#glow)" opacity=".8"/><path d="M0 -15 L10 0 L0 15 L-10 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+ <g transform="translate(1260,312)"><circle r="26" fill="url(#glow)" opacity=".8"/><path d="M0 -15 L10 0 L0 15 L-10 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+</g>
+
+<!-- bees ambush near medallion 1 -->
+<g font-size="22"><text x="250" y="352">🐝</text><text x="330" y="470">🐝</text><text x="360" y="360">🐝</text></g>
+
+<!-- mice line: shield front, hammer middle, bow back, facing right (toward statue) -->
+<g transform="translate(590,400)">
+ <!-- bow mouse -->
+ <g transform="translate(-110,0)"><circle r="20" fill="#d9c3a5" stroke="#5e4630" stroke-width="3"/><circle cx="-6" cy="-18" r="9" fill="#e9b7b0"/><circle cx="-6" cy="18" r="9" fill="#e9b7b0"/><text y="44" text-anchor="middle" font-size="16" fill="#1b1b1b" font-weight="700">활</text></g>
+ <!-- hammer mouse -->
+ <g transform="translate(-55,0)"><circle r="20" fill="#d9c3a5" stroke="#5e4630" stroke-width="3"/><circle cx="-6" cy="-18" r="9" fill="#e9b7b0"/><circle cx="-6" cy="18" r="9" fill="#e9b7b0"/><text y="44" text-anchor="middle" font-size="16" fill="#1b1b1b" font-weight="700">망치</text></g>
+ <!-- shield mouse -->
+ <g><circle r="20" fill="#d9c3a5" stroke="#5e4630" stroke-width="3"/><circle cx="-6" cy="-18" r="9" fill="#e9b7b0"/><circle cx="-6" cy="18" r="9" fill="#e9b7b0"/>
+ <path d="M26 -30 Q44 0 26 30" stroke="#d9a520" stroke-width="10" fill="none" stroke-linecap="round"/><text y="44" text-anchor="middle" font-size="16" fill="#1b1b1b" font-weight="700">방패</text></g>
+ <!-- spark on shield -->
+ <g transform="translate(40,0)" stroke="#fff3a0" stroke-width="3"><path d="M0 0 L22 -14 M0 0 L26 0 M0 0 L22 14"/></g>
+</g>
+<!-- arrow from bow to crystal -->
+<path d="M480 392 Q520 330 610 316" stroke="#ffe7a0" stroke-width="3" fill="none" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+<!-- advance arrow -->
+<path d="M470 460 L660 460" stroke="#ffe7a0" stroke-width="4" marker-end="url(#ar)"/>
+
+<!-- petrified mouse + hammer rescue near medallion 2 -->
+<g transform="translate(900,452)"><circle r="20" fill="#9a9a96" stroke="#55554f" stroke-width="3"/><circle cx="-6" cy="-18" r="9" fill="#b0b0aa"/><circle cx="-6" cy="18" r="9" fill="#b0b0aa"/></g>
+
+<!-- callouts -->
+<g font-size="17" fill="#fff7e6">
+ <g><line x1="300" y1="450" x2="270" y2="560" stroke="#fff7e6"/><rect x="150" y="560" width="250" height="64" rx="8" fill="#000" opacity=".55"/><text x="162" y="586">① 메달리온 1: 석상이 깨어나고</text><text x="162" y="610">벌 3마리 짧은 매복</text></g>
+ <g><line x1="520" y1="430" x2="470" y2="560" stroke="#fff7e6"/><rect x="420" y="560" width="290" height="88" rx="8" fill="#000" opacity=".55"/><text x="432" y="586">② 방패가 앞에서 시선을 막으면</text><text x="432" y="610">바로 뒤에 붙은 동료도 안전.</text><text x="432" y="634">방패 든 채 천천히 전진</text></g>
+ <g><line x1="800" y1="466" x2="790" y2="560" stroke="#fff7e6"/><rect x="725" y="560" width="270" height="64" rx="8" fill="#000" opacity=".55"/><text x="737" y="586">④ 돌무더기: 망치로 부숨</text><text x="737" y="610">(엄폐물 없는 자리 → 방패 엄호)</text></g>
+ <g><line x1="900" y1="472" x2="1080" y2="560" stroke="#fff7e6"/><rect x="1010" y="560" width="300" height="64" rx="8" fill="#000" opacity=".55"/><text x="1022" y="586">⑤ 석화된 동료: 망치로 톡 → 해제</text><text x="1022" y="610">8초 방치하면 메달리온 1로 귀환</text></g>
+ 
+ <g><rect x="840" y="140" width="0" height="0"/></g>
+</g>
+<g font-size="17" fill="#fff7e6">
+ <line x1="400" y1="290" x2="330" y2="200" stroke="#fff7e6"/>
+ <rect x="160" y="150" width="330" height="64" rx="8" fill="#000" opacity=".55"/>
+ <text x="172" y="176">③ 아치 위 눈 수정 4개: 활로 맞히면</text><text x="172" y="200">석상이 4초 눈 감음 (수정별 쿨 10초)</text>
+ 
+ <rect x="1000" y="150" width="330" height="64" rx="8" fill="#000" opacity=".55"/>
+ <line x1="1107" y1="350" x2="1150" y2="214" stroke="#fff7e6"/>
+ <text x="1012" y="176">엄폐 기둥: 그림자 쪽은 시선이 안 닿음</text><text x="1012" y="200">(석상 반대편에 숨기)</text>
+</g>
+
+<!-- ===== Side view ===== -->
+<text x="40" y="738" fill="#f4ead2" font-size="26" font-weight="800">옆에서 본 모습</text>
+<rect x="0" y="755" width="1600" height="345" fill="#1a241d"/>
+<!-- arches -->
+<path d="M170 850 H1350 V880 H170 Z" fill="#a8977a"/>
+<g fill="#a8977a">
+ <path d="M170 880 H1350 V1060 H1290 Q1290 930 1180 930 Q1070 930 1070 1060 H1010 Q1010 930 900 930 Q790 930 790 1060 H730 Q730 930 620 930 Q510 930 510 1060 H450 Q450 930 340 930 Q230 930 230 1060 H170 Z"/>
+</g>
+<g fill="#ff9f3a"><circle cx="340" cy="950" r="7"/><circle cx="620" cy="950" r="7"/><circle cx="900" cy="950" r="7"/><circle cx="1180" cy="950" r="7"/></g>
+<!-- railings -->
+<rect x="170" y="830" width="1180" height="20" fill="#7d6c50"/>
+<!-- crystals on arch tops (railing) -->
+<g><g transform="translate(400,815)"><circle r="22" fill="url(#glow)"/><path d="M0 -14 L9 0 L0 14 L-9 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+<g transform="translate(620,815)"><circle r="22" fill="url(#glow)"/><path d="M0 -14 L9 0 L0 14 L-9 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+<g transform="translate(1060,815)"><circle r="22" fill="url(#glow)"/><path d="M0 -14 L9 0 L0 14 L-9 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+<g transform="translate(1260,815)"><circle r="22" fill="url(#glow)"/><path d="M0 -14 L9 0 L0 14 L-9 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g></g>
+<!-- statue tall -->
+<rect x="1350" y="780" width="240" height="300" fill="#7f8577"/>
+<g transform="translate(1420,800)"><rect x="-40" y="0" width="80" height="50" fill="#6e7466"/><circle cy="-10" r="44" fill="#6e7466" stroke="#3f443a" stroke-width="4"/><ellipse cx="-24" cy="-14" rx="9" ry="5" fill="#ff3b22"/>
+<path d="M-30 -50 C-70 -90 -10 -100 -10 -60 M10 -52 C30 -100 70 -80 40 -50" stroke="#4f6b45" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+<path d="M1396 786 L600 790 L600 850 Z" fill="url(#gaze)" opacity=".7"/>
+<!-- mice side -->
+<g transform="translate(480,820)"><circle r="12" fill="#d9c3a5"/><rect x="-6" y="0" width="12" height="10" fill="#d9c3a5"/></g>
+<g transform="translate(515,820)"><circle r="12" fill="#d9c3a5"/></g>
+<g transform="translate(550,818)"><circle r="12" fill="#d9c3a5"/><rect x="14" y="-18" width="8" height="30" fill="#d9a520"/></g>
+<!-- rubble side -->
+<path d="M770 830 L790 800 L815 808 L830 830 Z" fill="#8c7b62"/>
+<path d="M1150 830 L1165 795 L1195 800 L1210 830 Z" fill="#8c7b62"/>
+<!-- legend -->
+<g font-size="17" fill="#e8efe2">
+ <circle cx="330" cy="732" r="9" fill="#6fe3f2"/><text x="346" y="738">눈 수정 (활)</text>
+ <rect x="471" y="724" width="18" height="16" fill="#8c7b62"/><text x="496" y="738">돌무더기 (망치)</text>
+ <rect x="641" y="724" width="18" height="16" fill="#8a8173"/><text x="666" y="738">엄폐 기둥</text>
+ <rect x="771" y="724" width="18" height="16" fill="#ff5a3c" opacity=".8"/><text x="796" y="738">석화 시선</text>
+ <circle cx="910" cy="732" r="9" fill="#d4a93a"/><text x="926" y="738">메달리온 1·2</text>
+</g>
+<text x="1320" y="738" text-anchor="end" fill="#8fa28a" font-size="14">구상도 · 실제 다리 치수 기준 대략 배치 (가로 약 46m)</text>
+</svg></body></html>

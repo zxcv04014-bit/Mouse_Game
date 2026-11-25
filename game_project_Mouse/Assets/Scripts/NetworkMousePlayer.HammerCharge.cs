@@ -120,14 +120,14 @@ public sealed partial class NetworkMousePlayer
     private void HammerSlamRpc() => TryHammerSlam();
     private void TryHammerSlam()
     {
-        if (!hammerRightClickUsesSecondAttack || !IsAlive || !HasHammer || HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;
+        if (!hammerRightClickUsesSecondAttack || !IsAlive || IsPetrified || !HasHammer || HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;
         BeginHammerCombo(2);
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void HammerChargeInputRpc(bool held, bool cancel) => SetHammerCharge(held, cancel);
     private void SetHammerCharge(bool held, bool cancel)
     {
-        if (!HasHammerChargeClips || !HasHammer || !IsAlive) return;
+        if (!HasHammerChargeClips || !HasHammer || !IsAlive || IsPetrified) return;
         if (held)
         {
             if (HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;

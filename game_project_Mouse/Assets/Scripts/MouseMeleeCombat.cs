@@ -27,6 +27,8 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private readonly HashSet<MouseHealth> struck = new HashSet<MouseHealth>();
     private readonly HashSet<ForestFlowerRelayTarget> struckPuzzleTargets = new HashSet<ForestFlowerRelayTarget>();
     private readonly HashSet<CerberusApproach.CerberusHammerWall> struckCerberusWalls = new HashSet<CerberusApproach.CerberusHammerWall>(); // Cerberus corridor: hammer-only wall
+    private readonly HashSet<ForestTemple.ForestGazeTarget> struckGazeTargets = new HashSet<ForestTemple.ForestGazeTarget>(); // gaze bridge rubble
+    private readonly HashSet<NetworkMousePlayer> struckStoneMice = new HashSet<NetworkMousePlayer>(); // gaze bridge: hammer frees stone mice
     private readonly Collider[] overlaps = new Collider[64];
     private readonly RaycastHit[] walls = new RaycastHit[32];
     private double Now => NetworkManager.ServerTime.Time;
@@ -42,9 +44,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
-        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); pending = true;
+        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); pending = true;
     }
-    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); }
+    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); }
     public override void OnNetworkDespawn() => CancelStrike();
     private void FixedUpdate()
     {
@@ -98,6 +100,34 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                 if ((direction.sqrMagnitude < .001f || Vector3.Angle(transform.forward, direction) <= halfAngle) &&
                     HasLineOfSight(origin, pointOnHideout, hideout.transform) && hideout.TryHit())
                     HitEffectRpc(default, Vector3.zero, Vector3.zero, pointOnHideout, -transform.forward);
+            }
+            if (weapon == MouseWeaponKind.Hammer)
+            {
+                // Gaze bridge: hammer breaks rubble and knocks stone teammates free.
+                var gazeTarget = hit.GetComponentInParent<ForestTemple.ForestGazeTarget>();
+                if (gazeTarget && !struckGazeTargets.Contains(gazeTarget))
+                {
+                    Vector3 rubblePoint = hit.ClosestPoint(origin);
+                    Vector3 rubbleDirection = Vector3.ProjectOnPlane(rubblePoint - origin, Vector3.up);
+                    if ((rubbleDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, rubbleDirection) <= halfAngle)
+                        && gazeTarget.TryHammer(player))
+                    {
+                        struckGazeTargets.Add(gazeTarget);
+                        HitEffectRpc(default, Vector3.zero, Vector3.zero, rubblePoint, -transform.forward);
+                    }
+                }
+                var stone = hit.GetComponentInParent<NetworkMousePlayer>();
+                if (stone && stone != player && stone.IsPetrified && !struckStoneMice.Contains(stone))
+                {
+                    Vector3 stonePoint = hit.ClosestPoint(origin);
+                    Vector3 stoneDirection = Vector3.ProjectOnPlane(stonePoint - origin, Vector3.up);
+                    if ((stoneDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, stoneDirection) <= halfAngle)
+                        && stone.ServerUnpetrify(false))
+                    {
+                        struckStoneMice.Add(stone);
+                        HitEffectRpc(default, Vector3.zero, Vector3.zero, stonePoint, -transform.forward);
+                    }
+                }
             }
             var target = hit.GetComponentInParent<MouseHealth>();
             if (!target || target == health || target.IsPlayer || target.IsDead || !target.IsSpawned || struck.Contains(target)) continue;
