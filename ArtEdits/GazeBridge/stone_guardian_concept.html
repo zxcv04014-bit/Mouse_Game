@@ -1,0 +1,127 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#20241f;font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif}</style></head><body>
+<svg width="1600" height="1100" viewBox="0 0 1600 1100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f9aa0"/><stop offset=".55" stop-color="#6d777e"/><stop offset="1" stop-color="#4d555b"/></linearGradient>
+ <linearGradient id="stoneB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa4a9"/><stop offset="1" stop-color="#5a6268"/></linearGradient>
+ <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a7562"/><stop offset="1" stop-color="#5a4a3c"/></linearGradient>
+ <linearGradient id="tail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f8a68"/><stop offset="1" stop-color="#4a6046"/></linearGradient>
+ <radialGradient id="eye"><stop offset="0" stop-color="#fff2c0"/><stop offset=".35" stop-color="#ff6a2a"/><stop offset="1" stop-color="#ff3a10" stop-opacity="0"/></radialGradient>
+ <radialGradient id="core"><stop offset="0" stop-color="#e8ffff"/><stop offset=".4" stop-color="#5fe0f0"/><stop offset="1" stop-color="#1f8fa8"/></radialGradient>
+ <radialGradient id="coreGlow"><stop offset="0" stop-color="#7ff3ff" stop-opacity=".8"/><stop offset="1" stop-color="#7ff3ff" stop-opacity="0"/></radialGradient>
+ <pattern id="cracks" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M5 10 l10 8 l-4 10 M40 5 l-6 12 l8 6 M30 45 l10 -6 l6 10" stroke="#3e464b" stroke-width="1.6" fill="none" opacity=".55"/></pattern>
+ <g id="guardian">
+  <!-- tail coils -->
+  <path d="M-10 250 C-120 260 -150 330 -60 345 C40 360 120 330 150 300 C175 275 150 250 120 262" fill="none" stroke="url(#tail)" stroke-width="58" stroke-linecap="round"/>
+  <path d="M-10 250 C-120 260 -150 330 -60 345 C40 360 120 330 150 300 C175 275 150 250 120 262" fill="none" stroke="#3b4d38" stroke-width="58" stroke-linecap="round" stroke-dasharray="3 18" opacity=".45"/>
+  <ellipse cx="0" cy="235" rx="70" ry="40" fill="url(#tail)"/>
+  <!-- torso -->
+  <path d="M-62 230 C-80 150 -70 60 -40 30 L40 30 C70 60 80 150 62 230 Z" fill="url(#stone)" stroke="#3a4146" stroke-width="4"/>
+  <rect x="-62" y="30" width="124" height="200" fill="url(#cracks)" opacity=".6"/>
+  <!-- belt of scales -->
+  <path d="M-64 205 Q0 225 64 205 L62 232 Q0 250 -62 232 Z" fill="#5d7457" stroke="#33422f" stroke-width="3"/>
+  <!-- arms -->
+  <path d="M-58 50 C-100 70 -110 130 -95 175" fill="none" stroke="url(#stone)" stroke-width="34" stroke-linecap="round"/>
+  <path d="M58 50 C100 70 110 130 95 175" fill="none" stroke="url(#stone)" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="-95" cy="185" r="24" fill="#5a6268" stroke="#3a4146" stroke-width="3"/>
+  <circle cx="95" cy="185" r="24" fill="#5a6268" stroke="#3a4146" stroke-width="3"/>
+  <!-- armour: chest + shoulders -->
+  <path d="M-48 60 L48 60 L42 150 Q0 168 -42 150 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+  <path d="M-30 80 L30 80 M-34 105 L34 105 M-36 130 L36 130" stroke="#3a2e24" stroke-width="3" opacity=".7"/>
+  <circle cx="0" cy="105" r="9" fill="#c7a25a" stroke="#6a4f22" stroke-width="2"/>
+  <path d="M-92 40 Q-70 18 -40 32 L-46 64 Q-74 62 -96 70 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+  <path d="M92 40 Q70 18 40 32 L46 64 Q74 62 96 70 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+  <!-- head -->
+  <ellipse cx="0" cy="-15" rx="48" ry="50" fill="url(#stoneB)" stroke="#3a4146" stroke-width="4"/>
+  <ellipse cx="0" cy="10" rx="30" ry="18" fill="#7a848a" stroke="#3a4146" stroke-width="3"/>
+  <path d="M-34 -30 Q-18 -40 -6 -28 M34 -30 Q18 -40 6 -28" stroke="#3a4146" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- glowing eyes -->
+  <circle cx="-18" cy="-16" r="16" fill="url(#eye)"/><circle cx="18" cy="-16" r="16" fill="url(#eye)"/>
+  <ellipse cx="-18" cy="-16" rx="6" ry="4" fill="#fff4d0"/><ellipse cx="18" cy="-16" rx="6" ry="4" fill="#fff4d0"/>
+  <!-- snake hair -->
+  <g fill="none" stroke="#5f7a58" stroke-width="11" stroke-linecap="round">
+   <path d="M-40 -45 C-70 -70 -60 -100 -40 -95"/><path d="M-18 -62 C-30 -100 -10 -120 0 -105"/><path d="M8 -62 C10 -105 35 -115 40 -98"/><path d="M38 -45 C70 -65 72 -95 52 -96"/><path d="M-48 -15 C-85 -20 -95 -45 -78 -55"/><path d="M48 -15 C85 -20 95 -45 78 -55"/>
+  </g>
+  <g fill="#4a6046"><ellipse cx="-40" cy="-97" rx="10" ry="7"/><ellipse cx="0" cy="-107" rx="10" ry="7"/><ellipse cx="41" cy="-100" rx="10" ry="7"/><ellipse cx="52" cy="-98" rx="0" ry="0"/><ellipse cx="54" cy="-97" rx="10" ry="7"/><ellipse cx="-79" cy="-57" rx="10" ry="7"/><ellipse cx="79" cy="-57" rx="10" ry="7"/></g>
+  <g fill="#ffb060"><circle cx="-43" cy="-99" r="2.5"/><circle cx="-3" cy="-109" r="2.5"/><circle cx="38" cy="-102" r="2.5"/><circle cx="57" cy="-99" r="2.5"/><circle cx="-82" cy="-59" r="2.5"/><circle cx="82" cy="-59" r="2.5"/></g>
+ </g>
+ <g id="guardianBack">
+  <path d="M-10 250 C-120 260 -150 330 -60 345 C40 360 120 330 150 300 C175 275 150 250 120 262" fill="none" stroke="url(#tail)" stroke-width="58" stroke-linecap="round"/>
+  <ellipse cx="0" cy="235" rx="70" ry="40" fill="url(#tail)"/>
+  <path d="M-62 230 C-80 150 -70 60 -40 30 L40 30 C70 60 80 150 62 230 Z" fill="url(#stone)" stroke="#3a4146" stroke-width="4"/>
+  <rect x="-62" y="30" width="124" height="200" fill="url(#cracks)" opacity=".6"/>
+  <path d="M-58 50 C-100 70 -110 130 -95 175" fill="none" stroke="url(#stone)" stroke-width="34" stroke-linecap="round"/>
+  <path d="M58 50 C100 70 110 130 95 175" fill="none" stroke="url(#stone)" stroke-width="34" stroke-linecap="round"/>
+  <path d="M-92 40 Q-70 18 -40 32 L-46 64 Q-74 62 -96 70 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+  <path d="M92 40 Q70 18 40 32 L46 64 Q74 62 96 70 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+  <ellipse cx="0" cy="-15" rx="48" ry="50" fill="url(#stoneB)" stroke="#3a4146" stroke-width="4"/>
+  <g fill="none" stroke="#5f7a58" stroke-width="11" stroke-linecap="round"><path d="M-40 -45 C-70 -70 -60 -100 -40 -95"/><path d="M-18 -62 C-30 -100 -10 -120 0 -105"/><path d="M8 -62 C10 -105 35 -115 40 -98"/><path d="M38 -45 C70 -65 72 -95 52 -96"/></g>
+  <!-- stone setting + eye crystal on the back -->
+  <circle cx="0" cy="115" r="70" fill="url(#coreGlow)"/>
+  <path d="M-34 90 L0 70 L34 90 L34 140 L0 160 L-34 140 Z" fill="#4d555b" stroke="#2f363a" stroke-width="4"/>
+  <ellipse cx="0" cy="115" rx="22" ry="32" fill="url(#core)" stroke="#1f6c78" stroke-width="3"/>
+  <ellipse cx="0" cy="115" rx="5" ry="24" fill="#10262c"/>
+ </g>
+</defs>
+
+<text x="40" y="58" fill="#f4ead2" font-size="36" font-weight="800">돌 수호자 — 디자인 구상</text>
+<text x="40" y="94" fill="#c9d6c4" font-size="20">메두사 신전을 지키는 뱀 꼬리 석상 병사. 회청색 돌 몸 + 갈색 돌 갑옷 + 초록 뱀 머리카락 + 등에 박힌 청록 눈 수정.</text>
+
+<!-- panels -->
+<rect x="30" y="120" width="500" height="700" rx="18" fill="#2a3029"/>
+<rect x="550" y="120" width="500" height="700" rx="18" fill="#2a3029"/>
+<rect x="1070" y="120" width="500" height="700" rx="18" fill="#2a3029"/>
+<text x="280" y="160" text-anchor="middle" fill="#f4ead2" font-size="24" font-weight="800">수호자 · 앞</text>
+<text x="800" y="160" text-anchor="middle" fill="#f4ead2" font-size="24" font-weight="800">수호자 · 뒤 (약점)</text>
+<text x="1320" y="160" text-anchor="middle" fill="#f4ead2" font-size="24" font-weight="800">큰 수호자 (2단계)</text>
+
+<!-- ground shadows -->
+<ellipse cx="280" cy="700" rx="170" ry="26" fill="#000" opacity=".35"/>
+<ellipse cx="800" cy="700" rx="170" ry="26" fill="#000" opacity=".35"/>
+<ellipse cx="1320" cy="745" rx="210" ry="30" fill="#000" opacity=".35"/>
+
+<use href="#guardian" transform="translate(280,350) scale(1)"/>
+<use href="#guardianBack" transform="translate(800,350) scale(1)"/>
+<!-- big guardian: bigger, crown spikes, double armour, cracked glow -->
+<g transform="translate(1320,385) scale(1.12)">
+ <use href="#guardian"/>
+ <path d="M-50 -60 L-40 -110 L-22 -70 L0 -125 L22 -70 L40 -110 L50 -60" fill="#6a5a46" stroke="#3a2e24" stroke-width="4"/>
+ <path d="M-56 150 L56 150 L50 190 L-50 190 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+ <path d="M-110 28 Q-80 0 -40 20 L-44 50 Q-80 50 -112 62 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+ <path d="M110 28 Q80 0 40 20 L44 50 Q80 50 112 62 Z" fill="url(#armor)" stroke="#3a2e24" stroke-width="4"/>
+ <path d="M-20 40 l10 25 l-8 20" stroke="#ff7a3a" stroke-width="3" fill="none"/>
+ <path d="M25 170 l-6 18 l10 14" stroke="#ff7a3a" stroke-width="3" fill="none"/>
+</g>
+
+<!-- callouts front -->
+<g font-size="16" fill="#fff7e6">
+ <line x1="280" y1="230" x2="120" y2="200" stroke="#fff7e6"/><text x="48" y="194">뱀 머리카락 6가닥</text>
+ <line x1="262" y1="334" x2="110" y2="300" stroke="#fff7e6"/><text x="48" y="294">붉은 눈: 공격 전 번쩍</text>
+ <line x1="290" y1="455" x2="372" y2="448" stroke="#fff7e6"/><text x="380" y="440">돌 갑옷</text><text x="380" y="462" fill="#d9c6a8">(망치로 깸)</text>
+ <line x1="370" y1="405" x2="430" y2="380" stroke="#fff7e6"/><text x="400" y="372">어깨 갑옷</text>
+ <line x1="190" y1="530" x2="80" y2="560" stroke="#fff7e6"/><text x="48" y="580">주먹: 휘두르기</text>
+ <line x1="350" y1="640" x2="420" y2="700" stroke="#fff7e6"/><text x="380" y="720">뱀 꼬리로 기어다님</text>
+</g>
+<!-- callouts back -->
+<g font-size="16" fill="#fff7e6">
+ <line x1="830" y1="465" x2="912" y2="438" stroke="#fff7e6"/><text x="920" y="430">등의 눈 수정</text><text x="920" y="452" fill="#9fe6f0">활로 맞히면 3초 기절</text>
+ <text x="575" y="790" fill="#c9d6c4">뒤로 돌아가야 보이는 약점 → 방패가 앞에서 끌고, 활이 뒤로 돈다</text>
+</g>
+<!-- callouts big -->
+<g font-size="16" fill="#fff7e6">
+ <line x1="1320" y1="255" x2="1460" y2="220" stroke="#fff7e6"/><text x="1400" y="212">돌 왕관</text>
+ <line x1="1300" y1="560" x2="1440" y2="600" stroke="#fff7e6"/><text x="1400" y="620">이중 갑옷 (망치 3번)</text>
+ <line x1="1300" y1="430" x2="1110" y2="440" stroke="#fff7e6"/><text x="1090" y="470">갈라진 틈의 불빛</text>
+ <text x="1095" y="800" fill="#c9d6c4">크기 1.45배 · 돌 침 3갈래 · 휘두르기 2칸 피해</text>
+</g>
+
+<!-- bottom: states strip -->
+<text x="40" y="870" fill="#f4ead2" font-size="24" font-weight="800">상태별 모습</text>
+<g font-size="16" fill="#1b1b1b">
+ <rect x="40" y="890" width="280" height="150" rx="12" fill="#cfd5d0"/><text x="58" y="920" font-weight="800">① 잠든 석상</text><text x="58" y="948">눈 꺼짐, 회색 돌 그대로</text><text x="58" y="972">메달리온 2를 밟기 전</text><text x="58" y="996">(광장 장식처럼 서 있음)</text>
+ <rect x="340" y="890" width="280" height="150" rx="12" fill="#f2c9b8"/><text x="358" y="920" font-weight="800">② 공격 예고</text><text x="358" y="948">눈이 주황으로 번쩍</text><text x="358" y="972">몸을 뒤로 젖힘</text><text x="358" y="996">→ 돌 침 / 휘두르기</text>
+ <rect x="640" y="890" width="280" height="150" rx="12" fill="#c9e6ea"/><text x="658" y="920" font-weight="800">③ 기절</text><text x="658" y="948">눈 깜빡깜빡, 앞으로 기울어</text><text x="658" y="972">비틀거림. 등 수정 밝게</text><text x="658" y="996">(이때 모든 공격이 통함)</text>
+ <rect x="940" y="890" width="280" height="150" rx="12" fill="#e6dcc6"/><text x="958" y="920" font-weight="800">④ 갑옷 깨짐</text><text x="958" y="948">망치에 맞을 때마다</text><text x="958" y="972">갑옷 조각이 하나씩 떨어짐</text><text x="958" y="996">다 깨지면 칼·활도 통함</text>
+ <rect x="1240" y="890" width="320" height="150" rx="12" fill="#d8d0c8"/><text x="1258" y="920" font-weight="800">⑤ 쓰러짐</text><text x="1258" y="948">쪼그라들며 바닥으로 가라앉고</text><text x="1258" y="972">돌 부스러기로 사라짐</text><text x="1258" y="996">(다 쓰러지면 봉인 해제)</text>
+</g>
+<text x="1560" y="1080" text-anchor="end" fill="#8fa28a" font-size="14">구상도 · 지금 게임 안 모델은 기본 도형 블록아웃, 이 디자인으로 다듬을 예정</text>
+</svg></body></html>
