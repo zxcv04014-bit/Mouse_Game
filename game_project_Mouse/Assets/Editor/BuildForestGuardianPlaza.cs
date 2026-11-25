@@ -23,8 +23,8 @@ public static class BuildForestGuardianPlaza
     const string MaterialFolder = "Assets/ForestTemple/Materials/GuardianPlaza";
     const string MeshFolder = "Assets/ForestTemple/Models/Generated";
     const string BridgeFbx = "Assets/ForestTemple/Models/ForestTemple_BattleBridge.fbx";
-    const float Radius = 7f;          // walkable plaza radius (m)
-    const float OpeningAlong = 6.4f;  // bridge railings are removed within this distance of the centre (along the bridge)
+    const float Radius = 10f;         // walkable plaza radius (m): 20 m across
+    const float OpeningAlong = 9.8f;  // bridge railings are removed within this distance of the centre (along the bridge)
     const float OpeningLateral = 2.2f; // ...and only on the railing sides (|lateral| above this)
     static readonly string[] CutRenderers = { "BR_Rail_Metal", "BR_Rail_Posts", "BR_Rail_Wood", "BR_Curbs" };
     static readonly string[] CutColliders = { "COL_BR_Railings", "COL_BR_Props" };
@@ -69,10 +69,10 @@ public static class BuildForestGuardianPlaza
         // Guardians: two on the sides (wave 1), the big one on the temple side (wave 2). Angles from the temple direction.
         var waveOne = new[]
         {
-            Guardian(root.transform, centerMarker, "Stone Guardian 1", 62f, 4.8f, 1f, 6, 2, 1, mats),
-            Guardian(root.transform, centerMarker, "Stone Guardian 2", -62f, 4.8f, 1f, 6, 2, 1, mats),
+            Guardian(root.transform, centerMarker, "Stone Guardian 1", 60f, 7f, 1f, 6, 2, 1, mats),
+            Guardian(root.transform, centerMarker, "Stone Guardian 2", -60f, 7f, 1f, 6, 2, 1, mats),
         };
-        var waveTwo = new[] { Guardian(root.transform, centerMarker, "Stone Guardian Big", 0f, 4.4f, 1.45f, 12, 3, 3, mats) };
+        var waveTwo = new[] { Guardian(root.transform, centerMarker, "Stone Guardian Big", 0f, 6.5f, 1.45f, 12, 3, 3, mats) };
 
         var so = new SerializedObject(arena);
         so.FindProperty("center").objectReferenceValue = centerMarker;
@@ -198,17 +198,17 @@ public static class BuildForestGuardianPlaza
         // Inlaid ring and the rim below the floor.
         var inlay = Shape(root, "Plaza Inlay Ring", PrimitiveType.Cylinder, Vector3.zero, Vector3.one, Vector3.zero, mats.inlay);
         inlay.position = center + Vector3.down * .01f;
-        inlay.localScale = new Vector3(10.6f, .005f, 10.6f);
+        inlay.localScale = new Vector3(15.6f, .005f, 15.6f);
         var inlayInner = Shape(root, "Plaza Inlay Inner", PrimitiveType.Cylinder, Vector3.zero, Vector3.one, Vector3.zero, mats.floor);
         inlayInner.position = center + Vector3.down * .005f;
-        inlayInner.localScale = new Vector3(10.1f, .006f, 10.1f);
+        inlayInner.localScale = new Vector3(15.1f, .006f, 15.1f);
         var rim = Shape(root, "Plaza Rim", PrimitiveType.Cylinder, Vector3.zero, Vector3.one, Vector3.zero, mats.stoneDark);
         rim.position = center + Vector3.down * 1.1f;
         rim.localScale = new Vector3(2f * Radius + 1.2f, .4f, 2f * Radius + 1.2f);
         // Corbels under the rim on the open sides.
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 14; i++)
         {
-            float a = -60f + i * (120f / 9f);
+            float a = -66f + i * (132f / 13f);
             foreach (float side in new[] { 1f, -1f })
             {
                 Vector3 dir = Quaternion.AngleAxis(90f * side + a * .0f + (a), Vector3.up) * forward;
@@ -225,7 +225,7 @@ public static class BuildForestGuardianPlaza
     {
         var ring = new GameObject("Plaza Railing").transform;
         ring.SetParent(root, false);
-        const int segments = 36;
+        const int segments = 52;
         float wallRadius = Radius + .15f;
         for (int i = 0; i < segments; i++)
         {
@@ -259,7 +259,7 @@ public static class BuildForestGuardianPlaza
         var source = Find("ForestTemple_BattleBridge").Cast<Transform>().FirstOrDefault(t => t.name.StartsWith("BR_Torch"));
         if (!source) return;
         Vector3 sourcePivotToBase = Vector3.zero;
-        foreach (float a in new[] { 40f, 90f, 140f, 220f, 270f, 320f })
+        foreach (float a in new[] { 35f, 70f, 110f, 145f, 215f, 250f, 290f, 325f })
         {
             Vector3 dir = Quaternion.AngleAxis(a, Vector3.up) * forward;
             var copy = (GameObject)UnityEngine.Object.Instantiate(source.gameObject);
@@ -282,9 +282,9 @@ public static class BuildForestGuardianPlaza
         foreach (float side in new[] { -1f, 1f })
         {
             var seal = Shape(root, side < 0 ? "Plaza Seal (zone 4 side)" : "Plaza Seal (temple side)", PrimitiveType.Cube, Vector3.zero, Vector3.one, Vector3.zero, mats.seal);
-            seal.position = center + forward * side * 6.5f + Vector3.up * 1.6f;
+            seal.position = center + forward * side * 9.6f + Vector3.up * 1.6f;
             seal.rotation = Quaternion.LookRotation(forward);
-            seal.localScale = new Vector3(7.6f, 3.2f, .25f);
+            seal.localScale = new Vector3(9.4f, 3.2f, .25f);
             seal.gameObject.AddComponent<BoxCollider>();
             seal.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             seal.gameObject.SetActive(false);
@@ -298,12 +298,12 @@ public static class BuildForestGuardianPlaza
         var cover = new GameObject("Plaza Cover").transform;
         cover.SetParent(root, false);
         int n = 0;
-        foreach (float a in new[] { 35f, 145f, 215f, 325f })
+        foreach (float a in new[] { 40f, 140f, 220f, 320f, 90f, 270f })
         {
             Vector3 dir = Quaternion.AngleAxis(a, Vector3.up) * forward;
             var c = new GameObject("Broken Pillar " + (++n)).transform;
             c.SetParent(cover, false);
-            c.SetPositionAndRotation(center + dir * 4.3f, Quaternion.LookRotation(dir) * Quaternion.Euler(0f, 15f * n, 0f));
+            c.SetPositionAndRotation(center + dir * (a % 180f == 90f ? 7.2f : 5.6f), Quaternion.LookRotation(dir) * Quaternion.Euler(0f, 15f * n, 0f));
             Shape(c, "Base", PrimitiveType.Cube, new Vector3(0f, .15f, 0f), new Vector3(1.3f, .3f, 1.3f), Vector3.zero, mats.stoneDark);
             var shaft = Shape(c, "Shaft", PrimitiveType.Cube, new Vector3(0f, 1f, 0f), new Vector3(1f, 1.8f, 1f), Vector3.zero, mats.stone);
             shaft.gameObject.AddComponent<BoxCollider>();
