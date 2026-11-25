@@ -32,6 +32,8 @@ public sealed class MouseHealth : NetworkBehaviour
     private Image damageScreen;
     private Text downLabel;
     private float flashUntil;
+    // Server: armoured enemies (forest stone guardians) ignore damage while this is set; hits just clink.
+    public bool Invulnerable { get; set; }
     public int CurrentHearts => current.Value;
     public int MaximumHearts => maximum.Value;
     public bool IsDead => IsSpawned && !practiceTarget && current.Value <= 0;
@@ -144,6 +146,7 @@ public sealed class MouseHealth : NetworkBehaviour
     public bool TakeDamage(int amount, Vector3 source)
     {
         if (!IsSpawned || !IsServer || amount <= 0 || IsDead || Now < nextDamageAt) return false;
+        if (Invulnerable && !player) { BlockFeedbackRpc(); return false; }
         if (player && player.IsBlocking)
         {
             Vector3 toward = Vector3.ProjectOnPlane(source - transform.position, Vector3.up);

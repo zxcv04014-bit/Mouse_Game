@@ -28,6 +28,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private readonly HashSet<ForestFlowerRelayTarget> struckPuzzleTargets = new HashSet<ForestFlowerRelayTarget>();
     private readonly HashSet<CerberusApproach.CerberusHammerWall> struckCerberusWalls = new HashSet<CerberusApproach.CerberusHammerWall>(); // Cerberus corridor: hammer-only wall
     private readonly HashSet<ForestTemple.ForestGazeTarget> struckGazeTargets = new HashSet<ForestTemple.ForestGazeTarget>(); // gaze bridge rubble
+    private readonly HashSet<ForestTemple.ForestGuardianTarget> struckGuardianArmor = new HashSet<ForestTemple.ForestGuardianTarget>(); // bridge plaza: hammer chips guardian armour
     private readonly HashSet<NetworkMousePlayer> struckStoneMice = new HashSet<NetworkMousePlayer>(); // gaze bridge: hammer frees stone mice
     private readonly Collider[] overlaps = new Collider[64];
     private readonly RaycastHit[] walls = new RaycastHit[32];
@@ -44,9 +45,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
-        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); pending = true;
+        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); pending = true;
     }
-    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); }
+    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); }
     public override void OnNetworkDespawn() => CancelStrike();
     private void FixedUpdate()
     {
@@ -114,6 +115,18 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                     {
                         struckGazeTargets.Add(gazeTarget);
                         HitEffectRpc(default, Vector3.zero, Vector3.zero, rubblePoint, -transform.forward);
+                    }
+                }
+                var armor = hit.GetComponentInParent<ForestTemple.ForestGuardianTarget>();
+                if (armor && !struckGuardianArmor.Contains(armor))
+                {
+                    Vector3 armorPoint = hit.ClosestPoint(origin);
+                    Vector3 armorDirection = Vector3.ProjectOnPlane(armorPoint - origin, Vector3.up);
+                    if ((armorDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, armorDirection) <= halfAngle)
+                        && armor.TryHammer(player))
+                    {
+                        struckGuardianArmor.Add(armor);
+                        HitEffectRpc(default, Vector3.zero, Vector3.zero, armorPoint, -transform.forward);
                     }
                 }
                 var stone = hit.GetComponentInParent<NetworkMousePlayer>();

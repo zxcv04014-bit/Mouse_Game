@@ -313,6 +313,8 @@ public sealed class MouseBowCombat : NetworkBehaviour
         if (hideout) hideout.TryHit();
         var gazeTarget = hit.collider.GetComponentInParent<ForestTemple.ForestGazeTarget>(); // gaze bridge: eye crystals
         if (gazeTarget) gazeTarget.TryArrow(player);
+        var guardianTarget = hit.collider.GetComponentInParent<ForestTemple.ForestGuardianTarget>(); // bridge plaza: guardian back crystal
+        if (guardianTarget) guardianTarget.TryArrow(player);
         var health = hit.collider.GetComponentInParent<MouseHealth>();
         if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
         Vector3 direction = velocity.normalized;

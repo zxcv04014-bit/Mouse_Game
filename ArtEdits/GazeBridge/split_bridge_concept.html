@@ -1,0 +1,87 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1d2a22;font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif}</style></head><body>
+<svg width="1600" height="1100" viewBox="0 0 1600 1100" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="stone" width="40" height="28" patternUnits="userSpaceOnUse"><rect width="40" height="28" fill="#b9a98a"/><path d="M0 14H40M20 0V14M0 28V14M40 14V28" stroke="#9d8c6e" stroke-width="1.5"/></pattern>
+ <radialGradient id="gaze" cx="1" cy=".5" r="1"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".85"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#9ff7ff"/><stop offset="1" stop-color="#9ff7ff" stop-opacity="0"/></radialGradient>
+ <marker id="ar" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M0 0L16 8L0 16z" fill="#ffe7a0"/></marker>
+</defs>
+<text x="40" y="58" fill="#f4ead2" font-size="36" font-weight="800">안 3 — 두 갈래 다리 (위에서 본 모습)</text>
+<text x="40" y="94" fill="#c9d6c4" font-size="20">다리가 Y자로 갈라졌다 끝에서 다시 합쳐진다. 각 길에 막힌 곳이 있어서, 반대편 길의 동료가 도와줘야 지나갈 수 있다.</text>
+
+<rect x="0" y="130" width="1600" height="640" fill="#24382b"/>
+<g fill="#2f4a36"><circle cx="120" cy="200" r="50"/><circle cx="700" cy="450" r="70"/><circle cx="820" cy="430" r="55"/><circle cx="1150" cy="720" r="55"/><circle cx="300" cy="700" r="45"/></g>
+<path d="M480 440 C700 470 900 420 1180 450" stroke="#3b6b74" stroke-width="30" fill="none" opacity=".7"/>
+<text x="760" y="455" fill="#9fc7cc" font-size="16" text-anchor="middle">물 · 낭떠러지 (건널 수 없음)</text>
+
+<!-- start -->
+<rect x="20" y="350" width="140" height="190" rx="10" fill="#8f9a70"/><rect x="30" y="395" width="20" height="100" fill="#6b4a2b"/>
+<text x="40" y="340" fill="#f4ead2" font-size="18">4구역 문</text>
+<rect x="160" y="390" width="250" height="110" fill="url(#stone)"/>
+<g transform="translate(300,445)"><circle r="34" fill="#d4a93a" stroke="#8a6512" stroke-width="5"/><text y="8" text-anchor="middle" font-size="18" font-weight="900" fill="#5a3d00">갈림</text></g>
+<!-- upper branch -->
+<path d="M400 390 L520 230 L1150 230 L1270 390" fill="none" stroke="#7d6c50" stroke-width="112"/>
+<path d="M400 390 L520 230 L1150 230 L1270 390" fill="none" stroke="#b9a98a" stroke-width="96"/>
+<!-- lower branch -->
+<path d="M400 500 L520 660 L1150 660 L1270 500" fill="none" stroke="#7d6c50" stroke-width="112"/>
+<path d="M400 500 L520 660 L1150 660 L1270 500" fill="none" stroke="#b9a98a" stroke-width="96"/>
+<polygon points="380,390 460,330 460,560 380,500" fill="#b9a98a"/><polygon points="1290,390 1210,330 1210,560 1290,500" fill="#b9a98a"/>
+<!-- merge -->
+<rect x="1250" y="390" width="140" height="110" fill="url(#stone)"/>
+<rect x="1390" y="300" width="190" height="290" rx="10" fill="#7f8577"/><text x="1485" y="292" text-anchor="middle" fill="#f4ead2" font-size="18">메두사 신전 입구</text>
+<g transform="translate(1310,445)"><circle r="34" fill="#d4a93a" stroke="#8a6512" stroke-width="5"/><text y="8" text-anchor="middle" font-size="18" font-weight="900" fill="#5a3d00">합류</text></g>
+
+<text x="830" y="128" fill="#ffe0a0" opacity="0" font-size="22" font-weight="800" text-anchor="middle">윗길 · 시선의 길</text>
+<text x="560" y="752" fill="#ffe0a0" font-size="22" font-weight="800" text-anchor="middle">아랫길 · 덩굴과 돌의 길</text>
+
+<text x="1230" y="300" fill="#ffe0a0" font-size="22" font-weight="800" text-anchor="end" opacity="0">.</text>
+<text x="640" y="300" fill="#ffe0a0" font-size="22" font-weight="800">윗길 · 시선의 길</text>
+<!-- upper: gaze statue at right top shining left along path -->
+<g transform="translate(1180,200)"><circle r="28" fill="#6e7466" stroke="#3f443a" stroke-width="4"/><ellipse cx="-14" cy="-6" rx="6" ry="4" fill="#ff3b22"/><ellipse cx="-14" cy="6" rx="6" ry="4" fill="#ff3b22"/>
+<path d="M-28 -10 C-50 -40 -20 -50 -16 -26 M0 -28 C10 -55 40 -45 22 -22" stroke="#4f6b45" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+<path d="M1155 210 L560 190 L560 260 Z" fill="url(#gaze)" opacity=".75"/>
+<!-- shield mouse on upper path -->
+<g transform="translate(760,232)"><circle r="17" fill="#d9c3a5" stroke="#5e4630" stroke-width="3"/><path d="M22 -24 Q36 0 22 24" stroke="#d9a520" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+<!-- crystal across the water, on upper path railing, seen from lower path -->
+<g transform="translate(900,285)"><circle r="22" fill="url(#glow)"/><path d="M0 -13 L9 0 L0 13 L-9 0Z" fill="#6fe3f2" stroke="#1f6c78" stroke-width="2"/></g>
+<!-- lower: vine gate + rubble + bow mouse -->
+<rect x="980" y="612" width="22" height="96" fill="#3f7a3a" stroke="#244a22" stroke-width="3"/>
+<g fill="#2f6a2a"><circle cx="991" cy="620" r="9"/><circle cx="991" cy="650" r="10"/><circle cx="991" cy="680" r="9"/><circle cx="991" cy="702" r="8"/></g>
+<g transform="translate(700,660)"><path d="M-20 -46 L16 -44 L28 -10 L18 30 L-6 46 L-26 14 Z" fill="#8c7b62" stroke="#4f4434" stroke-width="3"/></g>
+<g transform="translate(860,658)"><circle r="17" fill="#d9c3a5" stroke="#5e4630" stroke-width="3"/><path d="M12 -18 Q24 0 12 18" stroke="#8a5a2b" stroke-width="4" fill="none"/></g>
+<g transform="translate(640,660)"><circle r="17" fill="#d9c3a5" stroke="#5e4630" stroke-width="3"/><rect x="18" y="-8" width="20" height="16" fill="#8a7b62"/></g>
+<!-- bow shot across water to crystal -->
+<path d="M872 640 Q900 460 902 305" stroke="#ffe7a0" stroke-width="3" stroke-dasharray="7 6" fill="none" marker-end="url(#ar)"/>
+<!-- lever on upper path that opens vine gate on lower path -->
+<g transform="translate(1050,238)"><rect x="-14" y="-6" width="28" height="12" fill="#6b4a2b"/><line x1="0" y1="0" x2="10" y2="-26" stroke="#c9a14a" stroke-width="5"/><circle cx="10" cy="-26" r="6" fill="#d24a3a"/></g>
+<path d="M1050 270 Q1070 450 1000 610" stroke="#9fe6a0" stroke-width="3" stroke-dasharray="7 6" fill="none" marker-end="url(#ar)"/>
+
+<!-- callouts -->
+<g font-size="17" fill="#fff7e6">
+ <line x1="300" y1="480" x2="260" y2="590" stroke="#fff7e6"/><rect x="60" y="590" width="330" height="64" rx="8" fill="#000" opacity=".6"/><text x="72" y="616">① 갈림 메달리온: 방패는 윗길,</text><text x="72" y="640">망치·활은 아랫길 (권장 분배)</text>
+ <rect x="460" y="140" width="0" height="0"/>
+ <line x1="740" y1="210" x2="560" y2="204" stroke="#fff7e6"/><rect x="190" y="140" width="420" height="64" rx="8" fill="#000" opacity=".6"/><text x="202" y="166">② 윗길: 석상 시선이 길을 쓸어요. 방패로 막으며</text><text x="202" y="190">전진, 끝 쪽 레버까지 가야 해요</text>
+ <line x1="1050" y1="212" x2="1000" y2="150" stroke="#fff7e6"/><rect x="760" y="140" width="400" height="64" rx="8" fill="#000" opacity=".6"/><text x="772" y="166">③ 윗길 레버를 당기면 → 아랫길의</text><text x="772" y="190">덩굴 문이 열림 (윗길이 아랫길을 도와줌)</text>
+ <rect x="1060" y="470" width="0" height="0"/>
+ <rect x="1000" y="760" width="0" height="0"/>
+ <line x1="860" y1="680" x2="900" y2="770" stroke="#fff7e6"/><line x1="700" y1="706" x2="560" y2="770" stroke="#fff7e6"/>
+</g>
+<g font-size="17" fill="#fff7e6">
+ <rect x="440" y="770" width="0" height="0"/>
+</g>
+
+<!-- bottom explanation boxes -->
+<g font-size="17" fill="#fff7e6">
+ <rect x="40" y="790" width="500" height="64" rx="8" fill="#000" opacity=".6"/><text x="52" y="816">④ 아랫길 돌무더기: 망치로 부숨</text><text x="52" y="840">(아랫길엔 시선이 없지만 길이 막혀 있음)</text>
+ <rect x="560" y="790" width="560" height="64" rx="8" fill="#000" opacity=".6"/><text x="572" y="816">⑤ 아랫길 활이 물 건너 윗길 수정을 맞히면 석상이 눈 감음</text><text x="572" y="840">→ 방패 쥐가 그 틈에 달려감 (아랫길이 윗길을 도와줌)</text>
+ <rect x="1140" y="790" width="420" height="64" rx="8" fill="#000" opacity=".6"/><text x="1152" y="816">⑥ 두 길 모두 끝까지 와야 합류 지점</text><text x="1152" y="840">신전 문이 열림 (각 길 끝 압력판)</text>
+</g>
+<g font-size="17" fill="#e8efe2">
+ <text x="40" y="900" font-size="24" font-weight="800" fill="#f4ead2">핵심</text>
+ <text x="40" y="935">• 서로의 길이 보이지만 건널 수 없어서, 목소리(채팅)로 타이밍을 맞추는 협동이 생겨요. "지금 쏴!" / "레버 당겼어!"</text>
+ <text x="40" y="965">• 다시 쓰는 것: 지금 만든 시선 판정·석화·방패 막기·눈 수정·돌무더기, 3구역 레버 구조, 1구역 덤불(칼로 베기)도 아랫길에 추가 가능</text>
+ <text x="40" y="995">• 새로 필요한 것: 다리 모델(Y자 두 갈래)을 Blender에서 다시 만들기, 양쪽 압력판 동시 확인</text>
+ <text x="40" y="1025">• 혼자 남으면 막히니, 한 길에 2명이 몰려도 지나갈 수 있게 (예: 레버는 활로도 당길 수 있게) 예외를 둘 생각이에요</text>
+</g>
+<text x="1560" y="1085" text-anchor="end" fill="#8fa28a" font-size="14">구상도 · 실제 치수와 다를 수 있음</text>
+</svg></body></html>
