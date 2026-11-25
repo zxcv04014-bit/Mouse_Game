@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#ece6d8;font-family:"Apple SD Gothic Neo","Noto Sans KR",sans-serif}</style></head><body>
+<svg width="2000" height="1400" viewBox="0 0 2000 1400" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa5ab"/><stop offset="1" stop-color="#5c656b"/></linearGradient>
+ <linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f7a66"/><stop offset="1" stop-color="#5d4c3e"/></linearGradient>
+ <linearGradient id="tl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a9473"/><stop offset="1" stop-color="#4e664a"/></linearGradient>
+ <radialGradient id="cr"><stop offset="0" stop-color="#e8ffff"/><stop offset=".45" stop-color="#5fe0f0"/><stop offset="1" stop-color="#1f8fa8"/></radialGradient>
+ <radialGradient id="ey"><stop offset="0" stop-color="#fff2c0"/><stop offset=".4" stop-color="#ff6a2a"/><stop offset="1" stop-color="#ff3a10" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#d8d0bd" stroke-width="1"/></pattern>
+ <marker id="dim" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto-start-reverse"><path d="M0 2L5 5L0 8" fill="none" stroke="#4a4236" stroke-width="1.4"/></marker>
+
+ <!-- ===== regular guardian, FRONT (origin = ground centre, 1 m = 150 px) ===== -->
+ <g id="front">
+  <path d="M-20 -30 C-130 -25 -150 -2 -80 6 C20 14 120 6 135 -12 C150 -30 120 -45 95 -38" fill="none" stroke="url(#tl)" stroke-width="44" stroke-linecap="round"/>
+  <ellipse cx="0" cy="-60" rx="62" ry="38" fill="url(#tl)" stroke="#33422f" stroke-width="3"/>
+  <path d="M-55 -85 C-66 -150 -60 -205 -40 -235 L40 -235 C60 -205 66 -150 55 -85 Z" fill="url(#st)" stroke="#2f363a" stroke-width="3"/>
+  <path d="M-58 -96 Q0 -80 58 -96 L56 -78 Q0 -62 -56 -78 Z" fill="#5d7457" stroke="#33422f" stroke-width="2.5"/>
+  <path d="M-52 -222 C-86 -205 -95 -160 -84 -120" fill="none" stroke="url(#st)" stroke-width="28" stroke-linecap="round"/>
+  <path d="M52 -222 C86 -205 95 -160 84 -120" fill="none" stroke="url(#st)" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="-84" cy="-110" r="19" fill="#5c656b" stroke="#2f363a" stroke-width="2.5"/><circle cx="84" cy="-110" r="19" fill="#5c656b" stroke="#2f363a" stroke-width="2.5"/>
+  <path d="M-40 -212 L40 -212 L36 -140 Q0 -128 -36 -140 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <circle cx="0" cy="-176" r="7" fill="#c7a25a" stroke="#6a4f22" stroke-width="2"/>
+  <path d="M-80 -232 Q-62 -250 -36 -238 L-40 -214 Q-62 -214 -82 -208 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <path d="M80 -232 Q62 -250 36 -238 L40 -214 Q62 -214 82 -208 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <ellipse cx="0" cy="-272" rx="40" ry="42" fill="url(#st)" stroke="#2f363a" stroke-width="3"/>
+  <ellipse cx="0" cy="-252" rx="25" ry="14" fill="#78838a" stroke="#2f363a" stroke-width="2.5"/>
+  <circle cx="-15" cy="-280" r="11" fill="url(#ey)"/><circle cx="15" cy="-280" r="11" fill="url(#ey)"/>
+  <g fill="none" stroke="#5f7a58" stroke-width="9" stroke-linecap="round"><path d="M-32 -298 C-55 -318 -48 -340 -32 -336"/><path d="M-12 -310 C-22 -340 -5 -352 3 -342"/><path d="M10 -310 C12 -345 32 -350 34 -338"/><path d="M32 -298 C58 -315 58 -338 43 -338"/><path d="M-40 -272 C-70 -275 -78 -295 -64 -302"/><path d="M40 -272 C70 -275 78 -295 64 -302"/></g>
+ </g>
+ <!-- BACK -->
+ <g id="back">
+  <path d="M20 -30 C130 -25 150 -2 80 6 C-20 14 -120 6 -135 -12 C-150 -30 -120 -45 -95 -38" fill="none" stroke="url(#tl)" stroke-width="44" stroke-linecap="round"/>
+  <ellipse cx="0" cy="-60" rx="62" ry="38" fill="url(#tl)" stroke="#33422f" stroke-width="3"/>
+  <path d="M-55 -85 C-66 -150 -60 -205 -40 -235 L40 -235 C60 -205 66 -150 55 -85 Z" fill="url(#st)" stroke="#2f363a" stroke-width="3"/>
+  <path d="M-52 -222 C-86 -205 -95 -160 -84 -120" fill="none" stroke="url(#st)" stroke-width="28" stroke-linecap="round"/>
+  <path d="M52 -222 C86 -205 95 -160 84 -120" fill="none" stroke="url(#st)" stroke-width="28" stroke-linecap="round"/>
+  <path d="M-80 -232 Q-62 -250 -36 -238 L-40 -214 Q-62 -214 -82 -208 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <path d="M80 -232 Q62 -250 36 -238 L40 -214 Q62 -214 82 -208 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <ellipse cx="0" cy="-272" rx="40" ry="42" fill="url(#st)" stroke="#2f363a" stroke-width="3"/>
+  <g fill="none" stroke="#5f7a58" stroke-width="9" stroke-linecap="round"><path d="M-32 -298 C-55 -318 -48 -340 -32 -336"/><path d="M-12 -310 C-22 -340 -5 -352 3 -342"/><path d="M10 -310 C12 -345 32 -350 34 -338"/><path d="M32 -298 C58 -315 58 -338 43 -338"/></g>
+  <path d="M-28 -200 L0 -215 L28 -200 L28 -160 L0 -145 L-28 -160 Z" fill="#4d555b" stroke="#2a3034" stroke-width="3"/>
+  <ellipse cx="0" cy="-180" rx="17" ry="24" fill="url(#cr)" stroke="#1f6c78" stroke-width="2.5"/>
+  <ellipse cx="0" cy="-180" rx="4" ry="18" fill="#10262c"/>
+ </g>
+ <!-- SIDE (facing right = +Z forward) -->
+ <g id="side">
+  <path d="M0 -30 C-120 -30 -190 -10 -200 -40 C-210 -70 -170 -80 -150 -62" fill="none" stroke="url(#tl)" stroke-width="44" stroke-linecap="round"/>
+  <ellipse cx="0" cy="-60" rx="48" ry="38" fill="url(#tl)" stroke="#33422f" stroke-width="3"/>
+  <path d="M-38 -85 C-50 -150 -44 -205 -22 -235 L28 -235 C46 -205 50 -150 40 -85 Z" fill="url(#st)" stroke="#2f363a" stroke-width="3"/>
+  <path d="M-40 -96 Q0 -86 42 -96 L40 -78 Q0 -68 -38 -78 Z" fill="#5d7457" stroke="#33422f" stroke-width="2.5"/>
+  <!-- chest plate thickness (front = right) -->
+  <path d="M34 -212 L52 -208 L50 -142 L36 -140 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <!-- shoulder plate -->
+  <path d="M-30 -236 Q0 -254 32 -238 L30 -216 Q0 -224 -28 -216 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="3"/>
+  <!-- back crystal bump (back = left) -->
+  <path d="M-42 -200 L-56 -194 L-56 -166 L-42 -160 Z" fill="#4d555b" stroke="#2a3034" stroke-width="3"/>
+  <ellipse cx="-58" cy="-180" rx="6" ry="16" fill="url(#cr)" stroke="#1f6c78" stroke-width="2"/>
+  <!-- arm -->
+  <path d="M0 -222 C22 -200 30 -160 34 -122" fill="none" stroke="url(#st)" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="38" cy="-112" r="18" fill="#5c656b" stroke="#2f363a" stroke-width="2.5"/>
+  <!-- head with snout forward -->
+  <ellipse cx="4" cy="-272" rx="38" ry="42" fill="url(#st)" stroke="#2f363a" stroke-width="3"/>
+  <ellipse cx="36" cy="-254" rx="18" ry="13" fill="#78838a" stroke="#2f363a" stroke-width="2.5"/>
+  <circle cx="30" cy="-281" r="10" fill="url(#ey)"/>
+  <g fill="none" stroke="#5f7a58" stroke-width="9" stroke-linecap="round"><path d="M-10 -308 C-30 -338 -50 -330 -46 -316"/><path d="M8 -312 C6 -345 26 -350 30 -336"/><path d="M-26 -292 C-55 -300 -62 -322 -48 -326"/></g>
+ </g>
+ <!-- mouse silhouette for scale (1.75 m incl. ears) -->
+ <g id="mouse">
+  <ellipse cx="0" cy="-8" rx="38" ry="8" fill="#000" opacity=".15"/>
+  <path d="M-30 -10 C-40 -60 -42 -120 -30 -150 L30 -150 C42 -120 40 -60 30 -10 Z" fill="#e6d6bf" stroke="#7a6248" stroke-width="2.5"/>
+  <ellipse cx="0" cy="-185" rx="40" ry="38" fill="#e6d6bf" stroke="#7a6248" stroke-width="2.5"/>
+  <circle cx="-38" cy="-228" r="30" fill="#e6d6bf" stroke="#7a6248" stroke-width="2.5"/><circle cx="38" cy="-228" r="30" fill="#e6d6bf" stroke="#7a6248" stroke-width="2.5"/>
+  <circle cx="-38" cy="-228" r="18" fill="#efb8b0"/><circle cx="38" cy="-228" r="18" fill="#efb8b0"/>
+  <path d="M-34 -150 L34 -150 L30 -138 L-30 -138 Z" fill="#c43a2e"/>
+ </g>
+</defs>
+
+<rect width="2000" height="1400" fill="#ece6d8"/>
+<text x="40" y="60" fill="#2c2620" font-size="38" font-weight="800">돌 수호자 — 3D 모델링 참고 시트</text>
+<text x="40" y="98" fill="#5a5044" font-size="20">정면 · 측면 · 후면 (직교 투영) · 단위 m · 바닥 중앙이 피벗(0,0,0) · 앞 = +Z · 위 = +Y · 쥐(플레이어 1.75m)와 크기 비교</text>
+
+<!-- ===== Orthographic panel ===== -->
+<rect x="30" y="120" width="1250" height="640" fill="url(#grid)" stroke="#b9ae97" stroke-width="2"/>
+<text x="50" y="152" fill="#2c2620" font-size="24" font-weight="800">일반 수호자 · 높이 약 2.2m (머리카락 포함)</text>
+<!-- height guides: ground y=700, 1 m = 150 px -->
+<g stroke="#9c8f77" stroke-width="1.5" stroke-dasharray="8 6">
+ <line x1="40" y1="700" x2="1270" y2="700"/><line x1="40" y1="550" x2="1270" y2="550"/><line x1="40" y1="400" x2="1270" y2="400"/><line x1="40" y1="370" x2="1270" y2="370" stroke="#c98a5a"/>
+</g>
+<g font-size="15" fill="#6a5f4e"><text x="46" y="694">0 m</text><text x="46" y="544">1 m</text><text x="46" y="394">2 m</text><text x="1180" y="364" fill="#b06a3a">2.2 m</text></g>
+<use href="#mouse" transform="translate(190,700)"/>
+<text x="190" y="735" text-anchor="middle" font-size="17" fill="#2c2620" font-weight="700">쥐 (1.75m)</text>
+<use href="#front" transform="translate(450,700)"/>
+<use href="#side" transform="translate(800,700)"/>
+<use href="#back" transform="translate(1110,700)"/>
+<g font-size="20" fill="#2c2620" font-weight="800" text-anchor="middle"><text x="450" y="745">정면</text><text x="800" y="745">측면 (오른쪽이 앞)</text><text x="1110" y="745">후면</text></g>
+<!-- width dims -->
+<g stroke="#4a4236" stroke-width="1.4"><line x1="354" y1="725" x2="546" y2="725" marker-start="url(#dim)" marker-end="url(#dim)"/></g>
+<text x="450" y="720" text-anchor="middle" font-size="14" fill="#4a4236">어깨~주먹 폭 약 1.3m</text>
+<g stroke="#4a4236" stroke-width="1.4"><line x1="600" y1="725" x2="890" y2="725" marker-start="url(#dim)" marker-end="url(#dim)"/></g>
+<text x="745" y="720" text-anchor="middle" font-size="14" fill="#4a4236">꼬리 포함 길이 약 1.9m</text>
+
+<!-- ===== Big guardian panel ===== -->
+<rect x="1300" y="120" width="670" height="640" fill="url(#grid)" stroke="#b9ae97" stroke-width="2"/>
+<text x="1320" y="152" fill="#2c2620" font-size="24" font-weight="800">큰 수호자 · 약 3.2m (1.45배)</text>
+<g stroke="#9c8f77" stroke-width="1.5" stroke-dasharray="8 6"><line x1="1310" y1="700" x2="1960" y2="700"/><line x1="1310" y1="550" x2="1960" y2="550"/><line x1="1310" y1="400" x2="1960" y2="400"/><line x1="1310" y1="250" x2="1960" y2="250"/></g>
+<g font-size="15" fill="#6a5f4e"><text x="1316" y="694">0</text><text x="1316" y="544">1 m</text><text x="1316" y="394">2 m</text><text x="1316" y="244">3 m</text></g>
+<use href="#mouse" transform="translate(1375,700)"/>
+<g transform="translate(1720,700) scale(1.45)">
+ <use href="#front"/>
+ <path d="M-36 -310 L-28 -345 L-14 -318 L0 -356 L14 -318 L28 -345 L36 -310 Z" fill="#6a5a46" stroke="#3a2e24" stroke-width="2.5"/>
+ <path d="M-44 -140 L44 -140 L40 -112 L-40 -112 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="2.5"/>
+ <path d="M-98 -236 Q-74 -262 -36 -246 L-42 -220 Q-72 -220 -100 -210 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="2.5"/>
+ <path d="M98 -236 Q74 -262 36 -246 L42 -220 Q72 -220 100 -210 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="2.5"/>
+ <path d="M-14 -200 l7 18 l-6 14" stroke="#ff7a3a" stroke-width="2.5" fill="none"/>
+</g>
+<g font-size="18" fill="#2c2620" font-weight="800" text-anchor="middle"><text x="1720" y="745">정면 (후면은 일반과 같고 왕관만 추가)</text></g>
+
+<!-- ===== Part breakdown ===== -->
+<rect x="30" y="780" width="1250" height="590" fill="#f6f1e6" stroke="#b9ae97" stroke-width="2"/>
+<text x="50" y="815" fill="#2c2620" font-size="24" font-weight="800">부품 구성 (따로 모델링할 메시)</text>
+<g font-size="16" fill="#2c2620">
+ <!-- 1 body -->
+ <g transform="translate(130,1080) scale(.62)"><path d="M-55 -85 C-66 -150 -60 -205 -40 -235 L40 -235 C60 -205 66 -150 55 -85 Z" fill="url(#st)" stroke="#2f363a" stroke-width="4"/><ellipse cx="0" cy="-272" rx="40" ry="42" fill="url(#st)" stroke="#2f363a" stroke-width="4"/><path d="M-52 -222 C-86 -205 -95 -160 -84 -120" fill="none" stroke="url(#st)" stroke-width="28" stroke-linecap="round"/><path d="M52 -222 C86 -205 95 -160 84 -120" fill="none" stroke="url(#st)" stroke-width="28" stroke-linecap="round"/></g>
+ <text x="70" y="1130" font-weight="800">① 몸통·머리·팔</text><text x="70" y="1154">회청색 돌, 금 간 결</text><text x="70" y="1178">한 메시 (팔 따로 리깅 가능)</text>
+ <!-- 2 tail -->
+ <g transform="translate(360,1060) scale(.62)"><path d="M-20 -30 C-130 -25 -150 -2 -80 6 C20 14 120 6 135 -12 C150 -30 120 -45 95 -38" fill="none" stroke="url(#tl)" stroke-width="44" stroke-linecap="round"/><ellipse cx="0" cy="-60" rx="62" ry="38" fill="url(#tl)" stroke="#33422f" stroke-width="4"/></g>
+ <text x="285" y="1130" font-weight="800">② 뱀 꼬리 + 허리 비늘띠</text><text x="285" y="1154">초록 돌, 비늘 무늬</text><text x="285" y="1178">기어갈 때 흔들 본 4~5개</text>
+ <!-- 3 armour -->
+ <g transform="translate(590,1010) scale(.75)"><path d="M-40 -60 L40 -60 L36 12 Q0 24 -36 12 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="4"/><path d="M-110 -70 Q-92 -88 -66 -76 L-70 -52 Q-92 -52 -112 -46 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="4"/><path d="M110 -70 Q92 -88 66 -76 L70 -52 Q92 -52 112 -46 Z" fill="url(#ar)" stroke="#3a2e24" stroke-width="4"/></g>
+ <text x="520" y="1130" font-weight="800">③ 돌 갑옷 3조각</text><text x="520" y="1154">가슴판 + 양 어깨판</text><text x="520" y="1178">★ 각각 별도 오브젝트</text><text x="520" y="1202">(망치에 맞으면 하나씩 떨어짐)</text>
+ <!-- 4 hair -->
+ <g transform="translate(820,1040) scale(.9)"><g fill="none" stroke="#5f7a58" stroke-width="9" stroke-linecap="round"><path d="M-32 -18 C-55 -38 -48 -60 -32 -56"/><path d="M-12 -30 C-22 -60 -5 -72 3 -62"/><path d="M10 -30 C12 -65 32 -70 34 -58"/><path d="M32 -18 C58 -35 58 -58 43 -58"/></g><g fill="#4a6046"><ellipse cx="-32" cy="-57" rx="8" ry="6"/><ellipse cx="3" cy="-63" rx="8" ry="6"/><ellipse cx="34" cy="-59" rx="8" ry="6"/><ellipse cx="43" cy="-58" rx="8" ry="6"/></g></g>
+ <text x="760" y="1130" font-weight="800">④ 뱀 머리카락 6가닥</text><text x="760" y="1154">끝에 작은 뱀 머리</text><text x="760" y="1178">살짝 흔들리게 본 1~2개씩</text>
+ <!-- 5 crystal -->
+ <g transform="translate(1050,1030)"><path d="M-30 -18 L0 -36 L30 -18 L30 20 L0 38 L-30 20 Z" fill="#4d555b" stroke="#2a3034" stroke-width="3"/><ellipse cx="0" cy="1" rx="18" ry="26" fill="url(#cr)" stroke="#1f6c78" stroke-width="2.5"/><ellipse cx="0" cy="1" rx="4" ry="19" fill="#10262c"/></g>
+ <text x="985" y="1130" font-weight="800">⑤ 등의 눈 수정 + 돌틀</text><text x="985" y="1154">수정 = 발광 재질(청록)</text><text x="985" y="1178">★ 별도 오브젝트 (활 판정용)</text>
+ <!-- 6 eyes/ crown -->
+ <text x="70" y="1250" font-weight="800">⑥ 눈 (2개)</text><text x="70" y="1274">발광 재질(주황~빨강) 따로 지정. 공격 예고 때 밝기만 바뀜</text>
+ <text x="70" y="1310" font-weight="800">⑦ 돌 왕관 (큰 수호자만)</text><text x="70" y="1334">뾰족 5개, 갈색 돌. 큰 수호자는 일반 모델 1.45배 + 왕관 + 허리 갑옷 1장 추가 + 갈라진 틈 발광</text>
+</g>
+
+<!-- ===== Modeling notes ===== -->
+<rect x="1300" y="780" width="670" height="590" fill="#f6f1e6" stroke="#b9ae97" stroke-width="2"/>
+<text x="1320" y="815" fill="#2c2620" font-size="24" font-weight="800">모델링 메모</text>
+<g font-size="17" fill="#2c2620">
+ <text x="1320" y="855">• 스타일: 숲 신전·쥐와 같은 둥글고 단순한 로우폴리</text>
+ <text x="1320" y="885">  (각진 돌 덩어리 + 굵은 실루엣, 세밀한 조각 X)</text>
+ <text x="1320" y="925">• 크기: 일반 2.1m(머리 꼭대기), 머리카락 포함 2.2m</text>
+ <text x="1320" y="955">  쥐보다 머리 하나 더 큼 · 큰 수호자는 1.45배</text>
+ <text x="1320" y="995">• 피벗: 꼬리·허리 아래 바닥 중앙, 앞 = +Z</text>
+ <text x="1320" y="1035">• 별도 오브젝트로 나눌 것</text>
+ <text x="1320" y="1063">  갑옷 3조각 · 등 수정 · 눈 2개 (게임에서 켜고 끔)</text>
+ <text x="1320" y="1103">• 재질 4~5개: 몸 돌 / 갑옷 돌 / 뱀(초록) /</text>
+ <text x="1320" y="1131">  눈(발광 주황) / 수정(발광 청록)</text>
+ <text x="1320" y="1171">• 폴리곤: 일반 5천~8천 삼각형 정도</text>
+ <text x="1320" y="1211">• 애니메이션(선택): 대기·기어가기·침 뱉기(뒤로 젖힘)</text>
+ <text x="1320" y="1239">  ·휘두르기·기절(앞으로 기욺)·무너짐</text>
+ <text x="1320" y="1279">• 지금 게임 안 판정: 몸 캡슐 높이 2.1m 반지름 0.5m,</text>
+ <text x="1320" y="1307">  등 수정 위치 높이 1.2m 뒤쪽 0.4m, 입(침 나오는 곳) 1.72m</text>
+ <text x="1320" y="1347" fill="#8a5a2a">→ 이 수치에 맞추면 코드 수정 없이 바로 교체 가능</text>
+</g>
+</svg></body></html>
