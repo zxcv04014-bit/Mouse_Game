@@ -51,7 +51,7 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
     private double nextPadHit;
     private float[] bloom;
     private float doorProgress;
-    private Quaternion leftClosed, rightClosed;
+    private ForestGateSwing leftSwing, rightSwing;
     private Quaternion[][] petalClosed;
     private MaterialPropertyBlock block;
     private double Now => NetworkManager ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
@@ -71,8 +71,8 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
             petalClosed[i] = new Quaternion[channel.petalPivots == null ? 0 : channel.petalPivots.Length];
             for (int k = 0; k < petalClosed[i].Length; k++) petalClosed[i][k] = channel.petalPivots[k].localRotation;
         }
-        if (leftDoor) leftClosed = leftDoor.localRotation;
-        if (rightDoor) rightClosed = rightDoor.localRotation;
+        leftSwing = new ForestGateSwing(leftDoor, rightDoor);
+        rightSwing = new ForestGateSwing(rightDoor, leftDoor);
     }
 
     public bool TryHammer(int index, NetworkMousePlayer player)
@@ -155,8 +155,8 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
         }
         doorProgress = Mathf.MoveTowards(doorProgress, IsComplete ? 1f : 0f, Time.deltaTime / Mathf.Max(.1f, doorOpenSeconds));
         float smooth = Mathf.SmoothStep(0f, 1f, doorProgress);
-        if (leftDoor) leftDoor.localRotation = leftClosed * Quaternion.Euler(0f, -doorOpenAngle * smooth, 0f);
-        if (rightDoor) rightDoor.localRotation = rightClosed * Quaternion.Euler(0f, doorOpenAngle * smooth, 0f);
+        leftSwing.Apply(doorOpenAngle * smooth);
+        rightSwing.Apply(doorOpenAngle * smooth);
     }
     private void TintOriginal(Renderer[] renderers, float brightness, Color emission)
     {

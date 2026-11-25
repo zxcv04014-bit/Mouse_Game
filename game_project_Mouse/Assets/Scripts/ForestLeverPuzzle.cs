@@ -78,9 +78,9 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
     private readonly NetworkVariable<bool> gateOpen = new NetworkVariable<bool>();
     private readonly NetworkVariable<bool> bridgeDown = new NetworkVariable<bool>();
 
-    private Vector3 plateRest, leftClosedPos, rightClosedPos;
-    private Quaternion leftClosed, rightClosed;
-    private float leftSign = 1f, rightSign = -1f, doorProgress, bridgeProgress;
+    private Vector3 plateRest;
+    private ForestGateSwing leftSwing, rightSwing;
+    private float doorProgress, bridgeProgress;
 
     public int LeverCount => levers.Length;
     public Transform LeverHandle(int i) => levers[i].handle;
@@ -114,18 +114,9 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
             lever.length = Mathf.Max(.3f, Vector3.Scale(lever.knobLocal, lever.handle.lossyScale).magnitude);
         }
         if (plate) plateRest = plate.localPosition;
-        if (leftDoor) { leftClosed = leftDoor.rotation; leftClosedPos = leftDoor.position; leftSign = OpenSign(leftDoor); }
-        if (rightDoor) { rightClosed = rightDoor.rotation; rightClosedPos = rightDoor.position; rightSign = OpenSign(rightDoor); }
-    }
-
-    // Doors swing away from the plate side (toward the levers).
-    private float OpenSign(Transform door)
-    {
-        var r = door.GetComponent<Renderer>();
-        Vector3 centre = r ? r.bounds.center : door.position;
-        Vector3 toLevers = levers.Length > 0 && levers[0].handle ? levers[0].handle.position - door.position : -door.forward;
-        Vector3 swung = Quaternion.AngleAxis(90f, Vector3.up) * (centre - door.position);
-        return Vector3.Dot(swung, toLevers) > 0f ? 1f : -1f;
+        // Doors swing toward the plate side: the stairs and railings behind the gate fill the lever side.
+        leftSwing = new ForestGateSwing(leftDoor, rightDoor);
+        rightSwing = new ForestGateSwing(rightDoor, leftDoor);
     }
 
     public override void OnNetworkSpawn() { Instance = this; }
@@ -255,8 +246,8 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
 
         doorProgress = Mathf.MoveTowards(doorProgress, IsSpawned && gateOpen.Value ? 1f : 0f, dt / doorOpenSeconds);
         float swing = doorOpenAngle * Mathf.SmoothStep(0f, 1f, doorProgress);
-        if (leftDoor) leftDoor.SetPositionAndRotation(leftClosedPos, Quaternion.AngleAxis(leftSign * swing, Vector3.up) * leftClosed);
-        if (rightDoor) rightDoor.SetPositionAndRotation(rightClosedPos, Quaternion.AngleAxis(rightSign * swing, Vector3.up) * rightClosed);
+        leftSwing.Apply(swing);
+        rightSwing.Apply(swing);
         if (gateBlocker) gateBlocker.enabled = doorProgress < .99f;
 
         bridgeProgress = Mathf.MoveTowards(bridgeProgress, IsSpawned && bridgeDown.Value ? 1f : 0f, dt / bridgeSeconds);

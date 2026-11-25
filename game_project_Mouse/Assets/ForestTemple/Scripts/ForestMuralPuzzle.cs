@@ -23,6 +23,7 @@ namespace ForestTemple
         private Action[] releaseHandlers;
         private Vector3[] closedDoorPositions;
         private Quaternion[] closedDoorRotations;
+        private ForestGateSwing[] doorSwings;
         private NetworkGrabbable[] decoys;
         private float doorOpening;
         private Vector3[] startingPositions;
@@ -32,6 +33,8 @@ namespace ForestTemple
         {
             closedDoorPositions = Array.ConvertAll(doors, door => door.position);
             closedDoorRotations = Array.ConvertAll(doors, door => door.rotation);
+            if (doors.Length == 2)
+                doorSwings = new[] { new ForestGateSwing(doors[0], doors[1]), new ForestGateSwing(doors[1], doors[0]) };
             decoys = Array.FindAll(transform.parent.GetComponentsInChildren<NetworkGrabbable>(),
                 tile => tile.TryGetComponent<ForestTemplePuzzleData>(out var data) && data.role == "decoy");
             startingPositions = Array.ConvertAll(pieces, piece => piece.tile.transform.position);
@@ -101,13 +104,19 @@ namespace ForestTemple
         {
             if (!IsSpawned) return;
             doorOpening = Mathf.MoveTowards(doorOpening, IsComplete() ? 1f : 0f, Time.fixedDeltaTime / 1.2f);
-            if (doors.Length == 2)
+            if (doors.Length == 2 && doorsPivotAtHinge)
+            {
+                float swing = 95f * Mathf.SmoothStep(0f, 1f, doorOpening);
+                doorSwings[0].Apply(swing);
+                doorSwings[1].Apply(swing);
+            }
+            else if (doors.Length == 2)
             {
                 Vector3 separation = closedDoorPositions[0] - closedDoorPositions[1];
                 for (int i = 0; i < doors.Length; i++)
                 {
                     float side = i == 0 ? 1f : -1f;
-                    Vector3 hinge = doorsPivotAtHinge ? closedDoorPositions[i] : closedDoorPositions[i] + separation * (.5f * side);
+                    Vector3 hinge = closedDoorPositions[i] + separation * (.5f * side);
                     Quaternion swing = Quaternion.AngleAxis(-side * 95f * Mathf.SmoothStep(0f, 1f, doorOpening), Vector3.up);
                     doors[i].SetPositionAndRotation(
                         hinge + swing * (closedDoorPositions[i] - hinge),

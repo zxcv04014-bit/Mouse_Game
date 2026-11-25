@@ -18,9 +18,9 @@ namespace ForestTemple
         [SerializeField] private float scareRange = 4.2f;
         private readonly NetworkList<int> sockets = new NetworkList<int>();
         private readonly NetworkVariable<int> completed = new NetworkVariable<int>();
-        private Vector3[] homes, headings, doorPositions;
+        private Vector3[] homes, headings;
         private float[] escapeUntil;
-        private Quaternion[] doorRotations;
+        private ForestGateSwing[] doorSwings;
         private float doorOpen;
         private float[] movementSpeeds, emergeUntil, safeUntil;
         private readonly RaycastHit[] obstacleHits = new RaycastHit[16];
@@ -36,8 +36,10 @@ namespace ForestTemple
             movementSpeeds = new float[bugs.Length];
             emergeUntil = new float[bugs.Length];
             safeUntil = new float[bugs.Length];
-            doorPositions = System.Array.ConvertAll(doors, door => door.position);
-            doorRotations = System.Array.ConvertAll(doors, door => door.rotation);
+            // Same hinge swing as the zone 1-3 gates (the leaves are pivoted on their hinge edges).
+            doorSwings = new ForestGateSwing[doors.Length];
+            for (int i = 0; i < doors.Length; i++)
+                doorSwings[i] = new ForestGateSwing(doors[i], doors[doors.Length - 1 - i]);
         }
 
         public override void OnNetworkSpawn()
@@ -223,14 +225,8 @@ namespace ForestTemple
             }
 
             doorOpen = Mathf.MoveTowards(doorOpen, completed.Value >= orbs.Length ? 1f : 0f, Time.deltaTime / 1.2f);
-            Vector3 separation = doorPositions[0] - doorPositions[1];
-            for (int i = 0; i < doors.Length; i++)
-            {
-                float side = i == 0 ? 1f : -1f;
-                Vector3 hinge = doorPositions[i] + separation * (.5f * side);
-                Quaternion swing = Quaternion.AngleAxis(-side * 92f * Mathf.SmoothStep(0f, 1f, doorOpen), Vector3.up);
-                doors[i].SetPositionAndRotation(hinge + swing * (doorPositions[i] - hinge), swing * doorRotations[i]);
-            }
+            float swing = 95f * Mathf.SmoothStep(0f, 1f, doorOpen);
+            foreach (var door in doorSwings) door.Apply(swing);
             gate.enabled = doorOpen < 1f;
 
         }
