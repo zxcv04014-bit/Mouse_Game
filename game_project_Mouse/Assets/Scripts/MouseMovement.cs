@@ -55,6 +55,13 @@ public class MouseMovement : MonoBehaviour
     private float fallGravityMultiplier = 2.6f;
     [SerializeField, Min(1f), Tooltip("Maximum falling speed (m/s).")]
     private float maxFallSpeed = 20f;
+    [Header("Ground tolerance")]
+    [SerializeField, Min(0f), Tooltip("Brief ground loss (bumps, seams, small steps) shorter than this keeps the walk/run pose and still allows a jump.")]
+    private float airborneGraceSeconds = .22f;
+    [SerializeField, Min(0f), Tooltip("Dropping farther than this below the point the ground was lost switches to the fall pose immediately.")]
+    private float airborneDropThreshold = .35f;
+    private float ungroundedSince = -1f;
+    private float ungroundedStartY;
     private int jumpStage; // 0: locomotion, 1: anticipation, 2: airborne, 3: landing.
     private float jumpStageStarted;
     private float jumpFlightDuration;
@@ -145,7 +152,16 @@ public class MouseMovement : MonoBehaviour
             && Vector3.Dot(body.linearVelocity, direction.normalized) > 0.05f;
         // Walking uphill creates upward velocity too; only an actual jump
         // should suppress the ground probe during its initial take-off.
-        bool grounded = Time.time - lastJumpTime > 0.15f && CheckGrounded();
+        bool rawGrounded = Time.time - lastJumpTime > 0.15f && CheckGrounded();
+        if (rawGrounded) ungroundedSince = -1f;
+        else if (ungroundedSince < 0f) { ungroundedSince = Time.time; ungroundedStartY = body.position.y; }
+        // Coyote-style tolerance: tiny hops over bumps while walking must not flip the Animator into
+        // the jump/fall clip. Real jumps (launchedJump) and real ledge drops (time or distance) still do.
+        bool briefGroundLoss = !rawGrounded && !launchedJump && jumpStage != 2
+            && Time.time - lastJumpTime > 0.15f
+            && Time.time - ungroundedSince < airborneGraceSeconds
+            && ungroundedStartY - body.position.y < airborneDropThreshold;
+        bool grounded = rawGrounded || briefGroundLoss;
         float loadSpeed = grabber && grabber.HeldObject ? grabber.HeldObject.CarrySpeedFactor : 1f;
         float speed = bowAiming ? moveSpeed * bow.AimWalkSpeedMultiplier : running ? runSpeed : moveSpeed;
         if (hammerCharging) speed = moveSpeed * combat.HammerChargeWalkSpeedMultiplier;
@@ -162,7 +178,7 @@ public class MouseMovement : MonoBehaviour
         Vector3 velocity = attackLocked ? Vector3.zero : Vector3.MoveTowards(currentVelocity,
             targetVelocity, Mathf.Max(moveSpeed, speed) * Time.fixedDeltaTime / Mathf.Max(.01f, response));
         velocity.y = body.linearVelocity.y;
-        if (grounded && jumpStage == 0 && Time.time > jumpRequestedUntil
+        if (rawGrounded && jumpStage == 0 && Time.time > jumpRequestedUntil
             && !attackLocked && TryClimbStep(direction, speed))
             velocity.y = Mathf.Max(0f, velocity.y);
         if (jumpStage == 0 && grounded && Time.time <= jumpRequestedUntil)

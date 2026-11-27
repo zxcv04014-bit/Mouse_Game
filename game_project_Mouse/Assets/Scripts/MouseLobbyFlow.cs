@@ -18,6 +18,13 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     [SerializeField, Min(0f), Tooltip("0 starts the scene change as soon as a player enters the open doorway.")] private float departureDelay = 0f;
     [SerializeField, Tooltip("When enabled, every connected player must enter the exit together.")]
     private bool requireEveryoneAtExit;
+    [SerializeField, Min(0f), Tooltip("Extra distance beyond the departure zone's outer face that still counts as having left.")]
+    private float exitCorridorDepth = 12f;
+    [SerializeField, Min(0f)] private float exitSideMargin = .6f;
+    [SerializeField, Min(0f), Tooltip("Extra height so a player jumping through the doorway is still detected.")]
+    private float exitHeightMargin = 2f;
+    [SerializeField, Min(0f), Tooltip("Seconds to keep retrying while another network scene event (e.g. a client still syncing) is in progress.")]
+    private float sceneLoadRetrySeconds = 6f;
     [Header("Exit door motion")]
     [SerializeField, Range(-170f, 170f), Tooltip("Signed hinge angle. Negative opens outward from this lobby.")]
     private float doorOpenAngle = -105f;
@@ -130,6 +137,16 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
         if (!capsule) return player.transform.position;
         Bounds b = capsule.bounds; return new Vector3(b.center.x, b.min.y, b.center.z);
     }
+    // Inside the departure zone or anywhere beyond its outer face (zone +Z points out of the lobby).
+    // Jumping through the doorway or running deep into the corridor still counts as leaving.
+    private bool IsPastDoorway(Vector3 feet)
+    {
+        Vector3 local = exitZone.transform.InverseTransformPoint(feet + Vector3.up * .35f) - exitZone.center;
+        Vector3 half = exitZone.size * .5f;
+        return Mathf.Abs(local.x) <= half.x + exitSideMargin
+            && local.y >= -half.y - .5f && local.y <= half.y + exitHeightMargin
+            && local.z >= -half.z && local.z <= half.z + exitCorridorDepth;
+    }
     private void Update()
     {
         // Every peer animates from the server's synchronized ready state.
@@ -165,15 +182,13 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
             readyMask = mask;
             if (needed > 0 && needed <= pads.Length && players.Count >= needed && assigned.Count >= needed) exitUnlocked = true;
         }
-        if (!exitUnlocked || doorProgress < .98f) { departing = false; return; }
+        // The door collider already blocks the doorway until it has swung open far enough, so the
+        // server does not wait for the hinge animation to finish. Waiting for it made players who
+        // slipped through the opening door and ran past the thin zone never trigger the departure.
+        if (!exitUnlocked) { departing = false; return; }
         int atExit = 0;
         foreach (var player in players)
-        {
-            if (!exitZone) continue;
-            Vector3 local = exitZone.transform.InverseTransformPoint(Feet(player) + Vector3.up * .35f) - exitZone.center;
-            Vector3 half = exitZone.size * .5f;
-            if (Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y && Mathf.Abs(local.z) <= half.z) atExit++;
-        }
+            if (exitZone && IsPastDoorway(Feet(player))) atExit++;
         bool canDepart = atExit > 0 && (!requireEveryoneAtExit || atExit == players.Count);
         if (!canDepart) { departing = false; return; }
         if (!departing) { departing = true; departAt = NetworkManager.ServerTime.Time + departureDelay; }
@@ -190,11 +205,24 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     {
         var session = NetworkManager.GetComponent<MouseNetworkSession>();
         if (session) session.PrepareSceneTransition(); else MouseSceneTransition.Cover();
-        while (!MouseSceneTransition.IsCovered && IsSpawned && NetworkManager && NetworkManager.IsListening) yield return null;
+        // Never hang on the fade: if the overlay somehow cannot reach full black, load anyway.
+        float coverDeadline = Time.unscaledTime + MouseSceneTransition.FadeOutSeconds + 1.5f;
+        while (!MouseSceneTransition.IsCovered && Time.unscaledTime < coverDeadline
+            && IsSpawned && NetworkManager && NetworkManager.IsListening) yield return null;
         yield return new WaitForEndOfFrame();
-        if (!IsSpawned || !IsServer || !NetworkManager || !NetworkManager.IsListening)
-        { sceneTransitionRequested = false; MouseSceneTransition.Reveal(); yield break; }
-        var result = NetworkManager.SceneManager.LoadScene(System.IO.Path.GetFileNameWithoutExtension(gameScene), UnityEngine.SceneManagement.LoadSceneMode.Single);
+        string sceneName = System.IO.Path.GetFileNameWithoutExtension(gameScene);
+        float retryDeadline = Time.unscaledTime + sceneLoadRetrySeconds;
+        SceneEventProgressStatus result;
+        while (true)
+        {
+            if (!IsSpawned || !IsServer || !NetworkManager || !NetworkManager.IsListening)
+            { sceneTransitionRequested = departing = false; MouseSceneTransition.Reveal(); yield break; }
+            result = NetworkManager.SceneManager.LoadScene(sceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            // A joining client's synchronization (or any other scene event) blocks new loads for a moment.
+            // Retry behind the black screen instead of revealing and silently giving up.
+            if (result != SceneEventProgressStatus.SceneEventInProgress || Time.unscaledTime >= retryDeadline) break;
+            yield return new WaitForSecondsRealtime(.25f);
+        }
         if (result != SceneEventProgressStatus.Started)
         {
             sceneTransitionRequested = departing = false;

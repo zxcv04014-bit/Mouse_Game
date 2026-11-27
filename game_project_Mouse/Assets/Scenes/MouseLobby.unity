@@ -6395,7 +6395,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &865421445
 RectTransform:
   m_ObjectHideFlags: 0
@@ -13591,6 +13591,10 @@ MonoBehaviour:
   gameScene: Assets/Scenes/ForestTemple.unity
   departureDelay: 0
   requireEveryoneAtExit: 0
+  exitCorridorDepth: 12
+  exitSideMargin: 0.6
+  exitHeightMargin: 2
+  sceneLoadRetrySeconds: 6
   doorOpenAngle: -90
   doorOpeningSeconds: 1.2
   doorHinge: {fileID: 121821205}

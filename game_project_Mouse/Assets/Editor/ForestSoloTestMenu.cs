@@ -42,6 +42,31 @@ public static class ForestSoloTestMenu
     [MenuItem("Tools/Forest Temple/Solo Test/Teleport/Battle Bridge #F5")]
     private static void Bridge() => Teleport("Battle Bridge", "Q4_SOCKET_NEXT_BRIDGE", "BR_SOCKET_END");
 
+    // Where the battle bridge meets the Medusa temple walkway (the temple island is scaled around that point),
+    // facing the temple door.
+    [MenuItem("Tools/Forest Temple/Solo Test/Teleport/Medusa Temple Path #F3")]
+    private static void MedusaPath()
+    {
+        Transform temple = Find("ForestTemple_MedusaTemple"), door = Find("Medusa Temple Door (to boss room)");
+        if (!temple || !door) { Debug.LogWarning("Forest teleport: the Medusa temple or its door is not in the loaded scene (open ForestTemple)."); return; }
+        float s = temple.localScale.x;
+        Vector3 junction = Mathf.Abs(1f - s) > .01f ? temple.position / (1f - s) : door.position;
+        Vector3 toDoor = Vector3.ProjectOnPlane(door.position - junction, Vector3.up).normalized;
+        Teleport("Medusa temple path", junction - toDoor * (StepIn + 1f), door.position);
+        // Testing skips the plaza fight: unlock the temple door right away (host only).
+        var exit = door.GetComponent<CerberusApproach.CerberusSceneExit>();
+        if (exit && Application.isPlaying)
+        {
+            exit.Arm();
+            foreach (var t in new[] { "Door_Sealed_Red", "Door_Open_Blue" })
+            {
+                var light = door.Find(t);
+                if (light) light.gameObject.SetActive(t == "Door_Open_Blue");
+            }
+            Debug.Log("Forest teleport: Medusa temple door unlocked for testing.");
+        }
+    }
+
     // How far into the zone (meters, toward its exit) players land, so they are clear of the doorway.
     const float StepIn = 2.5f;
     // Height of the player root above the floor, matching the scene's spawn points.

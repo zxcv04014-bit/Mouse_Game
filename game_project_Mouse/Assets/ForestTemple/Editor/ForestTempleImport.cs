@@ -40,6 +40,15 @@ namespace ForestTemple.EditorTools
             mi.importVisibility = false;
             mi.animationType = ModelImporterAnimationType.None;
             mi.addCollider = false;
+            // Stone guardians are rigged and carry their Idle/Spit/Swipe clips (see StoneGuardianSetup).
+            // The Medusa boss too (Idle/Move/Gaze/Strike/Hit/Death, see MedusaTempleSetup step 8); her Blink shape key is kept.
+            string modelPath = assetPath.Replace('\\', '/');
+            if (modelPath.Contains("/ForestTemple/Models/Guardians/") || modelPath.Contains("/ForestTemple/Models/Medusa/") || modelPath.Contains("/ForestTemple/Models/SnakeMinion/"))
+            {
+                mi.importAnimation = true;
+                mi.animationType = ModelImporterAnimationType.Generic;
+                if (modelPath.Contains("/ForestTemple/Models/Medusa/")) mi.importBlendShapes = true;
+            }
             if (!PlayerSettings.bakeCollisionMeshes) PlayerSettings.bakeCollisionMeshes = true;
         }
 

@@ -29,6 +29,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private readonly HashSet<CerberusApproach.CerberusHammerWall> struckCerberusWalls = new HashSet<CerberusApproach.CerberusHammerWall>(); // Cerberus corridor: hammer-only wall
     private readonly HashSet<ForestTemple.ForestGazeTarget> struckGazeTargets = new HashSet<ForestTemple.ForestGazeTarget>(); // gaze bridge rubble
     private readonly HashSet<ForestTemple.ForestGuardianTarget> struckGuardianArmor = new HashSet<ForestTemple.ForestGuardianTarget>(); // bridge plaza: hammer chips guardian armour
+    private readonly HashSet<ForestTemple.MedusaMirror> struckMirrors = new HashSet<ForestTemple.MedusaMirror>(); // Medusa room: any weapon turns a mirror
     private readonly HashSet<NetworkMousePlayer> struckStoneMice = new HashSet<NetworkMousePlayer>(); // gaze bridge: hammer frees stone mice
     private readonly Collider[] overlaps = new Collider[64];
     private readonly RaycastHit[] walls = new RaycastHit[32];
@@ -45,9 +46,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
-        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); pending = true;
+        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); struckMirrors.Clear(); pending = true;
     }
-    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); }
+    public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); struckMirrors.Clear(); }
     public override void OnNetworkDespawn() => CancelStrike();
     private void FixedUpdate()
     {
@@ -92,6 +93,19 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                 Vector3 leverDirection = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
                 if ((leverDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, leverDirection) <= halfAngle)
                     && HasLineOfSight(origin, hit.ClosestPoint(origin), lever.transform)) lever.TryBreak(player);
+            }
+            // Medusa room: any weapon turns a bronze mirror one step.
+            var mirror = hit.GetComponentInParent<ForestTemple.MedusaMirror>();
+            if (mirror && !struckMirrors.Contains(mirror))
+            {
+                Vector3 mirrorPoint = hit.ClosestPoint(origin);
+                Vector3 mirrorDirection = Vector3.ProjectOnPlane(mirrorPoint - origin, Vector3.up);
+                if ((mirrorDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, mirrorDirection) <= halfAngle)
+                    && HasLineOfSight(origin, mirrorPoint, mirror.transform) && mirror.TryTurn(player))
+                {
+                    struckMirrors.Add(mirror);
+                    HitEffectRpc(default, Vector3.zero, Vector3.zero, mirrorPoint, -transform.forward);
+                }
             }
             var hideout = hit.GetComponentInParent<ForestTemple.ForestBeetleHideout>();
             if (hideout)

@@ -79,6 +79,12 @@ namespace ForestTemple
         private Quaternion visualLocalRotation;
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
+        // Rigged model clips (Idle loop, Spit, Swipe). The clip's release frame is lined up with the server wind-up.
+        private Animator animator;
+        private Action animatedAction;
+        private const float SpitReleaseTime = .8f, SwipeHitTime = .6f;
+        private static readonly int IdleState = Animator.StringToHash("Idle"), SpitState = Animator.StringToHash("Spit"), SwipeState = Animator.StringToHash("Swipe");
+
         private struct Spit { public int id; public Vector3 position, velocity, origin; public double ends; }
         private readonly List<Spit> spits = new List<Spit>();
         private int nextSpitId;
@@ -99,6 +105,55 @@ namespace ForestTemple
             eyeMaterials = new Material[eyes != null ? eyes.Length : 0];
             for (int i = 0; i < eyeMaterials.Length; i++) if (eyes[i]) eyeMaterials[i] = eyes[i].material;
             if (weakPoint) coreMaterial = weakPoint.material;
+            if (visual) animator = visual.GetComponentInChildren<Animator>(true);
+        }
+
+        private void UpdateAnimator(Action a, bool stunned, double now)
+        {
+            if (!animator || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            // A sleeping statue holds still; stunned it sways slowly; otherwise normal speed.
+            float baseSpeed = !awake.Value || defeated.Value ? 0f : stunned ? .35f : 1f;
+            if (a != animatedAction)
+            {
+                animatedAction = a;
+                if (a == Action.Spit || a == Action.Swipe)
+                {
+                    float release = a == Action.Spit ? SpitReleaseTime : SwipeHitTime;
+                    float windup = a == Action.Spit ? spitWindup : meleeWindup;
+                    animator.speed = release / Mathf.Max(.05f, windup);
+                    // Network delay: start the clip where the wind-up already is (in clip seconds).
+                    float clipTime = Mathf.Max(0f, (float)(now - actionStarted.Value)) * animator.speed;
+                    float length = ClipLength(a == Action.Spit ? "Spit" : "Swipe");
+                    animator.Play(a == Action.Spit ? SpitState : SwipeState, 0, length > 0f ? Mathf.Clamp01(clipTime / length) : 0f);
+                    return;
+                }
+                if (stunned) animator.CrossFade(IdleState, .1f, 0); // interrupted by an arrow
+            }
+            var info = animator.GetCurrentAnimatorStateInfo(0);
+            if (info.shortNameHash == IdleState && !animator.IsInTransition(0)) animator.speed = baseSpeed;
+
+            // Idle ↔ Move blend from how fast the guardian actually slides (works on clients too: it reads the synced transform).
+            float dt = Time.deltaTime;
+            Vector3 position = transform.position;
+            if (dt > 0f && hasLastPosition)
+            {
+                float measured = Flat(position - lastPosition).magnitude / dt;
+                glideSpeed = Mathf.Lerp(glideSpeed, measured, 1f - Mathf.Exp(-10f * dt));
+            }
+            lastPosition = position; hasLastPosition = true;
+            if (!awake.Value) glideSpeed = 0f; // ignore the reset teleport back home
+            animator.SetFloat(SpeedParam, Mathf.Clamp01(glideSpeed / Mathf.Max(.1f, moveSpeed)));
+        }
+
+        private Vector3 lastPosition;
+        private bool hasLastPosition;
+        private float glideSpeed;
+        private static readonly int SpeedParam = Animator.StringToHash("Speed");
+
+        private float ClipLength(string clipName)
+        {
+            foreach (var c in animator.runtimeAnimatorController.animationClips) if (c && c.name == clipName) return c.length;
+            return 0f;
         }
 
         public override void OnNetworkSpawn()
@@ -361,9 +416,15 @@ namespace ForestTemple
             {
                 int shown = armorHits <= 0 ? 0 : Mathf.CeilToInt(armorPieces.Length * armorLeft.Value / (float)armorHits);
                 for (int i = 0; i < armorPieces.Length; i++)
-                    if (armorPieces[i] && armorPieces[i].activeSelf != (i < shown)) armorPieces[i].SetActive(i < shown);
+                {
+                    if (!armorPieces[i] || armorPieces[i].activeSelf == (i < shown)) continue;
+                    // A plate breaking during the fight flies off as debris; resets just put it back.
+                    if (i >= shown && awake.Value) ForestArmorDebris.Spawn(armorPieces[i], transform, transform.lossyScale.y);
+                    armorPieces[i].SetActive(i < shown);
+                }
             }
 
+            UpdateAnimator(a, stunned, now);
             if (!visual) return;
             crumble = Mathf.MoveTowards(crumble, defeated.Value ? 1f : 0f, dt / (defeated.Value ? .9f : .05f));
             if (bodyColliders != null) foreach (var c in bodyColliders) if (c && c.enabled == defeated.Value) c.enabled = !defeated.Value;
@@ -372,6 +433,7 @@ namespace ForestTemple
             swipeFlash = Mathf.Max(0f, swipeFlash - dt);
             float lean = a == Action.Swipe && !stunned ? -12f : a == Action.Spit && !stunned ? -8f : 0f;
             if (swipeFlash > 0f) lean = 25f * (swipeFlash / .25f);
+            if (animator) lean = 0f; // the rigged clips do the wind-up and strike
             float wobble = stunned ? Mathf.Sin(Time.time * 9f) * 9f : 0f;
             visual.localRotation = visualLocalRotation * Quaternion.Euler(lean + (stunned ? 14f : 0f), 0f, wobble);
             visual.localScale = visualScale * (1f - .6f * crumble);

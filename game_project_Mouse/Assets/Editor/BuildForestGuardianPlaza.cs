@@ -422,6 +422,8 @@ public static class BuildForestGuardianPlaza
             gs.FindProperty("meleeDamage").intValue = 2;
         }
         gs.ApplyModifiedPropertiesWithoutUndo();
+        // Swap the primitive placeholder body for the stone guardian model (when its prefabs have been built).
+        ForestTemple.EditorTools.StoneGuardianSetup.ApplyTo(guardian);
         return guardian;
     }
 

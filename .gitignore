@@ -116,3 +116,29 @@ $RECYCLE.BIN/
 /ArtEdits/MouseRunHandsClear/
 /ArtEdits/MouseRunOriginalArms/
 /ArtEdits/MouseRunRelaxedArms/
+
+# Blender autosave backups anywhere (Snake_Rigged.blend1 etc.)
+*.blend[1-9]
+*.blend@
+
+# Generic backup / merge leftovers
+*.bak
+*.orig
+*~
+
+# Empty local backup folder
+/unity-trace-dll-backup/
+
+# Blender review renders for new boss/guardian work (keep .blend, .fbx, textures, scripts)
+/ArtEdits/Medusa/*.png
+/ArtEdits/MedusaTemple/
+/ArtEdits/StoneGuardian/Unity_*.png
+/ArtEdits/StoneGuardian/Anim_*.png
+/ArtEdits/StoneGuardian/*_parts_on_off.png
+/ArtEdits/CatCerberus/Game_Preview.png
+
+# Vefects demo content (keep only M_Grid.mat, used by VFX_Arrow_Shot.prefab)
+/game_project_Mouse/Assets/Vefects/Smoke Bombs VFX/Demo/
+/game_project_Mouse/Assets/Vefects/Smoke Bombs VFX/Demo.meta
+/game_project_Mouse/Assets/Vefects/Anime Stylized VFX/Demo/Resources/Textures/
+/game_project_Mouse/Assets/Vefects/Anime Stylized VFX/Demo/Resources/Textures.meta
