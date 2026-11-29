@@ -6,7 +6,7 @@ namespace CerberusBossRoom
     /// <summary>
     /// Cerberus boss room: the boss door opens once every connected player stands in front of it
     /// (inside the gather zone) for <see cref="gatherHoldSeconds"/>. Server decides, all clients animate.
-    /// No quests are required. The three side rooms of the castle are sealed in the level geometry.
+    /// If a <see cref="CerberusKeyRing"/> is assigned, all Cerberus keys (armory, library, bell room) are needed first.
     /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(NetworkObject))]
     public sealed class CerberusBossGatherDoor : NetworkBehaviour
@@ -21,6 +21,9 @@ namespace CerberusBossRoom
         [SerializeField, Min(0f)] private float gatherHoldSeconds = 1f;
         [SerializeField, Tooltip("Optional feedback objects (e.g. a light) shown while the door is closed / open.")]
         private GameObject[] showWhenClosed = new GameObject[0], showWhenOpen = new GameObject[0];
+        [SerializeField, Tooltip("Optional: the door stays shut until every key of this ring is collected.")]
+        private CerberusKeyRing keyRing;
+        [SerializeField, Min(1f)] private float hintDistance = 14f;
 
         private readonly NetworkVariable<bool> open = new NetworkVariable<bool>();
         private Quaternion leftBase, rightBase;
@@ -63,6 +66,7 @@ namespace CerberusBossRoom
             Feedback(t > .01f);
 
             if (!IsSpawned || !IsServer || open.Value || !gatherZone) return;
+            if (keyRing && !keyRing.AllCollected) { gatherSince = -1f; return; }
             int total = 0, inside = 0;
             foreach (var client in NetworkManager.ConnectedClients.Values)
             {
@@ -83,6 +87,19 @@ namespace CerberusBossRoom
             shownInit = true; lastShown = isOpen;
             if (showWhenClosed != null) foreach (var g in showWhenClosed) if (g) g.SetActive(!isOpen);
             if (showWhenOpen != null) foreach (var g in showWhenOpen) if (g) g.SetActive(isOpen);
+        }
+
+        private void OnGUI()
+        {
+            if (!IsSpawned || open.Value || !gatherZone) return;
+            var me = MouseNetworkSession.LocalPlayer; if (!me) return;
+            Vector3 c = gatherZone.transform.TransformPoint(gatherZone.center);
+            Vector3 d = me.transform.position - c; d.y = 0f;
+            if (d.magnitude > hintDistance) return;
+            string msg = keyRing && !keyRing.AllCollected
+                ? "굳게 잠긴 보스 문… 케르베로스 열쇠가 필요하다 (" + keyRing.CollectedCount + " / " + keyRing.KeyCount + ")"
+                : "모두 문 앞에 모이면 문이 열린다";
+            CerberusPuzzleUtil.Prompt(msg);
         }
 
         [ContextMenu("Test: open now (Play mode, host)")]
