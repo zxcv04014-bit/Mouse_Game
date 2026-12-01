@@ -92,7 +92,9 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
             {
                 Vector3 leverDirection = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
                 if ((leverDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, leverDirection) <= halfAngle)
-                    && HasLineOfSight(origin, hit.ClosestPoint(origin), lever.transform)) lever.TryBreak(player);
+                    // The teammate holding the lever stands right next to it: other mice never block this hit.
+                    && HasLineOfSight(origin, hit.ClosestPoint(origin), lever.transform, ignorePlayers: true) && lever.TryBreak(player))
+                    HitEffectRpc(default, Vector3.zero, Vector3.zero, hit.ClosestPoint(origin), -transform.forward);
             }
             // Medusa room: any weapon turns a bronze mirror one step.
             var mirror = hit.GetComponentInParent<ForestTemple.MedusaMirror>();
@@ -202,7 +204,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         if (root) root.Play(true);
         Destroy(effect, lifetime + .1f);
     }
-    private bool HasLineOfSight(Vector3 origin, Vector3 point, Transform target)
+    private bool HasLineOfSight(Vector3 origin, Vector3 point, Transform target, bool ignorePlayers = false)
     {
         Vector3 delta = point - origin; float distance = delta.magnitude;
         if (distance < .02f) return true;
@@ -211,6 +213,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         {
             var hit = walls[i];
             if (hit.collider.transform.IsChildOf(transform) || hit.collider.transform.IsChildOf(target)) continue;
+            if (ignorePlayers && hit.collider.GetComponentInParent<NetworkMousePlayer>()) continue;
             if (hit.distance < distance - .02f) return false;
         }
         return true;

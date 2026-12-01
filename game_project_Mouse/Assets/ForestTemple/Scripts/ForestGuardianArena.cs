@@ -22,6 +22,8 @@ namespace ForestTemple
         [SerializeField] private ForestStoneGuardian[] waveTwo;
         [SerializeField, Min(0f)] private float waveTwoDelay = 1.5f;
         [SerializeField, Min(1f)] private float resetWhenEmptySeconds = 6f;
+        [SerializeField, Min(1f), Tooltip("When the fight starts, players still outside the plaza are pulled in onto a ring this far (m) from the centre, so nobody is locked out by the seals.")]
+        private float gatherRingRadius = 3.5f;
 
         [Header("After the fight: the temple entrance leads to the boss room scene")]
         [SerializeField, Tooltip("Scene exit at the Medusa temple door. Armed only once both waves are cleared.")]
@@ -120,6 +122,55 @@ namespace ForestTemple
             emptySince = -1; waveOneClearedAt = -1;
             foreach (var g in waveOne) if (g) g.WakeUp();
             phase.Value = (byte)Phase.WaveOne;
+            GatherOutsidePlayers();
+        }
+
+        // Height of the player root above the floor, matching the scene's spawn points.
+        private const float PlayerRootHeight = 1.5f;
+
+        // Multiplayer: the seals close as soon as one mouse walks in. Everyone else (alive) who is not inside the plaza
+        // is moved onto a ring around the centre, facing it, so the whole party fights together instead of being locked out.
+        private void GatherOutsidePlayers()
+        {
+            var outside = new System.Collections.Generic.List<MouseOwnerNetworkTransform>();
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (!client.PlayerObject || !client.PlayerObject.TryGetComponent(out NetworkMousePlayer p) || !p.IsAlive) continue;
+                Vector3 offset = p.transform.position - center.position;
+                bool inside = Mathf.Abs(offset.y) <= 4f && new Vector2(offset.x, offset.z).magnitude <= radius;
+                if (inside || !client.PlayerObject.TryGetComponent(out MouseOwnerNetworkTransform sync)) continue;
+                outside.Add(sync);
+            }
+            if (outside.Count == 0) return;
+
+            float ring = Mathf.Min(gatherRingRadius, radius - 1f);
+            for (int i = 0; i < outside.Count; i++)
+            {
+                // Spread evenly, starting across the bridge axis (away from the two seal lines).
+                float angle = 90f + 360f * i / outside.Count;
+                Vector3 dir = Quaternion.AngleAxis(angle, Vector3.up) * Vector3.ProjectOnPlane(center.forward, Vector3.up).normalized;
+                if (dir.sqrMagnitude < .01f) dir = Vector3.right;
+                Vector3 spot = center.position + dir * ring;
+                // Slide toward the centre until the spot is clear of guardians and props.
+                for (float r = ring; r >= 0f; r -= .75f)
+                {
+                    spot = center.position + dir * r;
+                    if (Physics.Raycast(spot + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 10f, ~0, QueryTriggerInteraction.Ignore))
+                        spot.y = hit.point.y;
+                    if (!Physics.CheckCapsule(spot + Vector3.up * .45f, spot + Vector3.up * 1.4f, .3f, ~0, QueryTriggerInteraction.Ignore)) break;
+                }
+                Vector3 look = Vector3.ProjectOnPlane(center.position - spot, Vector3.up);
+                Quaternion facing = look.sqrMagnitude > .01f ? Quaternion.LookRotation(look, Vector3.up) : Quaternion.LookRotation(-dir, Vector3.up);
+                outside[i].MoveToSceneSpawnRpc(spot + Vector3.up * PlayerRootHeight, facing);
+            }
+        }
+
+        /// <summary>Server only: treats the plaza as cleared (seals lift, temple door armed) on every client. Used by the solo test shortcut.</summary>
+        public void ForceClearOnServer()
+        {
+            if (!IsSpawned || !IsServer) return;
+            emptySince = -1; waveOneClearedAt = -1;
+            phase.Value = (byte)Phase.Cleared;
         }
 
         private void ResetArena()

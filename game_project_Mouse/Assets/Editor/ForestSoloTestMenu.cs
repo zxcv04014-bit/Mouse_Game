@@ -53,11 +53,14 @@ public static class ForestSoloTestMenu
         Vector3 junction = Mathf.Abs(1f - s) > .01f ? temple.position / (1f - s) : door.position;
         Vector3 toDoor = Vector3.ProjectOnPlane(door.position - junction, Vector3.up).normalized;
         Teleport("Medusa temple path", junction - toDoor * (StepIn + 1f), door.position);
-        // Testing skips the plaza fight: unlock the temple door right away (host only).
+        // Testing skips the plaza fight: unlock the temple door right away. Going through the networked plaza state
+        // (server) arms the exit and opens the door on every client, not only on the host.
         var exit = door.GetComponent<CerberusApproach.CerberusSceneExit>();
         if (exit && Application.isPlaying)
         {
-            exit.Arm();
+            var arena = Object.FindFirstObjectByType<ForestTemple.ForestGuardianArena>();
+            if (arena && arena.IsSpawned && arena.IsServer) arena.ForceClearOnServer();
+            else exit.Arm();
             foreach (var t in new[] { "Door_Sealed_Red", "Door_Open_Blue" })
             {
                 var light = door.Find(t);
