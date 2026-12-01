@@ -72,7 +72,16 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private bool stopMovementDuringHammerAttack = true;
     [SerializeField, Range(.1f, 1f), Tooltip("Portion of each strike during which movement and new jumps are blocked.")]
     private float hammerMovementLockFraction = .9f;
-    public bool IsAttackMovementLocked => IsPetrified || IsHammerChargeMovementLocked || (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
+    private bool IsMedusaIntroLocked
+    {
+        get
+        {
+            var intro = ForestTemple.MedusaApproach.Active;
+            return intro && intro.gameObject.scene == gameObject.scene && intro.IsIntroPlaying;
+        }
+    }
+
+    public bool IsAttackMovementLocked => IsMedusaIntroLocked || IsPetrified || IsMedusaBound || IsHammerChargeMovementLocked || (HasBow && GetComponent<MouseBowCombat>() && GetComponent<MouseBowCombat>().IsMovementLocked) || HasWeapon && swingRemaining > 0f
         && (HasHammer ? stopMovementDuringHammerAttack && swingRemaining > currentSwingDuration * (1f - hammerMovementLockFraction)
             : useAuthoredSwordAnimations && stopMovementDuringSwordAttack && swingRemaining > currentSwingDuration * (1f - swordMovementLockFraction));
     private int hammerAttackLayer = -1;
@@ -464,6 +473,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             nearbyEquipmentRack = null;
             return;
         }
+        TryGrabStoneMouse();
         nearbyEquipmentRack = LobbyEquipmentRack.FindNearest(this);
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && equipmentInteractKey != Key.None

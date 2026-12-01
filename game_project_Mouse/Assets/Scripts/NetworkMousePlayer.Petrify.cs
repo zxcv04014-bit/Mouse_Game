@@ -8,6 +8,16 @@ public sealed partial class NetworkMousePlayer
 {
     private readonly NetworkVariable<bool> petrified = new NetworkVariable<bool>();
     private double petrifiedUntil;
+    private readonly NetworkVariable<double> medusaBoundUntil = new NetworkVariable<double>();
+    private bool IsMedusaBound => IsSpawned && gameObject.scene.name == "MedusaBossRoom" &&
+        NetworkManager.ServerTime.Time < medusaBoundUntil.Value;
+
+    public bool ServerApplyMedusaBind(float seconds)
+    {
+        if (!IsServer || !IsAlive || IsPetrified || IsMedusaBound || gameObject.scene.name != "MedusaBossRoom") return false;
+        medusaBoundUntil.Value = NetworkManager.ServerTime.Time + seconds;
+        return true;
+    }
     private Vector3 petrifyReturnPosition;
     private Quaternion petrifyReturnRotation;
     private bool petrifyHasReturn, petrifyShown;
@@ -43,6 +53,50 @@ public sealed partial class NetworkMousePlayer
             sync.MoveToSceneSpawnRpc(petrifyReturnPosition, petrifyReturnRotation);
         petrifyHasReturn = false;
         return true;
+    }
+
+    public bool ServerPetrifyInPlace(float seconds)
+    {
+        if (!ServerPetrify(seconds, transform.position, transform.rotation)) return false;
+        petrifyHasReturn = false;
+        return true;
+    }
+
+    private bool CanRescueStoneMouse(NetworkMousePlayer target)
+    {
+        if (!target || target == this || !target.IsPetrified || IsPetrified || !IsAlive || HasWeapon ||
+            gameObject.scene.name != "MedusaBossRoom") return false;
+        Vector3 chest = transform.position + Vector3.up * .8f;
+        Vector3 delta = target.transform.position + Vector3.up * .8f - chest;
+        if (delta.sqrMagnitude > 1.75f * 1.75f || Vector3.Angle(transform.forward,
+                Vector3.ProjectOnPlane(delta, Vector3.up)) > 70f) return false;
+        foreach (var hit in Physics.RaycastAll(chest, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            if (!hit.collider.transform.IsChildOf(transform) && !hit.collider.transform.IsChildOf(target.transform))
+                return false;
+        return true;
+    }
+
+    private void TryGrabStoneMouse()
+    {
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        if (mouse == null || !mouse.leftButton.wasPressedThisFrame || HasWeapon || gameObject.scene.name != "MedusaBossRoom")
+            return;
+        NetworkMousePlayer nearest = null;
+        float best = float.PositiveInfinity;
+        foreach (var obj in NetworkManager.SpawnManager.SpawnedObjectsList)
+        {
+            if (!obj.IsPlayerObject || !obj.TryGetComponent(out NetworkMousePlayer target) || !CanRescueStoneMouse(target)) continue;
+            float distance = (target.transform.position - transform.position).sqrMagnitude;
+            if (distance < best) { best = distance; nearest = target; }
+        }
+        if (nearest) GrabStoneMouseRpc(nearest.NetworkObject);
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    private void GrabStoneMouseRpc(NetworkObjectReference reference)
+    {
+        if (reference.TryGet(out var obj, NetworkManager) && obj.TryGetComponent(out NetworkMousePlayer target) &&
+            CanRescueStoneMouse(target)) target.ServerUnpetrify(false);
     }
 
     private void UpdatePetrify()

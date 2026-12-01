@@ -172,6 +172,7 @@ public class PlayerFreeCamera : MonoBehaviour
         pitch = viewPitch;
         focusPoint = target.position + targetOffset;
         viewSettingsChanged = false;
+        allowedCameraDistance = float.PositiveInfinity;
         ApplyPose();
     }
 
@@ -181,6 +182,14 @@ public class PlayerFreeCamera : MonoBehaviour
         if (!Application.isPlaying)
         {
             if (previewInEditor) SnapToTarget();
+            return;
+        }
+        var intro = ForestTemple.MedusaApproach.Active;
+        if (intro && intro.gameObject.scene == target.gameObject.scene &&
+            intro.TryGetCloseUp(out Vector3 closeUpPosition, out Quaternion closeUpRotation))
+        {
+            transform.SetPositionAndRotation(closeUpPosition, closeUpRotation);
+            if (viewCamera) viewCamera.fieldOfView = 43f;
             return;
         }
         if (viewSettingsChanged) SnapToTarget();
@@ -225,6 +234,33 @@ public class PlayerFreeCamera : MonoBehaviour
         ApplyPose();
     }
 
+    [SerializeField] private bool avoidWalls;
+    private readonly RaycastHit[] cameraHits = new RaycastHit[24];
+    private float allowedCameraDistance = float.PositiveInfinity;
+
+    private Vector3 KeepCameraOutOfWalls(Vector3 desired)
+    {
+        Vector3 anchor = target.position + targetOffset;
+        Vector3 displacement = desired - anchor;
+        float length = displacement.magnitude;
+        if (length < .001f) return desired;
+        Vector3 direction = displacement / length;
+        float nearHalfHeight = viewCamera.nearClipPlane * Mathf.Tan(viewCamera.fieldOfView * .5f * Mathf.Deg2Rad);
+        float radius = Mathf.Max(.19f, nearHalfHeight * Mathf.Sqrt(1f + viewCamera.aspect * viewCamera.aspect));
+        int count = Physics.SphereCastNonAlloc(anchor, radius, direction, cameraHits, length, ~0, QueryTriggerInteraction.Ignore);
+        float limit = length;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = cameraHits[i];
+            if (!hit.collider || hit.collider.transform.IsChildOf(target) ||
+                hit.collider.GetComponentInParent<NetworkMousePlayer>()) continue;
+            limit = Mathf.Min(limit, Mathf.Max(0f, hit.distance - .07f));
+        }
+        if (limit < allowedCameraDistance) allowedCameraDistance = limit;
+        else allowedCameraDistance = Mathf.MoveTowards(allowedCameraDistance, limit, 6f * Time.unscaledDeltaTime);
+        return anchor + direction * allowedCameraDistance;
+    }
+
     private void ApplyPose()
     {
         if (!viewCamera) viewCamera = GetComponent<Camera>();
@@ -236,6 +272,7 @@ public class PlayerFreeCamera : MonoBehaviour
         Vector3 offset = Vector3.Lerp(rotation * viewOffset, shoulderOffset, zoom);
         float cameraDistance = Mathf.Lerp(distance, bowAimDistance, zoom);
         Vector3 position = focusPoint + offset - rotation * Vector3.forward * cameraDistance;
+        if (avoidWalls && Application.isPlaying) position = KeepCameraOutOfWalls(position);
         transform.SetPositionAndRotation(position, rotation * Quaternion.Euler(-BowRecoil(), 0f, 0f));
     }
 }

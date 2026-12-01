@@ -144,6 +144,7 @@ public sealed class MouseGrabber : MonoBehaviour
         if (intoObject < 0f) body.linearVelocity -= direction * intoObject;
     }
 
+    private NetworkMousePlayer networkPlayer;
     private Rigidbody body;
     private GrabbableObject heldObject;
     private readonly RaycastHit[] hits = new RaycastHit[32];
@@ -174,10 +175,11 @@ public sealed class MouseGrabber : MonoBehaviour
 
     private void Update()
     {
+        if (!networkPlayer) networkPlayer = GetComponent<NetworkMousePlayer>();
         var mouse = Mouse.current;
         if (mouse == null || !mouse.leftButton.isPressed) gripBrokenUntilRelease = false;
         var orbitCamera = interactionCamera ? interactionCamera.GetComponent<PlayerFreeCamera>() : null;
-        if (!Application.isFocused || MouseRoomMenuView.CapturesGameplayInput || Time.timeScale <= 0f || mouse == null || !mouse.leftButton.isPressed
+        if ((networkPlayer && networkPlayer.IsPetrified) || !Application.isFocused || MouseRoomMenuView.CapturesGameplayInput || Time.timeScale <= 0f || mouse == null || !mouse.leftButton.isPressed
             || orbitCamera && orbitCamera.IsViewInputSuspended || gripBrokenUntilRelease)
         {
             reachRequested = false;
