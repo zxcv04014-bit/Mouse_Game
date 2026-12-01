@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 namespace ForestTemple.EditorTools
 {
     /// <summary>
-    /// Stone picture signs at the start of each forest temple zone (ForestZoneSign: [E] shows the picture full screen
+    /// Wood-framed picture signs at the start of each forest temple zone (ForestZoneSign: [E] shows the picture full screen
     /// on that player's screen). Each sign stands beside the path a few metres past the zone's entry socket, facing
     /// players as they arrive. Pictures: Assets/ForestTemple/Textures/Signs. Running it again rebuilds them.
     /// </summary>
@@ -132,6 +132,102 @@ namespace ForestTemple.EditorTools
             so.FindProperty("title").stringValue = z.title;
             so.FindProperty("anchor").objectReferenceValue = board;
             so.ApplyModifiedPropertiesWithoutUndo();
+            ApplyWoodStyle(root, board);
+        }
+
+        [MenuItem("Tools/Forest Temple/Zone Signs/Restyle Existing Signs")]
+        public static void RestyleExistingSigns()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (EditorApplication.isPlaying || scene.name != "ForestTemple") return;
+            var group = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+            if (!group) return;
+            foreach (Transform sign in group.transform)
+            {
+                var board = sign.Find("Sign Board");
+                if (board) ApplyWoodStyle(sign, board);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        static void ApplyWoodStyle(Transform root, Transform board)
+        {
+            const string modelMaterials = "Assets/ForestTemple/Models/Materials/";
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(modelMaterials + "EN_Rail_Wood.mat");
+            var bark = AssetDatabase.LoadAssetAtPath<Material>(modelMaterials + "EN15_Sculpted_Bark.mat") ?? wood;
+            var bronze = AssetDatabase.LoadAssetAtPath<Material>(modelMaterials + "Aged_Bronze.mat");
+            var rope = AssetDatabase.LoadAssetAtPath<Material>("Assets/CerberusApproach/Models/Materials/M_Rope.mat");
+            var cloth = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/SignRibbon.mat");
+            if (!cloth)
+            {
+                cloth = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                cloth.SetColor("_BaseColor", new Color(.57f, .16f, .105f));
+                cloth.SetFloat("_Smoothness", .05f);
+                AssetDatabase.CreateAsset(cloth, MatDir + "/SignRibbon.mat");
+            }
+
+            var old = root.Find("Wooden Sign Details");
+            if (old) Undo.DestroyObjectImmediate(old.gameObject);
+            var details = new GameObject("Wooden Sign Details").transform;
+            Undo.RegisterCreatedObjectUndo(details.gameObject, "Wooden sign");
+            details.SetParent(root, false);
+            details.gameObject.isStatic = true;
+
+            var baseStone = root.Find("Sign Base");
+            if (baseStone) { Undo.RecordObject(baseStone.gameObject, "Hide stone base"); baseStone.gameObject.SetActive(false); }
+            Undo.RecordObject(board.GetComponent<Renderer>(), "Wooden sign board");
+            board.GetComponent<Renderer>().sharedMaterial = wood;
+            var legs = root.Cast<Transform>().Where(t => t.name == "Sign Leg").OrderBy(t => t.localPosition.x).ToArray();
+            for (int i = 0; i < legs.Length; i++)
+            {
+                var leg = legs[i];
+                Undo.RecordObjects(new Object[] { leg, leg.GetComponent<Renderer>() }, "Wooden sign posts");
+                leg.localPosition = new Vector3(leg.localPosition.x, .84f, -.12f);
+                leg.localScale = new Vector3(.25f, 1.75f + .15f * i, .27f);
+                leg.localRotation = Quaternion.Euler(0f, 9f * (i == 0 ? -1f : 1f), i == 0 ? -2f : 3f);
+                leg.GetComponent<Renderer>().sharedMaterial = bark;
+                Prim(PrimitiveType.Cube, details, "Split post top", new Vector3(leg.localPosition.x + .055f, 1.72f + .075f * i, -.13f),
+                    new Vector3(.115f, .18f, .185f), Quaternion.Euler(7f, i * 12f, -12f), bark, false);
+            }
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Planks frame the existing puzzle illustration without covering it.
+                float y = BoardY + side * BoardH * .5f;
+                for (int piece = 0; piece < 3; piece++)
+                {
+                    float x = (piece - 1) * .9f;
+                    Prim(PrimitiveType.Cube, details, "Rough frame plank", new Vector3(x,y + .028f * side,-side * .068f + .11f),
+                        new Vector3(.91f,.095f + piece * .014f,.15f), Quaternion.Euler(0f, piece == 1 ? 2f : -3f, (piece - 1) * 3f * side), bark, false);
+                }
+                foreach (float x in new[] { -1.23f, 1.23f })
+                    Prim(PrimitiveType.Sphere, details, "Bronze tack", new Vector3(x, y - .045f * side, .13f - side * .061f),
+                        new Vector3(.084f,.084f,.056f), Quaternion.identity, bronze, false);
+            }
+
+            foreach (float x in new[] { -.95f, .95f })
+                foreach (float y in new[] { .49f, 1.62f })
+                {
+                    var a = new Vector3(x-.15f,y-.065f,.043f);
+                    var b = new Vector3(x+.15f,y+.065f,.043f);
+                    Lash(details, a, b, rope);
+                    Lash(details, new Vector3(a.x,b.y,.055f), new Vector3(b.x,a.y,.055f), rope);
+                    Lash(details, a + Vector3.up * .045f, b + Vector3.up * .045f, rope);
+                }
+
+            Prim(PrimitiveType.Sphere, details, "Ribbon knot", new Vector3(1.01f,.49f,.105f),
+                new Vector3(.17f,.14f,.11f), Quaternion.Euler(0f,0f,20f), cloth, false);
+            Prim(PrimitiveType.Cube, details, "Ribbon long tail", new Vector3(1.135f,.285f,.13f),
+                new Vector3(.14f,.46f,.026f), Quaternion.Euler(8f,-12f,18f), cloth, false);
+            Prim(PrimitiveType.Cube, details, "Ribbon short tail", new Vector3(1.065f,.317f,.088f),
+                new Vector3(.115f,.35f,.024f), Quaternion.Euler(-12f,8f,-7f), cloth, false);
+        }
+
+        static void Lash(Transform parent, Vector3 start, Vector3 end, Material rope)
+        {
+            var delta = end - start;
+            Prim(PrimitiveType.Cylinder, parent, "Twine lashing", (start + end) * .5f,
+                new Vector3(.042f, delta.magnitude * .5f, .042f), Quaternion.FromToRotation(Vector3.up, delta), rope, false);
         }
 
         static Transform Prim(PrimitiveType type, Transform parent, string name, Vector3 pos, Vector3 scale, Quaternion rot, Material mat, bool collider)
