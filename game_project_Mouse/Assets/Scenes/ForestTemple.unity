@@ -636043,6 +636043,7 @@ MonoBehaviour:
   sensitivity: 0.15
   zoomSpeed: 0.01
   followSharpness: 12
+  avoidWalls: 0
 --- !u!114 &961739755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1223862,8 +1223863,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 9.383493, y: 3, z: 3.5}
-  m_Center: {x: 0, y: 1.2, z: 6.25}
+  m_Size: {x: 9.383493, y: 3.4, z: 6.2}
+  m_Center: {x: 0, y: 1.4, z: 4.6}
 --- !u!4 &1868235801
 Transform:
   m_ObjectHideFlags: 0

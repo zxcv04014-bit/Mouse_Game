@@ -7,8 +7,8 @@ namespace ForestTemple
     /// Forest temple (default): once the scene exit behind it is open (the guardian plaza is cleared), the two leaves
     /// swing inwards as soon as a mouse comes close, and the barrier in the doorway goes away. Players walk into the
     /// dark passage behind it, where the scene exit takes everyone to the boss room.
-    /// Boss room (closeOnStart): the same door stands open behind the arriving players and swings shut after a moment,
-    /// so the room starts where the forest door left off.
+    /// Boss room (closeOnStart): the same door is already shut behind the arriving players (with showClosingOnStart it
+    /// instead stands open and swings shut after a moment).
     /// Runs the same way on every client (the exit is armed on all of them by ForestGuardianArena), so no extra
     /// network state is needed.
     /// </summary>
@@ -23,8 +23,10 @@ namespace ForestTemple
         [SerializeField, Min(.1f), Tooltip("Seconds for the leaves to swing fully open.")] private float openSeconds = 1.6f;
         [SerializeField] private AudioSource openSound;
 
-        [Header("Boss room: start open, then shut behind the players")]
-        [SerializeField] private bool closeOnStart;
+        [Header("Boss room: the door behind the arriving players")]
+        [SerializeField, Tooltip("Boss room side of the door: it never opens.")] private bool closeOnStart;
+        [SerializeField, Tooltip("Boss room only: start open and swing shut after closeDelay. Off = already shut when players arrive.")]
+        private bool showClosingOnStart;
         [SerializeField, Min(0f), Tooltip("Seconds after the scene starts before the door swings shut.")] private float closeDelay = 2f;
         [SerializeField, Min(.1f)] private float closeSeconds = 2.4f;
 
@@ -37,7 +39,7 @@ namespace ForestTemple
 
         private void Awake()
         {
-            progress = closeOnStart ? 1f : 0f;
+            progress = closeOnStart && showClosingOnStart ? 1f : 0f;
             closeAt = Time.time + closeDelay;
             if (barrier) barrier.enabled = true;
             Apply(progress);
