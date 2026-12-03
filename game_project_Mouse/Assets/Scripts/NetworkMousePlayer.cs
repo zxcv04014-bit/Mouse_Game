@@ -159,6 +159,11 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     [SerializeField, Tooltip("Normalized blade swing start for strikes 1, 2 and 3, separate from damage contact.")]
     private Vector3 swordEffectStartPoints = new Vector3(16f / 68f, 15f / 39f, 30f / 73f);
     [SerializeField] private Vector3 swordEffectEndPoints = new Vector3(41f / 68f, 37f / 39f, 42f / 73f);
+    [Header("Sword swing sound")]
+    [SerializeField] private AudioClip swordSwingSound;
+    [SerializeField, Range(0f, 1f)] private float swordSwingVolume = .7f;
+    [SerializeField, Tooltip("Random pitch range per swing so combo hits do not sound identical.")]
+    private Vector2 swordSwingPitch = new Vector2(.95f, 1.08f);
     [Header("Hammer slash")]
     [SerializeField] private GameObject hammerSlashEffect;
     [SerializeField] private Transform hammerTrailStart, hammerTrailEnd;
@@ -180,6 +185,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private int swordTrailStep;
     [SerializeField] private bool swordSlashParticles = true;
     private bool swordSlashParticlesPlayed;
+    private bool swordSwingSoundPlayed;
     [Header("Sword attack")]
     [SerializeField] private AnimationClip[] swordAttackClips = new AnimationClip[1];
     [SerializeField, HideInInspector] private int swordComboLength = 1;
@@ -782,7 +788,16 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         float start = currentSwingDuration * Mathf.Clamp01(swordEffectStartPoints[strike]);
         float end = currentSwingDuration * Mathf.Clamp01(swordEffectEndPoints[strike]);
         if (currentSwingDuration - swingRemaining >= start)
+        {
+            // Runs on every client (SwingRpc starts the swing everywhere), so everyone hears the whoosh with the slash.
+            if (!swordSwingSoundPlayed)
+            {
+                swordSwingSoundPlayed = true;
+                GameSfx.PlayAt(swordSwingSound, authoredSwordVisual.transform.position, swordSwingVolume,
+                    Random.Range(swordSwingPitch.x, swordSwingPitch.y));
+            }
             PlayOriginalWeaponSlash(false, end - start);
+        }
     }
 
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)] private void SwingRpc(int step, float duration)
@@ -792,6 +807,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         swordTrailStep = step;
         hammerSpinBurst = null;
         swordSlashParticlesPlayed = false;
+        swordSwingSoundPlayed = false;
         previousSwordProgress = -1f;
         swordEdgeRoll = 0f;
         currentHammerMotion = HasHammer ? HammerClip(step) : null;

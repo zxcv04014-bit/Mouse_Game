@@ -59,6 +59,12 @@ namespace ForestTemple
         [SerializeField, Range(0f, .5f)] private float clawSlashLead = .18f;
         [Tooltip("이펙트 재생 속도")]
         [SerializeField, Range(.5f, 4f)] private float clawSlashPlayRate = 1.5f;
+        [Tooltip("할퀴기 휘두르기 소리 (베기 이펙트와 함께 모든 클라이언트에서 재생)")]
+        [SerializeField] private AudioClip clawSwipeSound;
+        [SerializeField, Range(0f, 1f)] private float clawSwipeVolume = .9f;
+        [Tooltip("타격보다 얼마나 먼저 소리를 재생할지(초). 소리가 0.5초쯤 차오른 뒤 가장 커짐")]
+        [SerializeField, Range(0f, 1f)] private float clawSwipeSoundLead = .5f;
+        private double swipeSoundPlayedFor = -1;
         // Measured: the pack's slash draws at ~0.185m radius at scale 1 (the player weapons use scale 10-18).
         private const float SlashNativeRadius = .185f;
         private readonly NetworkVariable<byte> attackKind = new NetworkVariable<byte>();
@@ -294,8 +300,16 @@ namespace ForestTemple
 
         private void UpdateClawSlash()
         {
-            if (attackKind.Value != (byte)Phase.Tail || slashPlayedFor == attackEnds.Value) return;
+            if (attackKind.Value != (byte)Phase.Tail) return;
             double untilImpact = attackEnds.Value - NetworkManager.ServerTime.Time;
+            if (swipeSoundPlayedFor != attackEnds.Value && untilImpact <= clawSwipeSoundLead)
+            {
+                swipeSoundPlayedFor = attackEnds.Value;
+                if (untilImpact > -.3 && phase.Value != (byte)Phase.Defeated)
+                    GameSfx.PlayAt(clawSwipeSound, transform.position + Vector3.up * clawSlashHeight, clawSwipeVolume,
+                        Random.Range(.97f, 1.03f), 4f, 40f);
+            }
+            if (slashPlayedFor == attackEnds.Value) return;
             if (untilImpact > clawSlashLead) return;
             slashPlayedFor = attackEnds.Value;
             if (untilImpact < -.4 || phase.Value == (byte)Phase.Defeated) return; // too late to look right

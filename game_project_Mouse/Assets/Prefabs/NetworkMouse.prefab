@@ -4191,6 +4191,9 @@ MonoBehaviour:
   swordSlashSeconds: 0.18
   swordEffectStartPoints: {x: 0.23529412, y: 0.3846154, z: 0.41095892}
   swordEffectEndPoints: {x: 0.60294116, y: 0.94871795, z: 0.5753425}
+  swordSwingSound: {fileID: 8300000, guid: 57a23e4f47905470992a788b2a6639f1, type: 3}
+  swordSwingVolume: 0.7
+  swordSwingPitch: {x: 0.95, y: 1.08}
   hammerSlashEffect: {fileID: 2621086307623374857, guid: 872cf4e53187ab24887de51cda6c7323, type: 3}
   hammerTrailStart: {fileID: 4659748211858891484}
   hammerTrailEnd: {fileID: 7709365336268226540}
@@ -4544,6 +4547,8 @@ MonoBehaviour:
   apexSpeedBand: 0.8
   fallGravityMultiplier: 2.6
   maxFallSpeed: 20
+  airborneGraceSeconds: 0.22
+  airborneDropThreshold: 0.35
 --- !u!114 &8898757182957658672
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5390,7 +5395,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseLeverHand
   ShowTopMostFoldoutHeaderGroup: 1
-  reach: 1.7
+  grabDistance: 0.75
+  grabFacingAngle: 80
+  holdSpeedFactor: 0.45
+  tether: 1
+  gripAboveShoulder: 0.08
+  handSpacing: 0.07
 --- !u!1 &6342937525480206696
 GameObject:
   m_ObjectHideFlags: 0

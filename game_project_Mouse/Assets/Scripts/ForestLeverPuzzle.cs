@@ -52,6 +52,11 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
     [Tooltip("Lever positions (blue, red) that lower the drawbridge.")]
     [SerializeField] private Vector2Int bridgeCombo = new Vector2Int(-1, 1);
 
+    [Header("Lever sound")]
+    [SerializeField, Tooltip("Plays on every client when a lever clunks into a pulled position or is broken.")]
+    private AudioClip leverSound;
+    [SerializeField, Range(0f, 1f)] private float leverVolume = .8f;
+
     [Header("Pressure plate")]
     [SerializeField] private Transform plate;
     [SerializeField, Min(.1f)] private float plateHalfSize = 1.6f;
@@ -81,6 +86,9 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
     private Vector3 plateRest;
     private ForestGateSwing leftSwing, rightSwing;
     private float doorProgress, bridgeProgress;
+    // Last tilt / broken state each client saw, to play the lever sound on changes (int.MinValue = not seen yet).
+    private readonly int[] heardTilt = { int.MinValue, int.MinValue };
+    private readonly bool[] heardBroken = new bool[2];
 
     public int LeverCount => levers.Length;
     public Transform LeverHandle(int i) => levers[i].handle;
@@ -219,6 +227,21 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
         if (bridgeDown.Value != wantBridge) bridgeDown.Value = wantBridge;
     }
 
+    // Driven by the synced angle / broken bits, so it plays on the host and every client alike.
+    private void UpdateLeverSound(int i)
+    {
+        int tilt = Tilt(i);
+        bool isBroken = IsBroken(i);
+        bool firstLook = heardTilt[i] == int.MinValue;
+        bool clunk = !firstLook && tilt != 0 && tilt != heardTilt[i] && !isBroken;
+        bool snapped = !firstLook && isBroken && !heardBroken[i];
+        heardTilt[i] = tilt;
+        heardBroken[i] = isBroken;
+        if (clunk || snapped)
+            GameSfx.PlayAt(leverSound, levers[i].handle.position, leverVolume,
+                snapped ? Random.Range(.78f, .85f) : Random.Range(.96f, 1.04f));
+    }
+
     private bool AnyPlayerInside(Collider area)
     {
         if (!area) return false;
@@ -241,6 +264,7 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
             // A jammed lever also leans a little sideways so it reads as broken.
             Quaternion jam = IsSpawned && IsBroken(i) ? Quaternion.AngleAxis(12f * (i == 0 ? 1f : -1f), Vector3.forward) : Quaternion.identity;
             lever.handle.rotation = Quaternion.AngleAxis(lever.angle, Vector3.right) * jam * lever.upright;
+            if (IsSpawned) UpdateLeverSound(i);
         }
         if (plate) plate.localPosition = plateRest - Vector3.up * (IsSpawned && platePressed.Value ? plateSink : 0f);
 
