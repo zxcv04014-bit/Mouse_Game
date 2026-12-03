@@ -13589,7 +13589,7 @@ MonoBehaviour:
   requiredPlayers: 3
   closedGate: {fileID: 1343510733}
   exitZone: {fileID: 1307600782}
-  gameScene: Assets/Scenes/ForestTemple.unity
+  gameScene: Assets/Scenes/CerberusBossRoom.unity
   departureDelay: 0
   requireEveryoneAtExit: 0
   exitCorridorDepth: 12

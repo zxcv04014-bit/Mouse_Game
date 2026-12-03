@@ -40536,6 +40536,9 @@ MonoBehaviour:
   clawSlashLength: 0.45
   clawSlashLead: 0.18
   clawSlashPlayRate: 1.5
+  clawSwipeSound: {fileID: 8300000, guid: ed5eb9c393ed74829963b599365a8b5e, type: 3}
+  clawSwipeVolume: 0.9
+  clawSwipeSoundLead: 0.5
   damageTrailDelay: 0.5
   damageTrailDrainSpeed: 0.6
   damageTrailColor: {r: 1, g: 1, b: 1, a: 1}
@@ -41829,6 +41832,7 @@ MonoBehaviour:
   openSeconds: 1.6
   openSound: {fileID: 0}
   closeOnStart: 1
+  showClosingOnStart: 0
   closeDelay: 2.2
   closeSeconds: 2.6
 --- !u!1 &1789888809
