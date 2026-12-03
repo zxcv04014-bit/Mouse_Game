@@ -315,6 +315,8 @@ public sealed class MouseBowCombat : NetworkBehaviour
         if (gazeTarget) gazeTarget.TryArrow(player);
         var guardianTarget = hit.collider.GetComponentInParent<ForestTemple.ForestGuardianTarget>(); // bridge plaza: guardian back crystal
         if (guardianTarget) guardianTarget.TryArrow(player);
+        var cerberusZone = hit.collider.GetComponentInParent<CerberusBoss.CerberusHitbox>(); // Cerberus boss: head / body arrow damage
+        if (cerberusZone) cerberusZone.TryArrow(player);
         var health = hit.collider.GetComponentInParent<MouseHealth>();
         if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
         Vector3 direction = velocity.normalized;

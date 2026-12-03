@@ -96,11 +96,17 @@ namespace CerberusBossRoom
             }
         }
 
+        private bool encounterSearched;
+        private CerberusBoss.CerberusChainEncounter encounter;
+
         private void OnGUI()
         {
             if (!IsSpawned || !MouseNetworkSession.LocalPlayer) return;
             if (!doorSearched) { doorSearched = true; bossDoor = FindAnyObjectByType<CerberusBossGatherDoor>(); }
             if (bossDoor && bossDoor.IsOpen) return;   // boss door opened: the key HUD is no longer needed
+            // Boss fight started (also reached by the test warp): the boss health bar takes this spot.
+            if (!encounterSearched) { encounterSearched = true; encounter = FindAnyObjectByType<CerberusBoss.CerberusChainEncounter>(); }
+            if (encounter && encounter.Phase != CerberusBoss.CerberusPhase.Waiting) return;
             var style = new GUIStyle(GUI.skin.box) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
             GUI.Box(new Rect(Screen.width * .5f - 110f, 14f, 220f, 30f), "케르베로스 열쇠  " + CollectedCount + " / " + keys.Length, style);
             if (Time.time < toastUntil && !string.IsNullOrEmpty(toast))

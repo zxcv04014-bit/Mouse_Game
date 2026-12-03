@@ -158,6 +158,18 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                     }
                 }
             }
+            // Cerberus boss room: head / body / leg zones take their own damage (added for the Cerberus boss).
+            var cerberusZone = hit.GetComponentInParent<CerberusBoss.CerberusHitbox>();
+            if (cerberusZone)
+            {
+                Vector3 zonePoint = hit.ClosestPoint(origin);
+                Vector3 zoneDirection = Vector3.ProjectOnPlane(zonePoint - origin, Vector3.up);
+                if ((zoneDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, zoneDirection) <= halfAngle)
+                    && HasLineOfSight(origin, zonePoint, cerberusZone.Root)
+                    && cerberusZone.TryMelee(player, weapon == MouseWeaponKind.Hammer, strikeStep))
+                    HitEffectRpc(default, Vector3.zero, Vector3.zero, zonePoint, -transform.forward);
+                continue;
+            }
             var target = hit.GetComponentInParent<MouseHealth>();
             if (!target || target == health || target.IsPlayer || target.IsDead || !target.IsSpawned || struck.Contains(target)) continue;
             Vector3 point = hit.ClosestPoint(origin);

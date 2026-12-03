@@ -6395,7 +6395,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &865421445
 RectTransform:
   m_ObjectHideFlags: 0
@@ -13364,6 +13364,7 @@ MonoBehaviour:
   sensitivity: 0.15
   zoomSpeed: 0.01
   followSharpness: 12
+  avoidWalls: 0
 --- !u!81 &1839300630
 AudioListener:
   m_ObjectHideFlags: 0
