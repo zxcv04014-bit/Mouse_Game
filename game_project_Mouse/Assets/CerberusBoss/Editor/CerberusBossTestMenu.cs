@@ -21,6 +21,9 @@ namespace CerberusBoss.EditorTools
         [MenuItem(Menu + "Lock All Winches (bind) #F8")]
         private static void LockAll() => Run("lock all winches", e => e.TestLockAllWinches());
 
+        [MenuItem(Menu + "Half-Wind Winches (slip test)")]
+        private static void HalfWind() => Run("half-wind winches", e => e.TestHalfWindWinches());
+
         [MenuItem(Menu + "Damage to Collapse Point")]
         private static void Collapse() => Run("damage to collapse", e => e.TestDamageToCollapse());
 

@@ -180,12 +180,21 @@ namespace CerberusBoss
             var list = new List<MouseOwnerNetworkTransform>();
             foreach (var c in NetworkManager.ConnectedClientsList)
                 if (c.PlayerObject && c.PlayerObject.TryGetComponent(out MouseOwnerNetworkTransform m)) list.Add(m);
+            int n = Mathf.Max(1, list.Count);
+            var facing = Quaternion.LookRotation(-fwd, Vector3.up);
             for (int i = 0; i < list.Count; i++)
-            {
-                Vector3 p = Ground(cage + fwd * PlayerDistance + right * ((i - (list.Count - 1) * .5f) * 1.9f));
-                list[i].MoveToSceneSpawnRpc(p + Vector3.up * .3f, Quaternion.LookRotation(-fwd, Vector3.up));
-            }
+                list[i].MoveToSceneSpawnRpc(Slot(i, n) + Vector3.up * .3f, facing);
+
+            // A mouse that is dead right now respawns a few seconds later at a spawn point (MouseHealth: slot =
+            // its place in the client list, points sorted by name). Move the points onto the same rescue line so it
+            // joins the others in front of the princess instead of waking up alone at the castle entrance.
+            var points = FindObjectsByType<MouseNetworkSpawnPoint>(FindObjectsSortMode.None);
+            System.Array.Sort(points, (a, b) => string.CompareOrdinal(a.name, b.name));
+            for (int i = 0; i < points.Length; i++)
+                points[i].transform.SetPositionAndRotation(Slot(Mathf.Min(i, n - 1), n) + Vector3.up * .3f, facing);
         }
+
+        private Vector3 Slot(int i, int n) => Ground(cage + fwd * PlayerDistance + right * ((i - (n - 1) * .5f) * 1.9f));
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void RequestLobbyRpc() => ServerReturnToLobby();
@@ -236,7 +245,7 @@ namespace CerberusBoss
         private void ClientTimeline(float t)
         {
             if (!step[0]) { step[0] = true; MouseSceneTransition.Cover(); Lock(true); FadeOutSceneMusic(); }
-            if (!step[1] && t >= TCamOn) { step[1] = true; SetCamera(true); MouseSceneTransition.Reveal(); StartMusic(); }
+            if (!step[1] && t >= TCamOn) { step[1] = true; SetCamera(true); HidePartyHud(true); MouseSceneTransition.Reveal(); StartMusic(); }
             if (!step[2] && t >= TCageUp) { step[2] = true; if (cageSound) GameSfx.PlayAt(cageSound, cage + Vector3.up * 2f, 1f, .8f); }
             if (!step[3] && t >= TCover2 && t < TCredits) { step[3] = true; MouseSceneTransition.Cover(); }
             if (!step[4] && t >= TCredits) { step[4] = true; step[3] = true; MouseSceneTransition.Reveal(); }
@@ -284,8 +293,27 @@ namespace CerberusBoss
             { var v = body.linearVelocity; v.x = 0f; v.z = 0f; body.linearVelocity = v; }
         }
 
+        // The team's hearts HUD (MousePartyHud canvas) would sit on top of the letterbox and the credits:
+        // switch its canvas off locally for the ending and back on when this scene goes away.
+        private readonly List<Canvas> hiddenHud = new List<Canvas>();
+        private void HidePartyHud(bool hide)
+        {
+            if (hide)
+            {
+                foreach (var hud in FindObjectsByType<MousePartyHud>(FindObjectsSortMode.None))
+                    foreach (var c in hud.GetComponentsInChildren<Canvas>(true))
+                        if (c.enabled) { c.enabled = false; hiddenHud.Add(c); }
+            }
+            else
+            {
+                foreach (var c in hiddenHud) if (c) c.enabled = true;
+                hiddenHud.Clear();
+            }
+        }
+
         private void RestoreLocal()
         {
+            HidePartyHud(false);
             Lock(false);
             if (cam) { cam.enabled = false; Destroy(cam.gameObject); cam = null; }
         }
@@ -360,7 +388,8 @@ namespace CerberusBoss
             {
                 // A: from the arena, push in on the cage; follow the princess as she walks out.
                 float e = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TCamOn, TShotB, t));
-                pos = Vector3.Lerp(cage + fwd * 15f + right * 5f + up * 2.4f, cage + fwd * 6.6f + right * 2f + up * 1.6f, e);
+                // ends between the princess (3.2 m) and the mice (7.5 m), so no mouse stands in front of the lens
+                pos = Vector3.Lerp(cage + fwd * 15f + right * 5f + up * 2.4f, cage + fwd * 5.4f + right * 2.4f + up * 1.55f, e);
                 look = Vector3.Lerp(cage + up * 1.4f, PrincessHead(), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TWalk, TWalk + WalkLen, t)));
                 fov = Mathf.Lerp(50f, 40f, e);
             }

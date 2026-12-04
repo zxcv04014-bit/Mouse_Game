@@ -109,6 +109,10 @@ namespace CerberusBoss
         [Header("Intro")]
         [SerializeField, Min(0f), Tooltip("The intro starts when a mouse is this far inside the fire ring line.")] private float introInset = 3f;
 
+        [Header("Death")]
+        [SerializeField, Tooltip("Seconds into the death animation when the glowing eyes start to dim, and when they are fully dark.")]
+        private Vector2 eyeFadeSeconds = new Vector2(1f, 3.8f);
+
         // ---- synced state ----
         private readonly NetworkVariable<byte> phase = new NetworkVariable<byte>();
         private readonly NetworkVariable<double> phaseStart = new NetworkVariable<double>();
@@ -352,6 +356,7 @@ namespace CerberusBoss
             double since = Now - phaseStart.Value;
             UpdateWinchVisuals(p, since);
             if (!IsSpawned) return;
+            UpdateDeathGlow(p, since);
             UpdateIntroLocal(p, since);
             UpdateHud(p, since);
             UpdateLocalInput(p);
@@ -359,6 +364,66 @@ namespace CerberusBoss
         }
 
         private void LateUpdate() { if (cutsceneCam && cutsceneCam.enabled) MoveCutsceneCamera(); }
+
+        // Death (each client): the glowing eyes (emission of the boss materials) dim with a last flicker
+        // while the death animation plays; boss particles stop and boss lights fade with them.
+        private readonly List<(Renderer r, int index, Color baseColor)> glowSlots = new List<(Renderer, int, Color)>();
+        private ParticleSystem[] bossFx; private Light[] bossLights; private float[] bossLightBase;
+        private MaterialPropertyBlock glowBlock; private float glowNow = 1f; private bool glowCached, fxStopped;
+
+        private void UpdateDeathGlow(CerberusPhase p, double since)
+        {
+            if (!boss) return;
+            if (!glowCached) CacheDeathGlow();
+            float target = 1f;
+            if (p == CerberusPhase.Defeated)
+            {
+                float t = Mathf.InverseLerp(eyeFadeSeconds.x, Mathf.Max(eyeFadeSeconds.x + .1f, eyeFadeSeconds.y), (float)since);
+                target = 1f - Mathf.SmoothStep(0f, 1f, t);
+                if (t > .55f && t < .9f) target *= .55f + .45f * Mathf.PerlinNoise(Time.time * 14f, .3f);   // last flicker
+            }
+            bool stopFx = p == CerberusPhase.Defeated && since >= eyeFadeSeconds.x;
+            if (stopFx != fxStopped)
+            {
+                fxStopped = stopFx;
+                foreach (var ps in bossFx)
+                    if (ps) { if (stopFx) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting); else ps.Play(true); }
+            }
+            if (Mathf.Abs(target - glowNow) < .002f) return;
+            glowNow = target;
+            glowBlock ??= new MaterialPropertyBlock();
+            foreach (var (r, index, baseColor) in glowSlots)
+            {
+                if (!r) continue;
+                r.GetPropertyBlock(glowBlock, index);
+                glowBlock.SetColor(EmissionColorId, baseColor * target);
+                r.SetPropertyBlock(glowBlock, index);
+            }
+            for (int i = 0; i < bossLights.Length; i++) if (bossLights[i]) bossLights[i].intensity = bossLightBase[i] * target;
+        }
+
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        private void CacheDeathGlow()
+        {
+            glowCached = true;
+            foreach (var r in boss.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (!m || !m.HasProperty(EmissionColorId) || !m.IsKeywordEnabled("_EMISSION")) continue;
+                    Color c = m.GetColor(EmissionColorId);
+                    if (c.maxColorComponent > .001f) glowSlots.Add((r, i, c));
+                }
+            }
+            bossFx = boss.GetComponentsInChildren<ParticleSystem>(true);
+            bossLights = boss.GetComponentsInChildren<Light>(true);
+            bossLightBase = new float[bossLights.Length];
+            for (int i = 0; i < bossLights.Length; i++) bossLightBase[i] = bossLights[i].intensity;
+        }
 
         private void UpdateWinchVisuals(CerberusPhase p, double since)
         {
@@ -1136,6 +1201,21 @@ namespace CerberusBoss
         {
             if (!IsSpawned || !IsServer || Phase != CerberusPhase.Fighting) return false;
             wound0.Value = 1f; wound1.Value = 1f; wound2.Value = 1f;
+            return true;
+        }
+
+        /// <summary>Host test: wind every free winch halfway and let go, to watch them slip back
+        /// (starts after winchSlipDelay, then winchSlipPerSecond).</summary>
+        public bool TestHalfWindWinches()
+        {
+            if (!IsSpawned || !IsServer || Phase != CerberusPhase.Fighting) return false;
+            for (int i = 0; i < 3 && i < winches.Length; i++)
+            {
+                if (Locked(i)) continue;
+                Wound(i).Value = .5f; holder[i] = ulong.MaxValue; holderSeen[i] = Time.time;
+            }
+            Debug.Log("[Cerberus] winches at 50%: they should start slipping back after " + winchSlipDelay + " s and be empty about " +
+                      (winchSlipDelay + .5f / Mathf.Max(.001f, winchSlipPerSecond)).ToString("F0") + " s from now.", this);
             return true;
         }
 
