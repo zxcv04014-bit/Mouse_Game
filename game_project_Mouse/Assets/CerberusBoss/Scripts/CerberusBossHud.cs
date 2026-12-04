@@ -9,7 +9,9 @@ namespace CerberusBoss
     /// - red fill with a yellow "recent damage" chip that holds, then drains,
     /// - white flash on every hit, the combo damage number next to the name (fades after a pause),
     /// - a gold notch where the boss collapses (dims once used), low-HP pulse, "enraged" name,
-    /// - a large defeat banner when the boss falls.
+    /// - a large defeat banner when the boss falls, a red one when the team is wiped out,
+    /// - the objective line and the team's remaining faints under the bar, and big center callouts
+    ///   ("약점 노출!", "쓰러졌다!") that fade by themselves.
     /// Built in code (uGUI), no assets needed. One per client, driven by CerberusChainEncounter.
     /// </summary>
     public sealed class CerberusBossHud : MonoBehaviour
@@ -22,8 +24,9 @@ namespace CerberusBoss
         private CanvasGroup group;
         private RectTransform fill, chip, flash, notch;
         private Image fillImage, flashImage, notchImage, frameGlow;
-        private Text nameText, comboText, bannerText, bannerSub;
-        private CanvasGroup bannerGroup;
+        private Text nameText, comboText, bannerText, bannerSub, objectiveText, faintsText, calloutTitle, calloutSub;
+        private CanvasGroup bannerGroup, calloutGroup;
+        private float calloutAt = -10f, calloutHold = 2.2f;
         private Font font;
 
         private float shown, target, chipFraction = 1f, chipHoldUntil, flashUntil, comboUntil, introFill;
@@ -74,15 +77,65 @@ namespace CerberusBoss
         {
             if (defeated) return;
             defeated = true; defeatedAt = Time.unscaledTime;
+            bannerText.text = "케르베로스 처치"; bannerText.color = new Color(1f, .86f, .5f);
+            bannerSub.text = "지옥문의 파수견이 쓰러졌다";
         }
 
+        /// <summary>The team ran out of faints: red banner (same timing as the defeat banner, a little sooner).</summary>
+        public void ShowWipe()
+        {
+            defeated = true; defeatedAt = Time.unscaledTime - .8f;
+            bannerText.text = "전멸"; bannerText.color = new Color(1f, .32f, .25f);
+            bannerSub.text = "케르베로스에게 패배했다 — 입구에서 다시 도전하자";
+            calloutAt = -10f;
+        }
+
+        /// <summary>Objective under the bar ("" hides it). Shown with the bar.</summary>
+        public void SetObjective(string text)
+        {
+            if (objectiveText.text != text) objectiveText.text = text;
+        }
+
+        /// <summary>Team faints left out of max (left &lt; 0 or max 0: hidden).</summary>
+        public void SetFaints(int left, int max)
+        {
+            if (left < 0 || max <= 0) { faintsText.text = ""; return; }
+            var sb = new System.Text.StringBuilder("남은 기회  ");
+            for (int i = 0; i < max; i++) sb.Append(i < left ? "● " : "○ ");
+            string t = sb.ToString().TrimEnd();
+            if (faintsText.text != t) faintsText.text = t;
+            faintsText.color = left <= 1 ? new Color(1f, .45f, .38f) : new Color(.95f, .9f, .82f);
+        }
+
+        /// <summary>Big text in the upper middle of the screen that fades in, holds and fades out.</summary>
+        public void Callout(string title, string sub, Color color, float delay = 0f)
+        {
+            calloutTitle.text = title; calloutTitle.color = color;
+            calloutSub.text = sub;
+            calloutAt = Time.unscaledTime + delay;
+            calloutHold = 2.2f + sub.Length * .03f;
+        }
+
+        /// <summary>A callout is on screen (markers keep out of its way).</summary>
+        public bool CalloutVisible => calloutGroup && calloutGroup.alpha > .01f;
+
         public void ResetFight() { defeated = false; defeatedAt = -1f; lastHealth = -1; combo = 0; bannerGroup.alpha = 0f; }
+
+        private void UpdateCallout()
+        {
+            float t = Time.unscaledTime - calloutAt;
+            float a = t < 0f ? 0f : t < .25f ? t / .25f : t < calloutHold ? 1f : Mathf.Max(0f, 1f - (t - calloutHold) / .6f);
+            calloutGroup.alpha = a;
+            float s = 1f + .12f * Mathf.Clamp01(1f - t / .25f);
+            calloutTitle.rectTransform.localScale = new Vector3(s, s, 1f);
+        }
 
         // ---------------------------------------------------------------- update
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
             group.alpha = Mathf.MoveTowards(group.alpha, visible ? 1f : 0f, dt * (visible ? 2.5f : 1.2f));
+            UpdateCallout();
             if (!visible && group.alpha <= 0f) { UpdateBanner(); return; }
 
             // appear: the bar sweeps from empty to the current value (like the boss "waking up")
@@ -165,6 +218,21 @@ namespace CerberusBoss
             notch = notchRect; notchImage = notchRect.gameObject.AddComponent<Image>(); notchImage.color = Gold;
             // small diamond end caps
             Cap(frame, -1f); Cap(frame, 1f);
+
+            // objective line and faints under the bar
+            objectiveText = Label("Objective", root, "", 22, TextAnchor.MiddleCenter, new Vector2(0f, -70f), new Vector2(1400f, 30f), center: true);
+            objectiveText.color = new Color(1f, .9f, .68f);
+            faintsText = Label("Faints", root, "", 17, TextAnchor.MiddleCenter, new Vector2(0f, -98f), new Vector2(600f, 24f), center: true);
+
+            // callout (upper middle of the screen)
+            var co = Rect("Callout", canvas.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0f, 250f), new Vector2(1400f, 160f));
+            calloutGroup = co.gameObject.AddComponent<CanvasGroup>(); calloutGroup.alpha = 0f;
+            calloutGroup.interactable = false; calloutGroup.blocksRaycasts = false;
+            var coBand = Img("Band", co, new Vector2(0f, .5f), new Vector2(1f, .5f), Vector2.zero, new Vector2(-300f, 120f), Soft(), new Color(0f, 0f, 0f, .5f));
+            coBand.rectTransform.anchoredPosition = new Vector2(0f, -6f);
+            calloutTitle = Label("Title", co, "", 54, TextAnchor.MiddleCenter, new Vector2(0f, 16f), new Vector2(1400f, 70f), center: true);
+            calloutSub = Label("Sub", co, "", 25, TextAnchor.MiddleCenter, new Vector2(0f, -36f), new Vector2(1400f, 36f), center: true);
+            calloutSub.color = new Color(.96f, .92f, .84f);
 
             // defeat banner (center of screen)
             var b = Rect("Defeat banner", canvas.transform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0f, 90f), new Vector2(1400f, 220f));

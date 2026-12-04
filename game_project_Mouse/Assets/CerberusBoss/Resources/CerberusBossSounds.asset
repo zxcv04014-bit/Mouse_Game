@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fe8a5b0d1222ca46a09839a1bb2e59e, type: 3}
+  m_Name: CerberusBossSounds
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusBoss.CerberusBossSounds
+  roar: {fileID: 8300000, guid: 671f9951c7f2422469113b1e4d9e761d, type: 3}
+  flinch: {fileID: 8300000, guid: 22a18697ca45fd6409533524ac8e150f, type: 3}
+  death: {fileID: 8300000, guid: b224802566b578544a74f98d6224356e, type: 3}
+  biteWindup: {fileID: 8300000, guid: 158b03660f9a6484dba27a63caef8d22, type: 3}
+  biteSnap: {fileID: 8300000, guid: 58680c3a60fb7254d95f81dd50fb212f, type: 3}
+  steps:
+  - {fileID: 8300000, guid: 579f70b1968ac544eadb2baa0a287c26, type: 3}
+  - {fileID: 8300000, guid: b030bee6b7dad224081a0ec49d1470b6, type: 3}
+  - {fileID: 8300000, guid: 0a1e581b136634d498afccf134b89f38, type: 3}
+  collapse: {fileID: 8300000, guid: 2afafff7477a1c2488c74ba2e9a64382, type: 3}
+  voiceVolume: 1
+  hitSword:
+  - {fileID: 8300000, guid: 97e880504302d7044be458f999fcf84b, type: 3}
+  - {fileID: 8300000, guid: 35af4fb40a189984eb796bc001021c04, type: 3}
+  hitHeavy: {fileID: 8300000, guid: d6ea6f298c2f6c642b00c60016280e1d, type: 3}
+  hitCrit: {fileID: 8300000, guid: 97fb37adca620d14db811cf675853a56, type: 3}
+  hitVolume: 0.8
+  winchClick:
+  - {fileID: 8300000, guid: 7e708b37e5abcec4692a3a1060f3fb17, type: 3}
+  - {fileID: 8300000, guid: 913be9b9b7da2fa4f80341befd106bd8, type: 3}
+  winchLock: {fileID: 8300000, guid: c23ece230e9b9d9438be24ba9392a19a, type: 3}
+  chainTaut: {fileID: 8300000, guid: a1536381b88c0ee4f9be95bcde458dcc, type: 3}
+  shockwave: {fileID: 8300000, guid: 307912376a84a8145bed24ada8d6c2b9, type: 3}
+  chainVolume: 0.85
+  fireLoop: {fileID: 8300000, guid: d16d5ed6311d4e5439c3763b4957d280, type: 3}
+  fireWhoosh: {fileID: 8300000, guid: 7e53b4c0fde8e514486c4b246af8ba5a, type: 3}
+  fireVolume: 0.5
+  bossMusic: {fileID: 8300000, guid: ef46f463cab8b474b85fd449499e9201, type: 3}
+  musicVolume: 0.4
+  alertSting: {fileID: 8300000, guid: 5afed2149d9663c4c8ff40f1f442be11, type: 3}
+  wipeSting: {fileID: 8300000, guid: 11d472dbd7995994188320d3ee7e1015, type: 3}
+  victorySting: {fileID: 8300000, guid: b19b72d87c730fe4db7681bf84fd621d, type: 3}
+  stingVolume: 0.7

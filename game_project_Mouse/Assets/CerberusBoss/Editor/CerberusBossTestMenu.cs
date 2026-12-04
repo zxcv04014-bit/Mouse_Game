@@ -27,6 +27,9 @@ namespace CerberusBoss.EditorTools
         [MenuItem(Menu + "Damage to Collapse Point")]
         private static void Collapse() => Run("damage to collapse", e => e.TestDamageToCollapse());
 
+        [MenuItem(Menu + "Wipe (use up team faints)")]
+        private static void Wipe() => Run("wipe the team", e => e.TestWipe());
+
         [MenuItem(Menu + "Defeat Boss #F9")]
         private static void Defeat() => Run("defeat", e => e.TestDefeat());
 
