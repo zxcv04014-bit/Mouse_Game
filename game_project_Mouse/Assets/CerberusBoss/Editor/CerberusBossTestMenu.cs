@@ -30,6 +30,16 @@ namespace CerberusBoss.EditorTools
         [MenuItem(Menu + "Teleport to Arena Entrance #F10")]
         private static void ToArena() => CerberusDebugWarp.TeleportToArenaEntrance();
 
+        [MenuItem(Menu + "Start Ending Now")]
+        private static void StartEnding()
+        {
+            if (!Application.isPlaying) { Debug.LogWarning("Cerberus test: enter Play mode and start a local Host first."); return; }
+            var ending = Object.FindFirstObjectByType<CerberusEnding>();
+            if (!ending) { Debug.LogWarning("Cerberus test: no ending here. Go to the boss room (Shift+F6), and add it with Tools > Cerberus Boss > 4."); return; }
+            if (ending.TestStartEnding()) Debug.Log("Cerberus test: ending started");
+            else Debug.LogWarning("Cerberus test: could not start the ending (host only).");
+        }
+
         private static void Run(string label, System.Func<CerberusChainEncounter, bool> action)
         {
             if (!Application.isPlaying) { Debug.LogWarning("Cerberus test: enter Play mode and start a local Host first."); return; }

@@ -1271,6 +1271,7 @@ MonoBehaviour:
   arrowDamage: {x: 2, y: 6}
   flinchDamage: 40
   walkSpeed: 3
+  lockedChainDrag: 0.5
   turnSpeed: 95
   biteRange: 6.5
   biteRadius: 2.6
@@ -1290,6 +1291,10 @@ MonoBehaviour:
   windSeconds: 2
   winchReach: 2.6
   struggleSeconds: 8
+  bindToleranceReduction: 2
+  bindMinSeconds: 4
+  winchSlipDelay: 2
+  winchSlipPerSecond: 0.1
   burstTime: 0.85
   shockRadius: 12
   shockSpeed: 13
@@ -10508,6 +10513,128 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1973947168}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &2025090822
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2025090824}
+  - component: {fileID: 2025090823}
+  - component: {fileID: 2025090825}
+  m_Layer: 0
+  m_Name: CerberusEnding
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2025090823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2025090822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 793424039
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &2025090824
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2025090822}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2025090825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2025090822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9cc245b6b1e0db41975687115e1159f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CerberusBoss.CerberusEnding
+  ShowTopMostFoldoutHeaderGroup: 1
+  encounter: {fileID: 124390927}
+  princessPrefab: {fileID: 0}
+  princessScale: 1
+  idleState: Idle
+  walkState: Walk
+  happyState: Cheer
+  cagePosition: {x: 0, y: 1.155, z: -50}
+  cageYaw: 0
+  ironMaterial: {fileID: 2100000, guid: 5ea1abb9622318347bb044ab846433f1, type: 2}
+  cageRadius: 1.5
+  cageHeight: 3
+  startDelay: 6.5
+  storyLines:
+  - "\uCF00\uB974\uBCA0\uB85C\uC2A4\uAC00 \uC4F0\uB7EC\uC9C0\uC790, \uC655\uC2E4
+    \uBB38 \uC55E\uC744 \uB9C9\uACE0 \uC788\uB358 \uCCA0\uCC3D\uC774 \uB9C8\uCE68\uB0B4
+    \uD480\uB824\uB0AC\uB2E4."
+  - "\uACF5\uC8FC|\u2026\uC815\uB9D0\uB85C, \uB098\uB97C \uAD6C\uD558\uB7EC \uC640
+    \uC900 \uAC70\uC57C?"
+  - "\uC232\uC758 \uC2E0\uC804\uC744 \uC9C0\uB098\uACE0, \uBA54\uB450\uC0AC\uC758
+    \uC12C\uC744 \uAC74\uB108, \uC9C0\uC625\uBB38\uC758 \uD30C\uC218\uACAC\uAE4C\uC9C0."
+  - "\uACF5\uC8FC|\uACE0\uB9C8\uC6CC, \uC6A9\uAC10\uD55C \uC950 \uAD6C\uC870\uB300!"
+  - "\uADF8\uB807\uAC8C, \uC138 \uB9C8\uB9AC \uC950\uC758 \uAD6C\uCD9C \uC791\uC804\uC740
+    \uB05D\uC774 \uB0AC\uB2E4."
+  lineSeconds: 3.8
+  credits:
+  - "# \uAD6C\uD558\uB7EC \uC654\uC950"
+  - 
+  - "## \uB9CC\uB4E0 \uC0AC\uB78C\uB4E4"
+  - "\uD5C8\uC7AC\uD615|\uCF00\uB974\uBCA0\uB85C\uC2A4 \uC131 \xB7 \uCF00\uB974\uBCA0\uB85C\uC2A4
+    \uBCF4\uC2A4 \xB7 \uC5D4\uB529"
+  - "seongin.h|\uC950 \uCE90\uB9AD\uD130 \xB7 \uC804\uD22C \xB7 \uBA40\uD2F0\uD50C\uB808\uC774
+    \xB7 \uC232 \uC2E0\uC804 \xB7 \uBA54\uB450\uC0AC \xB7 \uC0AC\uC6B4\uB4DC"
+  - "\uAE40\uC815\uC601|\uB450\uB8E8\uB9C8\uB9AC \xB7 \uC544\uC774\uD15C \uBAA8\uB378"
+  - 
+  - "## \uC0AC\uC6A9\uD55C \uB3C4\uAD6C"
+  - "Unity 6 \xB7 Netcode for GameObjects \xB7 Blender"
+  - 
+  - "## \uC0AC\uC6A9\uD55C \uC5D0\uC14B"
+  - "Adjustable Slash VFX Pack \xB7 Vefects \xB7 Matthew Guz"
+  - 
+  - "## \uADF8\uB9AC\uACE0"
+  - "\uB05D\uAE4C\uC9C0 \uD568\uAED8\uD574 \uC900 \uB2F9\uC2E0\uC5D0\uAC8C"
+  creditsSeconds: 26
+  endTitle: "\uAD6C\uD558\uB7EC \uC654\uC950"
+  endSubtitle: "\uD50C\uB808\uC774\uD574 \uC8FC\uC154\uC11C \uAC10\uC0AC\uD569\uB2C8\uB2E4!"
+  lobbyScene: MouseLobby
+  music: {fileID: 8300000, guid: 6db5eb6fc8cf54a599c7286374737f19, type: 3}
+  musicVolume: 0.35
+  cageSound: {fileID: 8300000, guid: 496f6fbed2b4b42708698969f6fe4ca7, type: 3}
 --- !u!1 &2071691729
 GameObject:
   m_ObjectHideFlags: 0
@@ -10845,3 +10972,4 @@ SceneRoots:
   - {fileID: 1221283335}
   - {fileID: 7875331}
   - {fileID: 124390926}
+  - {fileID: 2025090824}
