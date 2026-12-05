@@ -1,0 +1,39 @@
+// 엔딩 크레딧 (케르베로스 엔딩이 이 파일을 읽어요. 씬을 안 건드리고 이름·역할을 고칠 수 있어요)
+// 한 줄 = 한 항목:  "# 제목"  "## 구역 이름"  "이름|하는 일"  "> 작은 설명"  빈 줄 = 간격  "//" = 메모(안 보임)
+// {players} = 이번 판에 함께 플레이한 쥐들과 각자 받은 칭호가 들어가요.
+// TODO(팀): 실명·역할 확인 후 아래 '만든 사람들' 고치기 (지금은 git 작성자 이름 기준)
+
+# 구하러 왔쥐
+> 쥐 구조대의 공주 구출 대작전
+
+## 만든 사람들
+허재형|케르베로스 성 · 케르베로스 보스전 · 엔딩
+seongin.h|쥐 캐릭터 · 전투 · 멀티플레이 · 숲 신전 · 메두사 · 사운드
+김정영|두루마리 · 아이템 모델
+
+## 이번 구출 작전의 쥐 구조대
+{players}
+
+## 음악
+보스전 음악|"Epic Boss Battle" · Juhani Junkala (CC0)
+
+## 효과음
+케르베로스 목소리 · 타격 · 사슬 효과음|허재형 (직접 합성)
+사슬 · 불 · 윈치 녹음|rubberduck · bart · OpenGameArt (CC0)
+
+## 사용한 도구
+Unity 6 · Netcode for GameObjects
+Blender · Meshy AI
+
+## 사용한 에셋
+Adjustable Slash VFX Pack
+Vefects (Anime Stylized VFX · Smoke Bombs VFX)
+Matthew Guz (Hits Effects FREE)
+
+## 도움 주신 분들
+게임프로그래밍 수업 교수님
+함께 테스트해 준 친구들
+
+
+> 그리고 끝까지 함께해 준 당신에게
+# 고마워요!

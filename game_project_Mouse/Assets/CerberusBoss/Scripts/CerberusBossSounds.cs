@@ -5,7 +5,7 @@ namespace CerberusBoss
     /// <summary>
     /// Every sound of the Cerberus fight in one asset (Assets/CerberusBoss/Resources/CerberusBossSounds.asset),
     /// loaded at runtime with Resources, so no scene has to reference it. Swap a clip here to try another sound;
-    /// Tools > Cerberus Boss > 5 fills the slots from Assets/CerberusBoss/Audio/Synth (made by Tools/synth_cerberus.py).
+    /// Tools > Cerberus Boss > 5 fills the slots from Assets/CerberusBoss/Audio/Synth (made by Audio/Tools/synth_cerberus.py).
     /// </summary>
     [CreateAssetMenu(fileName = "CerberusBossSounds", menuName = "Cerberus Boss/Sound Set")]
     public sealed class CerberusBossSounds : ScriptableObject
@@ -32,6 +32,9 @@ namespace CerberusBoss
         public AudioClip[] winchClick;
         public AudioClip winchLock;
         public AudioClip chainTaut;
+        [Tooltip("Loop: links dragged over the floor while a winch reels in the slack.")] public AudioClip chainDrag;
+        [Tooltip("Loop: a taut chain groaning under load (last part of the winding, locked chain being pulled, bind).")] public AudioClip chainStrain;
+        [Tooltip("The chain snaps straight and catches the neck when a winch locks.")] public AudioClip chainCatch;
         public AudioClip shockwave;
         [Range(0f, 1f)] public float chainVolume = .85f;
 
@@ -47,6 +50,9 @@ namespace CerberusBoss
         public AudioClip wipeSting;
         public AudioClip victorySting;
         [Range(0f, 1f)] public float stingVolume = .7f;
+
+        [Header("Ending")]
+        [Tooltip("Camera shutter for the group photo taken during the rescue scene.")] public AudioClip photoShutter;
 
         private static CerberusBossSounds cached;
 

@@ -465,6 +465,77 @@ def boss_music():
     return loop
 
 
+# ---------------------------------------------------------------- chain tension (winding feel)
+def make_loop(x, xf=.35):
+    """Cross-fade the tail into the head so the clip loops without a click."""
+    n = int(xf * SR)
+    head, body, tail = x[:n], x[n:-n], x[-n:]
+    ramp = np.linspace(0, 1, n)
+    return np.concatenate([body, tail * (1 - ramp) + head * ramp])
+
+
+def chain_drag():
+    """Loop: heavy links dragged over stone while the winch reels in the slack (grind + dense small clinks)."""
+    sec = 2.4
+    n = int(sec * SR)
+    grind = svf_bp(noise(sec), 520, 1.1) * .55 + svf_bp(noise(sec), 1400, 2.5) * .18
+    wob = 1 + .45 * np.sin(2 * np.pi * 3.1 * t_axis(sec)) * np.sin(2 * np.pi * .7 * t_axis(sec) + 1)
+    out = grind * wob
+    at = 0.0
+    while at < sec - .1:
+        f = rng.uniform(1300, 3600)
+        c = mix(metal(.06, [f, f * 1.41, f * 2.1], [.018, .012, .008], [1, .45, .25]), click(.002, 2200) * .6)
+        place(out, c * rng.uniform(.25, .8), at)
+        at += rng.uniform(.025, .09)
+    return make_loop(out[:n])
+
+
+def chain_strain():
+    """Loop: a chain under huge load: low metal groan that wavers, with stick-slip creaks."""
+    sec = 2.8
+    t = t_axis(sec)
+    groan = np.zeros_like(t)
+    for f, a in ((92, 1), (139, .7), (211, .45), (318, .25)):
+        fm = f * (1 + .03 * np.sin(2 * np.pi * .37 * t + f) + .015 * np.sin(2 * np.pi * 1.9 * t))
+        groan += a * np.sin(2 * np.pi * np.cumsum(fm) / SR)
+    groan *= .55 + .45 * np.sin(2 * np.pi * .45 * t + .5) ** 2
+    out = lp(groan, 900) * .7
+    for start, length, rate in ((.15, .55, 38), (1.05, .4, 52), (1.7, .7, 31), (2.45, .3, 60)):
+        m = int(length * SR)
+        tt = np.arange(m) / SR
+        pulses = (np.sin(2 * np.pi * rate * tt * (1 + .4 * tt)) > .97).astype(float)
+        creak = svf_bp(pulses + noise(length)[:m] * .05, rng.uniform(700, 1100), 6) * np.sin(np.pi * tt / length) ** 2 * 3
+        place(out, creak, start)
+    out += svf_bp(noise(sec), 2600, 8) * .05
+    return make_loop(out, .4)
+
+
+def chain_catch():
+    """One-shot: the chain snaps straight and bites into the collar: sharp clank, deep jolt, rattle tail."""
+    sec = 1.4
+    out = np.zeros(int(sec * SR))
+    place(out, click(.004, 1800) * 2.2, 0)
+    place(out, metal(.7, [820, 1290, 1960, 2870, 4100, 5600], [.28, .2, .14, .1, .07, .05], [1, .85, .6, .45, .3, .2]) * 1.1, 0)
+    place(out, sweep_sine(.35, 95, 42) * env_exp(.35, .09) * 1.4, 0)
+    place(out, lp(noise(.12), 380) * env_exp(.12, .03) * 2.5, 0)
+    place(out, chain_rattle(.9, 34, .3) * .7, .03)
+    return reverb(out, .22, 1.0)
+
+
+# ---------------------------------------------------------------- ending: group photo
+def photo_shutter():
+    """Camera shutter for the group photo in the ending: two mechanical clicks and a short film-advance whir."""
+    out = np.zeros(int(.5 * SR))
+    place(out, click(.003, 5000) * .9, 0)
+    place(out, svf_bp(noise(.05), 3800, 1.5) * env_exp(.05, .012) * 1.4, .002)
+    place(out, click(.003, 3500) * .7, .085)
+    place(out, svf_bp(noise(.07), 2600, 1.2) * env_exp(.07, .02), .087)
+    n = int(.22 * SR)
+    whir = svf_bp(noise(.22), np.linspace(1800, 2600, n), 4) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2 * .35
+    place(out, whir, .2)
+    return out
+
+
 if __name__ == '__main__':
     only = set(sys.argv[2:])
     def want(n): return not only or n in only
@@ -477,8 +548,10 @@ if __name__ == '__main__':
         ('CERB_FireLoop', fire_loop), ('CERB_FireWhoosh', fire_whoosh),
         ('CERB_WipeSting', wipe_sting), ('CERB_VictorySting', victory_sting), ('CERB_AlertSting', alert_sting),
         ('CERB_BossMusic', boss_music),
+        ('CERB_PhotoShutter', photo_shutter),
+        ('CERB_ChainDrag', chain_drag), ('CERB_ChainStrain', chain_strain), ('CERB_ChainCatch', chain_catch),
     ]
     for name, fn in jobs:
         if want(name):
-            is_loop = name in ('CERB_FireLoop', 'CERB_BossMusic')
+            is_loop = name in ('CERB_FireLoop', 'CERB_BossMusic', 'CERB_ChainDrag', 'CERB_ChainStrain')
             save(name, fn(), -3.0 if is_loop else -1.0, is_loop)

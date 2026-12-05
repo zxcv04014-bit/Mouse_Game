@@ -10,6 +10,7 @@ namespace CerberusBoss
     /// tension 0 = slack (lies on the floor), 1 = taut (almost straight from the collar to the winch).
     /// The chain is always attached, so it never has to "fly" anywhere.
     /// </summary>
+    [DefaultExecutionOrder(100)]   // after the encounter has bent the necks towards the winches this frame
     public sealed class CerberusChainRenderer : MonoBehaviour
     {
         [Tooltip("Short chain mesh hanging from the collar in the model; marks where the long chain is fixed.")]
@@ -36,6 +37,15 @@ namespace CerberusBoss
         [Range(0f, .3f), Tooltip("How hard a taut chain is pulled back to a straight line (stiffness).")] public float tautStiffness = .015f;
         [Min(0f), Tooltip("Gentle wandering sway of the chain parts that are in the air.")] public float wobble = .6f;
         [Min(0f), Tooltip("Sideways kick when the chain snaps taut or is released.")] public float pluckSpeed = 3.5f;
+        [Tooltip("Twang by itself when the tension reaches 1 or drops. Off when the encounter plucks it at the right moments.")]
+        public bool autoPluck = true;
+
+        [Header("Tension cues (set every frame by the encounter)")]
+        [Range(0f, 1f), Tooltip("How hard the chain is straining: the links tremble (fast, small) like a bar under load.")] public float strain;
+        [Min(0f), Tooltip("Tremble size in metres at full strain (middle of the chain).")] public float trembleAmount = .045f;
+        [Range(0f, 1f), Tooltip("The chain is being dragged over the floor (reeled in): dust puffs where links touch the floor.")] public float scrape;
+        [Tooltip(">= 0: the chain is this many metres longer than the straight line (a winch reeling it in). < 0: length from tension.")]
+        public float reelSlack = -1f;
 
         private const float Step = 1f / 60f;
         private static Mesh linkMesh;
@@ -47,6 +57,7 @@ namespace CerberusBoss
         private bool collarReady;
         private Vector3 collarLocal;   // attachment point on the collar, in the collar chain's own space
         private Vector3 side = Vector3.right;
+        private float nextScrapeDust;
 
         /// <summary>Where the long chain is fixed to the collar (follows the head).</summary>
         public Vector3 CollarPoint
@@ -105,9 +116,9 @@ namespace CerberusBoss
 
             float t = Mathf.Clamp01(tension);
             float taut = straight * (1f + tautSlack);
-            float length = Mathf.Max(taut, Mathf.Lerp(restLength, taut, t));
-            if (t >= .9f && lastTension < .9f) Pluck(1f);           // snapped taut: twang
-            else if (t < .4f && lastTension >= .4f) Pluck(.4f);     // let go: small whip as it falls
+            float length = reelSlack >= 0f ? Mathf.Min(restLength, Mathf.Max(taut, straight + reelSlack)) : Mathf.Max(taut, Mathf.Lerp(restLength, taut, t));
+            if (autoPluck && t >= .9f && lastTension < .9f) Pluck(1f);           // snapped taut: twang
+            else if (autoPluck && t < .4f && lastTension >= .4f) Pluck(.4f);     // let go: small whip as it falls
             lastTension = t;
 
             accumulator += Mathf.Min(Time.deltaTime, .1f);
@@ -115,7 +126,23 @@ namespace CerberusBoss
             while (accumulator >= Step && steps < 5) { accumulator -= Step; steps++; Simulate(a, b, length / (count - 1), t); }
             if (steps == 5) accumulator = 0f;
             pos[0] = a; pos[count - 1] = b;
+            ScrapeDust();
             Draw(a);
+        }
+
+        // Links that are dragged over the stone kick up a little dust (a few puffs a second at random floor contacts).
+        private void ScrapeDust()
+        {
+            if (scrape <= .01f || Time.time < nextScrapeDust) return;
+            nextScrapeDust = Time.time + Mathf.Lerp(.6f, .16f, scrape);
+            float floor = floorY + .1f;
+            for (int tries = 0; tries < 6; tries++)
+            {
+                int i = Random.Range(1, count - 1);
+                if (pos[i].y > floor) continue;
+                CerberusFeedback.Dust(pos[i] + Vector3.up * .05f, .35f, 4, .55f);
+                return;
+            }
         }
 
         // Start lying in a natural slack shape so the chain does not fall from the sky on the first frame.
@@ -195,6 +222,9 @@ namespace CerberusBoss
             float carry = 0f;
             Vector3 min = a, max = a;
             float scale = linkSpacing * 1.5f;
+            // A chain under heavy load hums: every link trembles a little, most in the middle, fast.
+            float shake = strain > .01f ? strain * trembleAmount : 0f, clock = Time.time * 52f;
+            Vector3 upAxis = Vector3.Cross(side, (pos[count - 1] - a).normalized);
             for (int i = 1; i < count; i++)
             {
                 Vector3 p0 = pos[i - 1], seg = pos[i] - p0;
@@ -202,16 +232,23 @@ namespace CerberusBoss
                 if (len < 1e-4f) continue;
                 Vector3 dir = seg / len;
                 Vector3 up = Mathf.Abs(Vector3.Dot(dir, Vector3.up)) > .95f ? side : Vector3.up;
-                for (float d = carry; d < len; d += linkSpacing)
+                // walk along the chain one link spacing at a time; `carry` is how far into this segment the next link sits
+                // (a taut chain has segments shorter than a link, so most segments get no link and only pass the distance on)
+                float d = carry;
+                for (; d < len; d += linkSpacing)
                 {
                     if (n >= matrices.Length) System.Array.Resize(ref matrices, matrices.Length * 2);
                     Vector3 p = p0 + dir * d;
+                    if (shake > 0f)
+                    {
+                        float u = Mathf.Clamp01(n * linkSpacing / Mathf.Max(.01f, Vector3.Distance(a, pos[count - 1]))), bell = Mathf.Sin(Mathf.PI * u);
+                        p += (side * Mathf.Sin(clock + n * .9f) + upAxis * Mathf.Sin(clock * 1.37f + n * 1.3f) * .6f) * (shake * bell);
+                    }
                     Quaternion rot = Quaternion.LookRotation(dir, up) * Quaternion.AngleAxis((n & 1) * 90f, Vector3.forward);
                     matrices[n++] = Matrix4x4.TRS(p, rot, Vector3.one * scale);
                     min = Vector3.Min(min, p); max = Vector3.Max(max, p);
-                    carry = d + linkSpacing - len;
                 }
-                if (carry < 0f) carry = 0f;
+                carry = d - len;
             }
             if (n == 0) return;
             var rp = new RenderParams(instanced)

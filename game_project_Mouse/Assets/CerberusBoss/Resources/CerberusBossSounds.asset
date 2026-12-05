@@ -34,6 +34,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 913be9b9b7da2fa4f80341befd106bd8, type: 3}
   winchLock: {fileID: 8300000, guid: c23ece230e9b9d9438be24ba9392a19a, type: 3}
   chainTaut: {fileID: 8300000, guid: a1536381b88c0ee4f9be95bcde458dcc, type: 3}
+  chainDrag: {fileID: 8300000, guid: 2e31bfaa73d744945bdb3bc1aa63d721, type: 3}
+  chainStrain: {fileID: 8300000, guid: 230bcb8fd7d21c747843db216bfcdfb9, type: 3}
+  chainCatch: {fileID: 8300000, guid: 465ff4af856bd3049970a1f9f77fc301, type: 3}
   shockwave: {fileID: 8300000, guid: 307912376a84a8145bed24ada8d6c2b9, type: 3}
   chainVolume: 0.85
   fireLoop: {fileID: 8300000, guid: d16d5ed6311d4e5439c3763b4957d280, type: 3}
@@ -45,3 +48,4 @@ MonoBehaviour:
   wipeSting: {fileID: 8300000, guid: 11d472dbd7995994188320d3ee7e1015, type: 3}
   victorySting: {fileID: 8300000, guid: b19b72d87c730fe4db7681bf84fd621d, type: 3}
   stingVolume: 0.7
+  photoShutter: {fileID: 8300000, guid: aa3b0c622c30d5b4299ffdaf578903b0, type: 3}

@@ -11,9 +11,14 @@ namespace CerberusBoss
     /// <summary>
     /// Ending of the game (after Cerberus falls), played inside the boss room:
     /// - Before the fight the princess mouse sits in an iron cage on the boss dais, in front of the sealed royal gate.
-    /// - Some seconds after the boss dies: fade, the mice are placed in front of the cage, cutscene camera,
+    /// - After the boss dies a marker shows the cage; when a mouse walks up to it (approachRadius): fade, the mice
+    ///   are placed in front of the cage, cutscene camera,
     ///   the cage is hauled up, the princess walks out to the mice, story lines are shown (letterbox subtitles).
-    /// - Then the credits scroll over a slow orbit shot ([Space] skips), and the end card stays on screen with
+    ///   On the last line a group photo is taken (flash + shutter) from the cutscene camera.
+    /// - Then the credits scroll next to the photo over a slow orbit shot (hold [Space] to skip). The credits come
+    ///   from Resources/CerberusCredits.txt if it exists (so names can be fixed without the scene) and list the
+    ///   mice of this game with the title each one earned. A short epilogue follows.
+    /// - The end card stays on screen with the photo, the rescue record (fight time, one card per mouse) and
     ///   two buttons: back to the waiting room (everyone, server loads the lobby) or leave the room.
     /// The server only decides when the ending starts (one NetworkVariable); every client plays the same timeline
     /// from that time, so a late frame or a late join lands on the same moment.
@@ -38,8 +43,12 @@ namespace CerberusBoss
         [SerializeField, Min(1.5f)] private float cageHeight = 3f;
 
         [Header("Flow")]
-        [SerializeField, Min(0f), Tooltip("Seconds after the boss dies before the ending starts (death animation 4 s + defeat banner).")]
+        [SerializeField, Min(0f), Tooltip("Seconds after the boss dies before the ending can start (death animation 4 s + defeat banner).")]
         private float startDelay = 6.5f;
+        [SerializeField, Tooltip("The ending starts when a mouse walks up to the cage (after Start Delay). Off = it starts by itself after Start Delay.")]
+        private bool startNearCage = true;
+        [SerializeField, Min(2f), Tooltip("How close (flat metres) a mouse has to come to the cage to start the ending.")]
+        private float approachRadius = 8f;
         [SerializeField, TextArea(1, 3), Tooltip("One subtitle per entry. \"Name|line\" shows the name in gold above the line.")]
         private string[] storyLines =
         {
@@ -69,15 +78,33 @@ namespace CerberusBoss
             "## 그리고",
             "끝까지 함께해 준 당신에게",
         };
-        [SerializeField, Min(5f)] private float creditsSeconds = 26f;
+        [SerializeField, Min(5f), Tooltip("Shortest credits roll. Longer credits scroll at Seconds Per Screen, so they stay readable.")]
+        private float creditsSeconds = 26f;
         [SerializeField] private string endTitle = "구하러 왔쥐";
         [SerializeField] private string endSubtitle = "플레이해 주셔서 감사합니다!";
         [SerializeField] private string lobbyScene = "MouseLobby";
+
+        [Header("Credits file, pacing, epilogue")]
+        [SerializeField, Tooltip("Resources text file with the credits (same line format as Credits, \"{players}\" = the mice of this game, \"> text\" = small note, \"//\" = comment). Found = used instead of the Credits list.")]
+        private string creditsResource = "CerberusCredits";
+        [SerializeField, Min(3f), Tooltip("Seconds one screen height of credits takes to scroll past.")] private float secondsPerScreen = 7.5f;
+        [SerializeField, Min(.2f), Tooltip("Seconds [Space]/[Enter] must be held to skip (no accidental skips).")] private float holdToSkip = .8f;
+        [SerializeField, TextArea(1, 3), Tooltip("Shown one by one after the credits: what happened next.")]
+        private string[] epilogueLines =
+        {
+            "그 후, 공주는 무사히 쥐 왕국으로 돌아갔다.",
+            "케르베로스 성의 불길은 잦아들고, 굳게 닫혀 있던 왕실 문이 다시 열렸다.",
+            "그리고 목도리를 두른 쥐 구조대의 이야기는 왕국에 오래도록 전해졌다.",
+        };
+        [SerializeField, Min(1f)] private float epilogueLineSeconds = 2.6f;
+        [SerializeField, Tooltip("Take a group photo on the last story line (shown during the credits and on the end card).")]
+        private bool takePhoto = true;
 
         [Header("Sound")]
         [SerializeField] private AudioClip music;
         [SerializeField, Range(0f, 1f)] private float musicVolume = .35f;
         [SerializeField] private AudioClip cageSound;
+        [SerializeField, Tooltip("Empty = the shutter of the Cerberus sound set.")] private AudioClip shutterSound;
 
         // ---- timeline (seconds since the ending started) ----
         private const float TTeleport = .5f, TCamOn = .9f, TCageUp = 2.2f, CageUpLen = 2.2f, CageLift = 6f;
@@ -86,7 +113,10 @@ namespace CerberusBoss
         private float LinesEnd => TLines + Mathf.Max(1, storyLines.Length) * lineSeconds;
         private float TCover2 => LinesEnd + .3f;
         private float TCredits => TCover2 + 1f;
-        private float TEnd => TCredits + creditsSeconds;
+        private float TPhoto => Mathf.Max(TShotB + 1.5f, TCover2 - 2f);   // last story line, side two-shot
+        private float TCreditsEnd => TCredits + CreditsLength;
+        private float EpilogueLength => epilogueLines != null && epilogueLines.Length > 0 ? epilogueLines.Length * epilogueLineSeconds + 2.2f : 0f;
+        private float TEnd => TCreditsEnd + EpilogueLength;
 
         // ---- synced ----
         private readonly NetworkVariable<double> endingStart = new NetworkVariable<double>(-1d);
@@ -101,8 +131,12 @@ namespace CerberusBoss
         private Collider cageCollider;
         private Animator princessAnim; private string princessAnimNow;
         private Camera cam; private AudioSource musicSource; private readonly List<AudioSource> fadedMusic = new List<AudioSource>();
-        private readonly bool[] step = new bool[6];
+        private readonly bool[] step = new bool[7];
         private float skip; private bool locked;
+        private float skipHeld; private bool skipNeedsRelease;
+        private RenderTexture photo; private string photoDate = ""; private bool photoPending;
+        private List<string> creditLines; private bool creditLinesWithResults;
+        private CerberusPlayerRecord[] recordPlayers; private string[] recordTitles, recordReasons;
         private readonly List<Behaviour> pausedCameras = new List<Behaviour>();
         private GUIStyle textStyle;
 
@@ -158,6 +192,7 @@ namespace CerberusBoss
         {
             float t = Since;
             if (t >= 0f && cam && cam.enabled) MoveCamera(t);
+            if (photoPending) { photoPending = false; TakePhoto(); }   // after the camera has its pose for this frame
         }
 
         // =====================================================================
@@ -169,7 +204,7 @@ namespace CerberusBoss
                 bool dead = encounter && encounter.Phase == CerberusPhase.Defeated;
                 if (!dead) { defeatedSeen = -1f; return; }
                 if (defeatedSeen < 0f) defeatedSeen = Time.time;
-                if (Time.time - defeatedSeen >= startDelay) endingStart.Value = Now;
+                if (Time.time - defeatedSeen >= startDelay && (!startNearCage || AnyPlayerNearCage())) endingStart.Value = Now;
                 return;
             }
             if (!placedPlayers && Now - endingStart.Value >= TTeleport) { placedPlayers = true; PlacePlayers(); }
@@ -192,6 +227,17 @@ namespace CerberusBoss
             System.Array.Sort(points, (a, b) => string.CompareOrdinal(a.name, b.name));
             for (int i = 0; i < points.Length; i++)
                 points[i].transform.SetPositionAndRotation(Slot(Mathf.Min(i, n - 1), n) + Vector3.up * .3f, facing);
+        }
+
+        private bool AnyPlayerNearCage()
+        {
+            foreach (var c in NetworkManager.ConnectedClientsList)
+            {
+                if (!c.PlayerObject) continue;
+                Vector3 d = c.PlayerObject.transform.position - cage;
+                if (Mathf.Abs(d.y) < 4f && new Vector2(d.x, d.z).magnitude <= approachRadius) return true;
+            }
+            return false;
         }
 
         private Vector3 Slot(int i, int n) => Ground(cage + fwd * PlayerDistance + right * ((i - (n - 1) * .5f) * 1.9f));
@@ -250,15 +296,37 @@ namespace CerberusBoss
             if (!step[3] && t >= TCover2 && t < TCredits) { step[3] = true; MouseSceneTransition.Cover(); }
             if (!step[4] && t >= TCredits) { step[4] = true; step[3] = true; MouseSceneTransition.Reveal(); }
             if (!step[5] && t >= TEnd) { step[5] = true; }
+            // The photo uses its own camera pose, so a frame hitch (or a late join) that jumps past the moment still gets one.
+            if (!step[6] && t >= TPhoto && t < TEnd)
+            {
+                step[6] = true;
+                if (takePhoto)
+                {
+                    photoPending = true;
+                    var set = CerberusBossSounds.Load();
+                    var clip = shutterSound ? shutterSound : set ? set.photoShutter : null;
+                    if (clip && t < TCover2) CerberusFeedback.Sound2D(clip, .9f);
+                }
+            }
 
             KeepLocked();
             if (musicSource && musicSource.volume < musicVolume)
                 musicSource.volume = Mathf.MoveTowards(musicSource.volume, musicVolume, Time.unscaledDeltaTime * musicVolume / 2.5f);
             foreach (var s in fadedMusic) if (s) s.volume = Mathf.MoveTowards(s.volume, 0f, Time.unscaledDeltaTime * .5f);
 
-            if (t >= TCredits && t < TEnd && Keyboard.current != null && Application.isFocused
-                && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame))
-                skip += TEnd - t;
+            // Hold to skip: the credits jump to the epilogue, the epilogue to the end card (each needs a new hold).
+            if (t >= TCredits && t < TEnd && Keyboard.current != null && Application.isFocused)
+            {
+                bool held = Keyboard.current.spaceKey.isPressed || Keyboard.current.enterKey.isPressed;
+                if (!held) skipNeedsRelease = false;
+                skipHeld = held && !skipNeedsRelease ? skipHeld + Time.unscaledDeltaTime : 0f;
+                if (skipHeld >= holdToSkip)
+                {
+                    skipHeld = 0f; skipNeedsRelease = true;
+                    skip += (t < TCreditsEnd && EpilogueLength > 0f ? TCreditsEnd : TEnd) - t;
+                }
+            }
+            else skipHeld = 0f;
             if (t >= TEnd) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         }
 
@@ -316,6 +384,7 @@ namespace CerberusBoss
             HidePartyHud(false);
             Lock(false);
             if (cam) { cam.enabled = false; Destroy(cam.gameObject); cam = null; }
+            if (photo) { photo.Release(); Destroy(photo); photo = null; }
         }
 
         private void FadeOutSceneMusic()
@@ -451,6 +520,8 @@ namespace CerberusBoss
                 p.y = hop;
                 r.z = Mathf.Sin(now * 2.6f) * 5f;
                 if (since >= 1f && since < 2f) r.y = (since - 1f) * 360f;   // one happy spin
+                float pose = t - TPhoto;                                       // jumps for the photo: top of the hop at the flash
+                if (takePhoto && pose > -.3f && pose < .3f) p.y += Mathf.Cos(pose / .3f * Mathf.PI * .5f) * .28f;
                 state = happyState;
             }
             else
@@ -482,9 +553,11 @@ namespace CerberusBoss
         private void OnGUI()
         {
             float t = Since;
-            if (t < TCamOn || MouseSceneTransition.IsCovered) return;
             if (textStyle == null) textStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = false };
+            if (t < 0f) { DrawCageGuide(); return; }
+            if (t < TCamOn || MouseSceneTransition.IsCovered) return;
             float w = Screen.width, h = Screen.height;
+            PrepareRecord();
 
             if (t < TCredits)
             {
@@ -493,18 +566,89 @@ namespace CerberusBoss
                 Fill(new Rect(0, 0, w, bar * bars), Color.black);
                 Fill(new Rect(0, h - bar * bars, w, bar * bars), Color.black);
                 DrawSubtitle(t, w, h, bar);
+                if (takePhoto && t >= TPhoto)
+                {
+                    // flash, then the fresh print slides in at the top right
+                    float flash = 1f - Mathf.Clamp01((t - TPhoto) / .45f);
+                    if (photo)
+                    {
+                        float e = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(TPhoto + .2f, TPhoto + .75f, t));
+                        float pw = h * .34f;
+                        float x = w - pw * .5f - w * .04f + (1f - e) * pw * 1.5f;
+                        DrawPhoto(new Vector2(x, bar + h * .04f + PolaroidHeight(pw) * .5f), pw, 5f, 1f);
+                    }
+                    if (flash > 0f) Fill(new Rect(0, 0, w, h), new Color(1f, 1f, 1f, flash * .9f));
+                }
+                return;
+            }
+
+            if (t < TCreditsEnd)
+            {
+                float a = Mathf.InverseLerp(TCredits, TCredits + 1f, t);
+                Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, .58f * a));
+                Rect column = new Rect(0, 0, w, h);
+                if (photo)
+                {
+                    float pw = Mathf.Min(w * .3f, h * .62f);
+                    DrawPhoto(new Vector2(w * .23f, h * .5f), pw, -4f + Mathf.Sin((t - TCredits) * .35f) * .8f, a);
+                    column = new Rect(w * .42f, 0, w * .54f, h);
+                }
+                DrawCredits(t, column, h);
+                DrawSkipHint(w, h);
                 return;
             }
 
             if (t < TEnd)
             {
-                float a = Mathf.InverseLerp(TCredits, TCredits + 1f, t);
-                Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, .58f * a));
-                DrawCredits(t, w, h);
-                Text(new Rect(w - h * .4f, h * .94f, h * .38f, h * .04f), "[Space] 건너뛰기", h * .02f, new Color(1f, 1f, 1f, .55f), false, TextAnchor.MiddleRight);
+                DrawEpilogue(t, w, h);
+                DrawSkipHint(w, h);
                 return;
             }
             DrawEndCard(t, w, h);
+        }
+
+        // After the boss falls (and the defeat banner): objective line + a marker over the cage, pinned to the screen
+        // edge when the cage is off screen, until a mouse walks up to it and the ending starts.
+        private float defeatedLocalAt = -1f;
+        private void DrawCageGuide()
+        {
+            if (!startNearCage || !IsSpawned || !encounter || encounter.Phase != CerberusPhase.Defeated) { defeatedLocalAt = -1f; return; }
+            if (defeatedLocalAt < 0f) defeatedLocalAt = Time.time;
+            float a = Mathf.Clamp01((Time.time - defeatedLocalAt - Mathf.Min(startDelay, 4.5f)) / .8f);
+            if (a <= 0f || MouseSceneTransition.IsCovered) return;
+            float w = Screen.width, h = Screen.height;
+            Text(new Rect(0, h * .1f, w, h * .05f), "철창에 갇힌 공주에게 가자", h * .032f, new Color(1f, .86f, .5f, a), true);
+
+            var cam = Camera.main;
+            if (!cam) return;
+            Vector3 s = cam.WorldToScreenPoint(cage + Vector3.up * (cageHeight + 1.4f));
+            bool behind = s.z <= 0f;
+            if (behind) { s.x = w - s.x; s.y = h - s.y; }
+            var pos = new Vector2(s.x, h - s.y);
+            float margin = h * .09f;
+            bool off = behind || pos.x < margin || pos.x > w - margin || pos.y < margin || pos.y > h - margin;
+            if (off)
+            {
+                var c = new Vector2(w * .5f, h * .5f);
+                Vector2 d = pos - c;
+                if (d.sqrMagnitude < 1f) d = Vector2.down;
+                float k = Mathf.Min((c.x - margin) / Mathf.Max(1f, Mathf.Abs(d.x)), (c.y - margin) / Mathf.Max(1f, Mathf.Abs(d.y)));
+                pos = c + d * k;
+            }
+            pos.y = Mathf.Max(pos.y, h * .2f);
+            var me = MouseNetworkSession.LocalPlayer;
+            string dist = "";
+            if (me)
+            {
+                Vector3 dd = me.transform.position - cage; dd.y = 0f;
+                dist = "  " + Mathf.Max(0, Mathf.RoundToInt(dd.magnitude - approachRadius * .5f)) + "m";
+            }
+            float bob = off ? 0f : Mathf.Sin(Time.time * 3f) * h * .008f;
+            var box = new Rect(pos.x - h * .12f, pos.y - h * .032f + bob, h * .24f, h * .064f);
+            Fill(box, new Color(0f, 0f, 0f, .55f * a));
+            Fill(new Rect(box.x, box.yMax - 2f, box.width, 2f), new Color(1f, .7f, .8f, .9f * a));
+            Text(box, "공주" + dist, h * .026f, new Color(1f, .86f, .92f, a), true);
+            if (!off) Text(new Rect(pos.x - h * .05f, box.yMax + bob, h * .1f, h * .04f), "▼", h * .026f, new Color(1f, .7f, .8f, a), false);
         }
 
         private void DrawSubtitle(float t, float w, float h, float bar)
@@ -524,16 +668,72 @@ namespace CerberusBoss
             Text(box, line, h * .034f, new Color(1f, .97f, .92f, a), false);
         }
 
-        private void DrawCredits(float t, float w, float h)
+        private void DrawSkipHint(float w, float h)
         {
+            var r = new Rect(w - h * .5f, h * .925f, h * .46f, h * .04f);
+            Text(r, "[Space] 길게 눌러 건너뛰기", h * .02f, new Color(1f, 1f, 1f, .55f), false, TextAnchor.MiddleRight);
+            if (skipHeld <= 0f) return;
+            float k = Mathf.Clamp01(skipHeld / holdToSkip);
+            Fill(new Rect(r.xMax - r.width * k, r.yMax, r.width * k, Mathf.Max(2f, h * .004f)), new Color(1f, .82f, .45f, .9f));
+        }
+
+        // ---------------- credits ----------------
+        // Credits text: Resources/CerberusCredits.txt if present (team can fix names without the scene), else the list in the Inspector.
+        private List<string> CreditLines()
+        {
+            bool results = encounter && encounter.HasResults;
+            if (creditLines != null && (creditLinesWithResults == results || Since >= TCredits)) return creditLines;
+            creditLinesWithResults = results;
+            string[] source = credits;
+            var file = string.IsNullOrEmpty(creditsResource) ? null : Resources.Load<TextAsset>(creditsResource);
+            if (file) source = file.text.Replace("\r", "").Split('\n');
+            creditLines = new List<string>();
+            foreach (var raw in source)
+            {
+                string c = (raw ?? "").TrimEnd();
+                if (c.TrimStart().StartsWith("//")) continue;
+                if (c.Trim() == "{players}") { AddPlayerCredits(creditLines); continue; }
+                creditLines.Add(c);
+            }
+            return creditLines;
+        }
+
+        private void AddPlayerCredits(List<string> list)
+        {
+            PrepareRecord();
+            if (recordPlayers == null || recordPlayers.Length == 0) { list.Add("함께 구하러 온 모든 쥐 구조대"); return; }
+            ulong me = NetworkManager ? NetworkManager.LocalClientId : ulong.MaxValue;
+            for (int i = 0; i < recordPlayers.Length; i++)
+                list.Add(CerberusRunRecord.NameOf(recordPlayers[i]) + (recordPlayers[i].clientId == me ? " (나)" : "") + "|" + recordTitles[i]);
+        }
+
+        // Scroll length follows the amount of text (in screen heights, so it is the same on every screen size).
+        private float CreditsLength
+        {
+            get
+            {
+                float total = 0f;
+                foreach (var c in CreditLines()) total += CreditHeight(c, 1f);
+                return Mathf.Max(creditsSeconds, (1f + total) * secondsPerScreen + 1.5f);
+            }
+        }
+
+        private void DrawCredits(float t, Rect column, float h)
+        {
+            var lines = CreditLines();
             float total = 0f;
-            foreach (var c in credits) total += CreditHeight(c, h);
-            float progress = Mathf.InverseLerp(TCredits, TEnd - 1.5f, t);
+            foreach (var c in lines) total += CreditHeight(c, h);
+            float progress = Mathf.InverseLerp(TCredits, TCreditsEnd - 1.5f, t);
             float y = Mathf.Lerp(h, -total, progress);
-            foreach (var c in credits)
+            foreach (var c in lines)
             {
                 float lh = CreditHeight(c, h);
-                if (y + lh > 0f && y < h) DrawCredit(c, new Rect(0, y, w, lh), h);
+                if (y + lh > 0f && y < h)
+                {
+                    // soft fade at the top and bottom edges
+                    float edge = Mathf.Clamp01(Mathf.Min(y + lh * .5f, h - y - lh * .5f) / (h * .12f));
+                    DrawCredit(c, new Rect(column.x, y, column.width, lh), h, edge);
+                }
                 y += lh;
             }
         }
@@ -541,39 +741,182 @@ namespace CerberusBoss
         private static float CreditHeight(string c, float h)
         {
             if (string.IsNullOrEmpty(c)) return h * .05f;
-            if (c.StartsWith("## ")) return h * .075f;
+            if (c.StartsWith("## ")) return h * .085f;
             if (c.StartsWith("# ")) return h * .12f;
+            if (c.StartsWith("> ")) return h * .042f;
             return c.Contains("|") ? h * .085f : h * .05f;
         }
 
-        private void DrawCredit(string c, Rect r, float h)
+        private void DrawCredit(string c, Rect r, float h, float a)
         {
-            if (string.IsNullOrEmpty(c)) return;
-            if (c.StartsWith("# ")) { Text(r, c.Substring(2), h * .07f, new Color(1f, .86f, .5f), true); return; }
-            if (c.StartsWith("## ")) { Text(new Rect(r.x, r.y + r.height * .3f, r.width, r.height * .7f), c.Substring(3), h * .03f, new Color(1f, .7f, .4f), true); return; }
+            if (string.IsNullOrEmpty(c) || a <= 0f) return;
+            if (c.StartsWith("# ")) { Text(r, c.Substring(2), h * .07f, new Color(1f, .86f, .5f, a), true); return; }
+            if (c.StartsWith("## ")) { Text(new Rect(r.x, r.y + r.height * .3f, r.width, r.height * .7f), c.Substring(3), h * .03f, new Color(1f, .7f, .4f, a), true); return; }
+            if (c.StartsWith("> ")) { Text(r, c.Substring(2), h * .022f, new Color(.85f, .82f, .78f, .85f * a), false); return; }
             int split = c.IndexOf('|');
-            if (split < 0) { Text(r, c, h * .03f, Color.white, false); return; }
-            Text(new Rect(r.x, r.y, r.width, r.height * .55f), c.Substring(0, split), h * .036f, Color.white, true);
-            Text(new Rect(r.x, r.y + r.height * .5f, r.width, r.height * .42f), c.Substring(split + 1), h * .024f, new Color(.85f, .82f, .78f), false);
+            if (split < 0) { Text(r, c, h * .03f, new Color(1f, 1f, 1f, a), false); return; }
+            Text(new Rect(r.x, r.y, r.width, r.height * .55f), c.Substring(0, split), h * .036f, new Color(1f, 1f, 1f, a), true);
+            Text(new Rect(r.x, r.y + r.height * .5f, r.width, r.height * .42f), c.Substring(split + 1), h * .024f, new Color(.85f, .82f, .78f, a), false);
         }
 
+        private void DrawEpilogue(float t, float w, float h)
+        {
+            float local = t - TCreditsEnd;
+            Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, .58f + .14f * Mathf.Clamp01(local / 1f)));
+            int n = epilogueLines.Length;
+            float fadeOut = Mathf.Clamp01((EpilogueLength - local) / .8f);
+            float lh = h * .075f, y0 = h * .5f - n * lh * .5f;
+            for (int i = 0; i < n; i++)
+            {
+                float a = Mathf.Clamp01((local - .7f - i * epilogueLineSeconds) / .9f) * fadeOut;
+                if (a <= 0f) continue;
+                Text(new Rect(w * .08f, y0 + i * lh + (1f - a) * h * .01f, w * .84f, lh), epilogueLines[i] ?? "", h * .032f, new Color(1f, .97f, .92f, a), false);
+            }
+        }
+
+        // ---------------- end card ----------------
         private void DrawEndCard(float t, float w, float h)
         {
-            float a = Mathf.Clamp01((t - TEnd) / 1.2f);
-            Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, .58f));
-            Text(new Rect(0, h * .26f, w, h * .14f), endTitle, h * .1f, new Color(1f, .86f, .5f, a), true);
-            Text(new Rect(0, h * .41f, w, h * .06f), endSubtitle, h * .036f, new Color(1f, .97f, .92f, a), false);
+            float local = t - TEnd;
+            float a = Mathf.Clamp01(local / 1.2f);
+            Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, .62f));
+            bool hasPhoto = photo, hasRecord = recordPlayers != null && recordPlayers.Length > 0;
+            float by;
+            if (!hasPhoto && !hasRecord)
+            {
+                Text(new Rect(0, h * .26f, w, h * .14f), endTitle, h * .1f, new Color(1f, .86f, .5f, a), true);
+                Text(new Rect(0, h * .41f, w, h * .06f), endSubtitle, h * .036f, new Color(1f, .97f, .92f, a), false);
+                by = h * .6f;
+            }
+            else
+            {
+                Text(new Rect(0, h * .045f, w, h * .11f), endTitle, h * .08f, new Color(1f, .86f, .5f, a), true);
+                Text(new Rect(0, h * .15f, w, h * .05f), endSubtitle, h * .03f, new Color(1f, .97f, .92f, a), false);
+                float top = h * .25f, bottom = h * .79f;
+                if (hasPhoto)
+                {
+                    float pw = Mathf.Min(hasRecord ? w * .3f : w * .36f, (bottom - top) / PolaroidHeight(1f));
+                    DrawPhoto(new Vector2(hasRecord ? w * .27f : w * .5f, (top + bottom) * .5f), pw, -3.5f, a);
+                }
+                if (hasRecord)
+                    DrawRecord(hasPhoto ? new Rect(w * .49f, top, w * .44f, bottom - top) : new Rect(w * .26f, top, w * .48f, bottom - top), h, local);
+                by = h * .835f;
+            }
             if (a < .6f) return;
 
-            float bw = h * .42f, bh = h * .075f, gap = h * .03f, by = h * .6f;
+            float bw = h * .42f, bh = h * .075f, gap = h * .03f;
             bool waiting = lobbyRequested.Value;
             if (Button(new Rect(w * .5f - bw - gap * .5f, by, bw, bh), waiting ? "대기실로 이동하는 중…" : "대기실로 돌아가기", !waiting, true))
             {
                 if (IsServer) ServerReturnToLobby(); else RequestLobbyRpc();
             }
             if (Button(new Rect(w * .5f + gap * .5f, by, bw, bh), "방 나가기", !waiting, false)) LeaveRoom();
-            Text(new Rect(0, by + bh + h * .02f, w, h * .04f), "대기실로 돌아가면 모두 함께 이동해요", h * .021f, new Color(1f, 1f, 1f, .6f), false);
+            Text(new Rect(0, by + bh + h * .012f, w, h * .04f), "대기실로 돌아가면 모두 함께 이동해요", h * .021f, new Color(1f, 1f, 1f, .6f), false);
         }
+
+        // The rescue record: team line, then one card per mouse (scarf colour, title, numbers), cards coming in one by one.
+        private void DrawRecord(Rect p, float h, float local)
+        {
+            var run = encounter.Results;
+            float a0 = Mathf.Clamp01((local - .4f) / .5f);
+            if (a0 <= 0f) return;
+            var gold = new Color(1f, .82f, .45f);
+            Text(new Rect(p.x, p.y, p.width, h * .05f), "구출 작전 기록", h * .032f, Alpha(gold, a0), true, TextAnchor.MiddleLeft);
+            string team = "보스전 " + CerberusRunRecord.FormatTime(run.fightSeconds) + "   ·   사슬로 묶은 횟수 " + run.binds + "번   ·   " +
+                          (run.wipes > 0 ? "전멸 후 재도전 " + run.wipes + "번" : "재도전 없이 클리어!");
+            Text(new Rect(p.x, p.y + h * .05f, p.width, h * .04f), team, h * .021f, new Color(1f, .97f, .92f, .85f * a0), false, TextAnchor.MiddleLeft);
+
+            int n = recordPlayers.Length;
+            float y = p.y + h * .11f, gap = h * .012f;
+            float cardH = Mathf.Min(h * .12f, (p.yMax - y - gap * (n - 1)) / Mathf.Max(1, n));
+            ulong me = NetworkManager ? NetworkManager.LocalClientId : ulong.MaxValue;
+            for (int i = 0; i < n; i++, y += cardH + gap)
+            {
+                float a = Mathf.Clamp01((local - .8f - i * .3f) / .45f);
+                if (a <= 0f) continue;
+                var pl = recordPlayers[i];
+                var r = new Rect(p.x + (1f - a) * h * .04f, y, p.width, cardH);
+                bool mine = pl.clientId == me;
+                Fill(r, new Color(0f, 0f, 0f, .45f * a));
+                Fill(new Rect(r.x, r.y, Mathf.Max(3f, h * .008f), r.height), Alpha(CerberusRunRecord.ColorOf(pl), a));
+                if (mine) Fill(new Rect(r.x, r.yMax - 2f, r.width, 2f), Alpha(gold, .7f * a));
+                float pad = h * .025f;
+                Text(new Rect(r.x + pad, r.y + cardH * .06f, r.width * .5f, cardH * .48f), CerberusRunRecord.NameOf(pl) + (mine ? "  (나)" : ""),
+                     h * .026f, new Color(1f, 1f, 1f, a), true, TextAnchor.MiddleLeft);
+                Text(new Rect(r.x + r.width * .4f, r.y + cardH * .06f, r.width * .6f - pad, cardH * .48f), recordTitles[i],
+                     h * .026f, Alpha(gold, a), true, TextAnchor.MiddleRight);
+                string stats = "피해 " + pl.damage.ToString("N0") + "  ·  약점 " + pl.headHits + "  ·  윈치 " + Mathf.RoundToInt(pl.winchSeconds) + "초  ·  쓰러짐 " + pl.faints;
+                Text(new Rect(r.x + pad, r.y + cardH * .52f, r.width * .64f, cardH * .4f), stats, h * .019f, new Color(.85f, .82f, .78f, a), false, TextAnchor.MiddleLeft);
+                Text(new Rect(r.x + r.width * .6f, r.y + cardH * .52f, r.width * .4f - pad, cardH * .4f), recordReasons[i], h * .018f,
+                     new Color(1f, .9f, .7f, .7f * a), false, TextAnchor.MiddleRight);
+            }
+        }
+
+        private void PrepareRecord()
+        {
+            if (recordPlayers != null || !encounter || !encounter.HasResults) return;
+            recordPlayers = CerberusRunRecord.Sorted(encounter.Results.players);
+            CerberusRunRecord.Titles(recordPlayers, out recordTitles, out recordReasons);
+        }
+
+        // ---------------- group photo ----------------
+        // Renders the cutscene camera once into a texture (URP single-camera request), shown as a polaroid print.
+        private void TakePhoto()
+        {
+            if (!cam || !cam.enabled) return;
+            int pw = 1280, ph = Mathf.Clamp(Mathf.RoundToInt(pw * (float)Screen.height / Mathf.Max(1, Screen.width)), 480, 1280);
+            if (photo) { photo.Release(); Destroy(photo); }
+            photo = new RenderTexture(pw, ph, 24) { name = "Cerberus group photo" };
+            photo.Create();
+            // Photo pose: a little closer and lower than the side two-shot, princess and mice filling the frame.
+            Vector3 oldPos = cam.transform.position; Quaternion oldRot = cam.transform.rotation; float oldFov = cam.fieldOfView;
+            Vector3 mid = cage + fwd * ((WalkDistance + PlayerDistance) * .5f);
+            Vector3 pos = mid + right * 6.2f + fwd * .4f + Vector3.up * 1.75f, look = mid + Vector3.up * .95f;
+            cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos, Vector3.up));
+            cam.fieldOfView = 40f;
+            try
+            {
+                var request = new UniversalRenderPipeline.SingleCameraRequest { destination = photo };
+                if (UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(cam, request))
+                    UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam, request);
+                else
+                {
+                    var old = cam.targetTexture;
+                    cam.targetTexture = photo; cam.Render(); cam.targetTexture = old;
+                }
+                photoDate = System.DateTime.Now.ToString("yyyy.MM.dd");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[CerberusEnding] group photo failed: " + e.Message, this);
+                photo.Release(); Destroy(photo); photo = null;
+            }
+            cam.transform.SetPositionAndRotation(oldPos, oldRot);
+            cam.fieldOfView = oldFov;
+        }
+
+        private float PhotoAspect => photo ? (float)photo.height / photo.width : .5625f;
+        private float PolaroidHeight(float width) => width * (.045f + .91f * PhotoAspect + .16f);
+
+        private void DrawPhoto(Vector2 centre, float width, float angle, float alpha)
+        {
+            if (!photo || alpha <= 0f) return;
+            float height = PolaroidHeight(width), pad = width * .045f;
+            var r = new Rect(centre.x - width * .5f, centre.y - height * .5f, width, height);
+            var matrix = GUI.matrix;
+            GUIUtility.RotateAroundPivot(angle, centre);
+            Fill(new Rect(r.x + width * .02f, r.y + width * .03f, width, height), new Color(0f, 0f, 0f, .4f * alpha));
+            Fill(r, new Color(.96f, .94f, .89f, alpha));
+            var image = new Rect(r.x + pad, r.y + pad, width - pad * 2f, (width - pad * 2f) * PhotoAspect);
+            var old = GUI.color; GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTexture(image, photo, ScaleMode.StretchToFill, false);
+            GUI.color = old;
+            Text(new Rect(r.x, image.yMax, width, r.yMax - image.yMax), endTitle + "  ·  공주 구출 기념  ·  " + photoDate,
+                 width * .042f, new Color(.3f, .24f, .22f, alpha), false, TextAnchor.MiddleCenter, false);
+            GUI.matrix = matrix;
+        }
+
+        private static Color Alpha(Color c, float a) { c.a *= a; return c; }
 
         private bool Button(Rect r, string label, bool active, bool primary)
         {
@@ -588,14 +931,17 @@ namespace CerberusBoss
             return false;
         }
 
-        private void Text(Rect r, string s, float size, Color c, bool bold, TextAnchor anchor = TextAnchor.MiddleCenter)
+        private void Text(Rect r, string s, float size, Color c, bool bold, TextAnchor anchor = TextAnchor.MiddleCenter, bool shadow = true)
         {
             textStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(size));
             textStyle.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             textStyle.alignment = anchor;
-            float o = Mathf.Max(1f, size * .06f);
-            textStyle.normal.textColor = new Color(0f, 0f, 0f, c.a * .8f);
-            GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), s, textStyle);
+            if (shadow)
+            {
+                float o = Mathf.Max(1f, size * .06f);
+                textStyle.normal.textColor = new Color(0f, 0f, 0f, c.a * .8f);
+                GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), s, textStyle);
+            }
             textStyle.normal.textColor = c;
             GUI.Label(r, s, textStyle);
         }

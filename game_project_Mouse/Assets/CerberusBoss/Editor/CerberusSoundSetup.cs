@@ -41,6 +41,9 @@ namespace CerberusBoss.EditorTools
             set.winchClick = Many("CERB_WinchClick_", missing);
             set.winchLock = One("CERB_WinchLock", missing);
             set.chainTaut = One("CERB_ChainTaut", missing);
+            set.chainDrag = One("CERB_ChainDrag", missing, Kind.Loop);
+            set.chainStrain = One("CERB_ChainStrain", missing, Kind.Loop);
+            set.chainCatch = One("CERB_ChainCatch", missing);
             set.shockwave = One("CERB_Shockwave", missing);
             set.fireLoop = One("CERB_FireLoop", missing, Kind.Loop);
             set.fireWhoosh = One("CERB_FireWhoosh", missing);
@@ -48,6 +51,7 @@ namespace CerberusBoss.EditorTools
             set.alertSting = One("CERB_AlertSting", missing);
             set.wipeSting = One("CERB_WipeSting", missing);
             set.victorySting = One("CERB_VictorySting", missing);
+            set.photoShutter = One("CERB_PhotoShutter", missing);
 
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();

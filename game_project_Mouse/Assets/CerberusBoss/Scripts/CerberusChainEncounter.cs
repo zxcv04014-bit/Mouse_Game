@@ -98,6 +98,21 @@ namespace CerberusBoss
         [SerializeField] private Vector2 recoverSeconds = new Vector2(1f, 1.6f);
         [SerializeField, Range(.3f, 1f), Tooltip("Recovery time multiplier after the boss gets up (enraged).")] private float enragedRecover = .65f;
 
+        [Header("Enraged (after it gets up from the collapse)")]
+        [SerializeField, Range(1f, 1.6f), Tooltip("Animation and attack speed while enraged and fighting (wind-ups get shorter too).")]
+        private float enragedTempo = 1.25f;
+        [SerializeField, Min(0)] private int enragedBiteDamage = 2;
+        [SerializeField, Range(3, 7), Tooltip("Bites in one combo while enraged (sweeps back and forth over the heads).")] private int enragedComboBites = 5;
+        [SerializeField, Min(1f)] private float enragedComboCooldown = 7f;
+        [SerializeField, Min(1f)] private float enragedRoarCooldown = 10f;
+        [SerializeField, Min(0), Tooltip("The roar hurts too while enraged (and reaches 25% farther).")] private int enragedRoarDamage = 1;
+        [SerializeField, Range(1f, 2.5f), Tooltip("Glowing eyes and boss lights brighter by this factor while enraged.")] private float enragedGlow = 1.9f;
+        [SerializeField, Min(2f), Tooltip("Hellfire: every this many seconds a fire burst erupts under every mouse (after a ground warning).")]
+        private float hellfireEvery = 9f;
+        [SerializeField, Min(.3f)] private float hellfireWarn = 1.3f;
+        [SerializeField, Min(.5f)] private float hellfireRadius = 2.3f;
+        [SerializeField, Min(0)] private int hellfireDamage = 1;
+
         [Header("Winch tuning")]
         [SerializeField, Min(.2f)] private float windSeconds = 2f;
         [SerializeField, Min(.5f)] private float winchReach = 2.6f;
@@ -110,6 +125,20 @@ namespace CerberusBoss
         [SerializeField, Min(1f)] private float shockRadius = 12f;
         [SerializeField, Min(0f)] private float shockSpeed = 13f, shockUpSpeed = 4.5f, shockSeconds = .45f;
         [SerializeField, Min(0)] private int shockDamage;
+
+        [Header("Chain tension feel")]
+        [SerializeField, Range(.5f, .98f), Tooltip("Winding up to here reels in the slack (the chain drags over the floor and lifts off it). After it the chain is taut and strains (trembles, groans, bends the neck) until the winch locks with a jolt.")]
+        private float strainFrom = .8f;
+        [SerializeField, Min(.05f), Tooltip("Spare chain (metres beyond the straight line) when the strain starts: off the floor, sagging a little.")]
+        private float strainSlack = .9f;
+        [SerializeField, Min(0f), Tooltip("Spare chain just before the lock. The lock then snaps it straight.")]
+        private float lockSlack = .35f;
+        [SerializeField, Range(0f, 40f), Tooltip("Degrees a straining chain bends the neck towards its winch just before it locks.")] private float neckTugAngle = 12f;
+        [SerializeField, Range(0f, 40f), Tooltip("Degrees a locked chain keeps the neck pulled towards its winch while the boss fights.")] private float neckHoldAngle = 9f;
+        [SerializeField, Range(0f, 60f), Tooltip("Extra yank (about this many degrees at the peak) when the chain locks.")] private float neckYankAngle = 24f;
+        [SerializeField, Min(0f), Tooltip("Server: the boss is jerked this far towards the winch when its chain locks.")] private float lockYankDistance = 1.2f;
+        [SerializeField, Min(.5f)] private float lockYankSpeed = 7f;
+        [SerializeField, Min(0f), Tooltip("The boss freezes for this long when a chain catches its neck (hit stop).")] private float lockHitStop = .14f;
 
         [Header("Intro")]
         [SerializeField, Min(0f), Tooltip("The intro starts when a mouse is this far inside the fire ring line.")] private float introInset = 3f;
@@ -139,6 +168,13 @@ namespace CerberusBoss
         private readonly NetworkVariable<byte> faints = new NetworkVariable<byte>();
         private int bindCount;
 
+        // ---- run record (server counts over every attempt; everyone gets a copy when the boss falls, for the ending) ----
+        private readonly Dictionary<ulong, CerberusPlayerRecord> record = new Dictionary<ulong, CerberusPlayerRecord>();
+        private float recordStart = -1f; private int recordWipes, recordBinds;
+        /// <summary>The fight's record (valid when <see cref="HasResults"/>), received by every client when Cerberus falls.</summary>
+        public CerberusRunRecord Results { get; private set; }
+        public bool HasResults { get; private set; }
+
         // ---- server ----
         private enum Act { None, Recover, Chase, Turn, Bite, Combo, Roar, Flinch }
         private Act act; private float actT, actLen; private bool actHit;
@@ -156,11 +192,14 @@ namespace CerberusBoss
         private readonly ulong[] holder = { ulong.MaxValue, ulong.MaxValue, ulong.MaxValue };
         private readonly float[] holderSeen = new float[3];
         private readonly float[] lockedLength = { -1f, -1f, -1f };
+        private readonly float[] yankLeft = new float[3];
         private bool burstDone;
         private readonly List<(Transform t, Vector3 p, Quaternion r)> savedSpawns = new List<(Transform, Vector3, Quaternion)>();
         private readonly HashSet<ulong> fainted = new HashSet<ulong>();
         private readonly bool[] wipeDone = new bool[3];
         private Vector3 bossHomePosition; private Quaternion bossHomeRotation; private bool bossHomeSaved;
+        private float nextHellfireAt = -1f, hellfireBurstAt = -1f;
+        private readonly List<Vector3> hellfireSpots = new List<Vector3>();
 
         // ---- client ----
         private CerberusChainRenderer[] chains;
@@ -174,11 +213,21 @@ namespace CerberusBoss
         private CerberusBossAudio sfx;
         private CerberusBossSounds sounds;
         private float[] lastWound; private bool woundTracked;
+        // chain tension feel (each client)
+        private float[] seenWound, windingUntil, draggedUntil, lastChainDist, strain, scrape, tugAngle, tugVel, reelSlack;
+        private Transform[] neck1, neck2;
+        private Quaternion[] neck1Base, neck2Base, neck1Set, neck2Set;
+        private bool[] neckBent;
+        private AudioSource[] dragLoops, strainLoops;
+        private float nextStruggle;
         private CerberusPhase lastPhaseLocal; private bool phaseTracked;
         private bool wipeCovered;
         private readonly List<(Vector3 pos, string text, bool head, float time)> popups = new List<(Vector3, string, bool, float)>();
 
         public CerberusPhase Phase => (CerberusPhase)phase.Value;
+        /// <summary>Speed of the boss's attacks and animation: faster while enraged and fighting.</summary>
+        private float Tempo => enraged.Value && Phase == CerberusPhase.Fighting ? enragedTempo : 1f;
+        private float RoarRadius => roarRadius * (enraged.Value ? 1.25f : 1f);
         public bool IsBound => Phase == CerberusPhase.Bound;
         public Transform BossTransform => boss ? boss.transform : null;
         public Vector3 FightCenter => fightCenter;
@@ -240,6 +289,11 @@ namespace CerberusBoss
             chains = new CerberusChainRenderer[n];
             wheelBase = new Quaternion[n]; drumBase = new Quaternion[n];
             wheelAngle = new float[n]; tension = new float[n];
+            seenWound = new float[n]; windingUntil = new float[n]; draggedUntil = new float[n]; lastChainDist = new float[n];
+            strain = new float[n]; scrape = new float[n]; tugAngle = new float[n]; tugVel = new float[n];
+            reelSlack = new float[n]; for (int k = 0; k < n; k++) reelSlack[k] = -1f;
+            neck1 = new Transform[n]; neck2 = new Transform[n]; neckBent = new bool[n];
+            neck1Base = new Quaternion[n]; neck2Base = new Quaternion[n]; neck1Set = new Quaternion[n]; neck2Set = new Quaternion[n];
             for (int i = 0; i < n; i++)
             {
                 var w = winches[i];
@@ -250,6 +304,10 @@ namespace CerberusBoss
                 go.transform.SetParent(transform, false);
                 var c = go.AddComponent<CerberusChainRenderer>();
                 c.collarChain = w.collarChain; c.anchor = w.anchor; c.material = chainMaterial;
+                c.autoPluck = false;   // plucked here: when the chain catches the neck and when it is let go
+                // the collar chain hangs from neck_X_02: bend that bone and neck_X_01 when the chain pulls
+                var n2 = w.collarChain ? w.collarChain.transform.parent : null;
+                if (n2 && n2.name.Contains("neck")) { neck2[i] = n2; if (n2.parent && n2.parent.name.Contains("neck")) neck1[i] = n2.parent; }
                 c.floorY = fightCenter.y; c.slack = chainSlack;
                 // Long enough that the boss can reach every spot it may walk to (the whole fire ring);
                 // the spare length lies on the floor. A locked winch still stops the chain from paying out.
@@ -349,10 +407,10 @@ namespace CerberusBoss
             {
                 int h = a == (byte)A.BiteL ? 0 : a == (byte)A.BiteR ? 2 : 1;
                 Vector3 o = biteOffsets[Mathf.Clamp(h, 0, biteOffsets.Length - 1)]; o.y = .06f;
-                CerberusTelegraph.Show(boss.transform, o, biteRadius, biteHitTime, mat, new Color(1f, .12f, .05f));
+                CerberusTelegraph.Show(boss.transform, o, biteRadius, biteHitTime / Tempo, mat, new Color(1f, .12f, .05f));
             }
             else if (warn == WarnRoar)
-                CerberusTelegraph.Show(boss.transform, new Vector3(.9f, .06f, 1f), roarRadius, roarHitTime, mat, new Color(1f, .5f, .1f));
+                CerberusTelegraph.Show(boss.transform, new Vector3(.9f, .06f, 1f), RoarRadius, roarHitTime / Tempo, mat, new Color(1f, .5f, .1f));
         }
 
         private void PlayLocal(A a, float fade)
@@ -398,7 +456,206 @@ namespace CerberusBoss
             if (IsServer) ServerTick(p, since);
         }
 
-        private void LateUpdate() { if (cutsceneCam && cutsceneCam.enabled) MoveCutsceneCamera(); }
+        private void LateUpdate()
+        {
+            ApplyNeckTug();
+            if (cutsceneCam && cutsceneCam.enabled) MoveCutsceneCamera();
+            UpdateCastleShell();
+        }
+
+        // ---- castle outer shell (each client) ----
+        // The outer castle mesh chunk CB_Castle_Exterior_+00_+00 pokes through into the arena: its roof and buttress pieces
+        // show inside as long diagonal "spikes" across the upper walls and as streaks on the dome. Seen from inside the castle
+        // it is never needed, so while the camera is inside the shell it is drawn as shadows only (lighting stays the same).
+        [Header("Castle shell")]
+        [Tooltip("Renderers (by name) of the outer castle that are not drawn while the camera is inside the castle.")]
+        public string[] hideShellInside = { "CB_Castle_Exterior_+00_+00" };
+        [Min(0f), Tooltip("Horizontal distance from the castle centre that counts as inside.")] public float shellInsideRadius = 95f;
+        [Min(0f), Tooltip("Height (world) below which the camera counts as inside.")] public float shellInsideHeight = 75f;
+        private Renderer[] shellRenderers;
+        private UnityEngine.Rendering.ShadowCastingMode[] shellShadowModes;
+        private Vector3 shellCentre;
+        private int shellInside = -1;      // -1 unknown, 0 outside, 1 inside
+
+        private void UpdateCastleShell()
+        {
+            if (shellRenderers == null)
+            {
+                var list = new List<Renderer>();
+                if (hideShellInside != null && hideShellInside.Length > 0)
+                    foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                        if (r.gameObject.scene == gameObject.scene && System.Array.IndexOf(hideShellInside, r.name) >= 0) list.Add(r);
+                shellRenderers = list.ToArray();
+                shellShadowModes = new UnityEngine.Rendering.ShadowCastingMode[shellRenderers.Length];
+                for (int i = 0; i < shellRenderers.Length; i++) shellShadowModes[i] = shellRenderers[i].shadowCastingMode;
+                shellCentre = fireRing ? fireRing.transform.position : transform.position;
+                if (shellRenderers.Length > 0)
+                {
+                    Bounds b = shellRenderers[0].bounds;
+                    for (int i = 1; i < shellRenderers.Length; i++) b.Encapsulate(shellRenderers[i].bounds);
+                    shellCentre = b.center;
+                }
+            }
+            if (shellRenderers.Length == 0) return;
+            Camera cam = Camera.main;
+            int inside = 0;
+            if (cam && cam.gameObject.scene.IsValid())
+            {
+                Vector3 p = cam.transform.position;
+                Vector2 flat = new Vector2(p.x - shellCentre.x, p.z - shellCentre.z);
+                if (flat.sqrMagnitude < shellInsideRadius * shellInsideRadius && p.y < shellInsideHeight) inside = 1;
+            }
+            if (inside == shellInside) return;
+            shellInside = inside;
+            for (int i = 0; i < shellRenderers.Length; i++)
+            {
+                var r = shellRenderers[i];
+                if (!r) continue;
+                r.shadowCastingMode = inside == 1
+                    ? (shellShadowModes[i] == UnityEngine.Rendering.ShadowCastingMode.Off ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly)
+                    : shellShadowModes[i];
+                if (inside == 1 && shellShadowModes[i] == UnityEngine.Rendering.ShadowCastingMode.Off) r.forceRenderingOff = true;
+                else r.forceRenderingOff = false;
+            }
+        }
+
+        // ---- keep the view clear (each client, own screen only) ----
+        // Cerberus is 9 m tall and the gameplay camera sits a few metres behind the mouse. When the boss comes close the
+        // camera ended up inside its body: the necks, back spikes, armour plates and horns filled the screen like huge
+        // spikes. Right before the gameplay camera renders, it is pulled in front of the boss (towards my mouse), and
+        // boss parts that are still next to the lens or between the lens and my mouse are hidden on this screen only.
+        [Header("View clearance")]
+        [Tooltip("Keep Cerberus from blocking your view: pull the camera in front of its body and hide parts right at the lens.")]
+        public bool clearViewOfBoss = true;
+        [Min(.3f), Tooltip("The camera is never pulled closer to your mouse than this.")] public float clearMinDistance = 1.2f;
+        [Min(0f), Tooltip("Space kept between the camera and the boss's body.")] public float clearMargin = .5f;
+        [Min(.1f), Tooltip("Thickness of each neck (body to head) for the camera check.")] public float clearNeckRadius = .9f;
+        [Min(0f), Tooltip("Boss parts closer to the camera than this are hidden.")] public float clearNearCamera = 1.6f;
+        private Renderer[] clearRenderers;
+        private bool[] clearIsPart;
+        private Collider clearBody;
+        private Collider[] clearColliders;
+        private readonly Collider[] clearHeads = new Collider[3];
+        private readonly HashSet<Renderer> clearedParts = new HashSet<Renderer>();
+        private float clearPull;          // how far the camera is pulled in this frame (smoothed out again)
+        private int clearFrame = -1;
+
+        private void OnEnable() { UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += ClearViewBeforeRender; }
+        private void OnDisable() { UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= ClearViewBeforeRender; RestoreClearedParts(); }
+
+        private void RestoreClearedParts()
+        {
+            foreach (var r in clearedParts) if (r) r.forceRenderingOff = false;
+            clearedParts.Clear();
+        }
+
+        private void ClearViewBeforeRender(UnityEngine.Rendering.ScriptableRenderContext context, Camera cam)
+        {
+            if (cam != Camera.main || cam.cameraType != CameraType.Game || Time.frameCount == clearFrame) return;
+            clearFrame = Time.frameCount;
+            Transform me = null;
+            if (IsSpawned && NetworkManager && NetworkManager.LocalClient != null && NetworkManager.LocalClient.PlayerObject)
+                me = NetworkManager.LocalClient.PlayerObject.transform;
+            var p = Phase;
+            bool active = clearViewOfBoss && boss && me && boss.gameObject.activeInHierarchy && !(cutsceneCam && cutsceneCam.enabled)
+                && cam.GetComponent<PlayerFreeCamera>() && (InFight || p == CerberusPhase.Wiped || p == CerberusPhase.Defeated && Now - phaseStart.Value < 6.0);
+            if (!active) { clearPull = 0f; if (clearedParts.Count > 0) RestoreClearedParts(); return; }
+            if (clearRenderers == null) FindClearTargets();
+
+            // 1) pull the camera in front of the boss along its view line (the camera keeps its rotation).
+            Transform t = cam.transform;
+            Vector3 forward = t.forward, eye = t.position, focus = me.position + Vector3.up * .8f;
+            float length = Vector3.Dot(focus - eye, forward);                 // pivot = the point on the view line next to my mouse
+            if (length > clearMinDistance)
+            {
+                Vector3 pivot = eye + forward * length;
+                float free = FreeDistanceBehind(pivot, -forward, length);       // how far back from the pivot is clear of the boss
+                float want = Mathf.Clamp(free, clearMinDistance, length);
+                float pull = length - want;
+                clearPull = pull > clearPull ? pull : Mathf.MoveTowards(clearPull, pull, 5f * Time.unscaledDeltaTime);
+                if (clearPull > .001f) t.position = eye = eye + forward * clearPull;
+            }
+            else clearPull = 0f;
+
+            // 2) hide parts still at the lens or in the way; the whole boss if the lens is inside its body anyway.
+            Vector3 line = focus - eye; float lineLength = line.magnitude;
+            Vector3 dir = lineLength > .001f ? line / lineLength : forward;
+            bool inside = InsideBoss(eye, .15f);
+            float near2 = clearNearCamera * clearNearCamera, keep2 = (clearNearCamera + .5f) * (clearNearCamera + .5f);
+            for (int i = 0; i < clearRenderers.Length; i++)
+            {
+                var r = clearRenderers[i];
+                if (!r) continue;
+                bool hidden = clearedParts.Contains(r), block = inside;
+                if (!block && clearIsPart[i])
+                {
+                    Bounds b = r.bounds;
+                    block = b.SqrDistance(eye) < (hidden ? keep2 : near2);
+                    if (!block)
+                    {
+                        b.Expand(hidden ? .9f : .5f);
+                        block = b.IntersectRay(new Ray(eye, dir), out float hit) && hit < lineLength - .4f;
+                    }
+                }
+                if (block == hidden) continue;
+                r.forceRenderingOff = block;
+                if (block) clearedParts.Add(r); else clearedParts.Remove(r);
+            }
+        }
+
+        private void FindClearTargets()
+        {
+            var renderers = new List<Renderer>(); var parts = new List<bool>();
+            foreach (var r in boss.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                string n = r.name;
+                renderers.Add(r);
+                parts.Add(n.Contains("Spike") || n.Contains("Horn") || n.Contains("Fang") || n.Contains("Armor") || n.Contains("Trim"));
+            }
+            clearRenderers = renderers.ToArray(); clearIsPart = parts.ToArray();
+            clearColliders = boss.GetComponentsInChildren<Collider>(true);
+            foreach (var c in clearColliders)
+            {
+                string n = c.name;
+                if (n.Contains("Hitbox_Body")) clearBody = c;
+                else if (n.Contains("head_L")) clearHeads[0] = c;
+                else if (n.Contains("head_M")) clearHeads[1] = c;
+                else if (n.Contains("head_R")) clearHeads[2] = c;
+            }
+        }
+
+        // Distance from `from` along `dir` (up to `max`) before the camera would touch the boss (hitboxes + necks).
+        private float FreeDistanceBehind(Vector3 from, Vector3 dir, float max)
+        {
+            const float step = .2f;
+            for (float d = 0f; d <= max; d += step)
+                if (InsideBoss(from + dir * d, clearMargin)) return Mathf.Max(0f, d - step);
+            return max;
+        }
+
+        private bool InsideBoss(Vector3 point, float margin)
+        {
+            foreach (var c in clearColliders)
+            {
+                if (!c || !c.enabled || !c.gameObject.activeInHierarchy || c.isTrigger) continue;
+                Vector3 closest = c.ClosestPoint(point);
+                if ((closest - point).sqrMagnitude <= margin * margin) return true;
+            }
+            if (clearBody)
+            {
+                Vector3 baseOfNecks = clearBody.bounds.center + Vector3.up * clearBody.bounds.extents.y * .4f;
+                float r = clearNeckRadius + margin;
+                foreach (var head in clearHeads)
+                {
+                    if (!head) continue;
+                    Vector3 a = baseOfNecks, b = head.bounds.center, ab = b - a;
+                    float k = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(.0001f, ab.sqrMagnitude));
+                    if ((a + ab * k - point).sqrMagnitude <= r * r) return true;
+                }
+            }
+            return false;
+        }
 
         // Death (each client): the glowing eyes (emission of the boss materials) dim with a last flicker
         // while the death animation plays; boss particles stop and boss lights fade with them.
@@ -410,7 +667,7 @@ namespace CerberusBoss
         {
             if (!boss) return;
             if (!glowCached) CacheDeathGlow();
-            float target = 1f;
+            float target = enraged.Value && p != CerberusPhase.Defeated ? enragedGlow : 1f;   // eyes blaze while enraged
             if (p == CerberusPhase.Defeated)
             {
                 float t = Mathf.InverseLerp(eyeFadeSeconds.x, Mathf.Max(eyeFadeSeconds.x + .1f, eyeFadeSeconds.y), (float)since);
@@ -460,23 +717,174 @@ namespace CerberusBoss
             for (int i = 0; i < bossLights.Length; i++) bossLightBase[i] = bossLights[i].intensity;
         }
 
+        // How winding feels (each client), the way games sell a rope going taut: first the winch reels in the
+        // slack (the wheel spins fast, the links drag over the stone with dust and a grinding rattle, the chain
+        // lifts off the floor), then the last part is a strain (the wheel grinds slowly and shudders, the taut
+        // chain trembles and groans, the neck is visibly pulled towards the winch), and the lock is the payoff:
+        // the chain snaps straight, the neck is yanked (spring), the boss freezes for a moment and is jerked
+        // towards the winch, with a clank, sparks and dust shaken off the chain. See CatchFeel.
+        private float StrainPart(float wound) => wound <= strainFrom ? 0f : Mathf.Clamp01((wound - strainFrom) / Mathf.Max(.01f, 1f - strainFrom));
+        // Spare chain (metres) while winding: all of it at 0, strainSlack when the strain starts, lockSlack just before the lock.
+        private float ReelSlack(float wound, float spare) => wound <= strainFrom
+            ? Mathf.Lerp(spare, Mathf.Min(spare, strainSlack), wound / strainFrom)
+            : Mathf.Lerp(Mathf.Min(spare, strainSlack), Mathf.Min(spare, lockSlack), StrainPart(wound));
+        private float WheelTurn(float wound) => wound <= strainFrom ? .85f * wound / strainFrom : Mathf.Lerp(.85f, 1f, StrainPart(wound));
+
         private void UpdateWinchVisuals(CerberusPhase p, double since)
         {
+            float dt = Mathf.Min(Time.deltaTime, .05f);
+            bool holdAll = p == CerberusPhase.Bound || (p == CerberusPhase.Breaking && since < burstTime);
             for (int i = 0; i < winches.Length; i++)
             {
                 var w = winches[i];
                 if (w == null) continue;
                 float wound = Wound(i).Value;
-                float targetT = Locked(i) ? 1f : wound * .3f;
-                if (p == CerberusPhase.Bound || (p == CerberusPhase.Breaking && since < burstTime)) targetT = 1f;
+                bool locked = Locked(i);
+                if (wound > seenWound[i] + 1e-4f) windingUntil[i] = Time.time + .3f;   // the value arrives in network steps
+                seenWound[i] = wound;
+                bool winding = !locked && Time.time < windingUntil[i];
+                float pull = StrainPart(wound);
+
+                // length: an unlocked winch has reeled in part of the spare chain (metres); a locked one holds it taut
+                float dist = chains[i] && w.anchor ? Vector3.Distance(chains[i].CollarPoint, w.anchor.position) : 0f;
+                bool reeling = !locked && !holdAll && p != CerberusPhase.Defeated && wound > 0f && chains[i] && chains[i].MaxLength > 0f;
+                float targetSlack = reeling ? ReelSlack(wound, Mathf.Max(0f, chains[i].MaxLength - dist)) : (locked || holdAll) && p != CerberusPhase.Defeated ? 0f : -1f;
+                if (targetSlack < 0f) reelSlack[i] = -1f;
+                else reelSlack[i] = reelSlack[i] < 0f ? Mathf.Max(0f, chains[i].MaxLength - dist) : Mathf.MoveTowards(reelSlack[i], targetSlack, Time.deltaTime * 80f);
+                float targetT = locked || holdAll ? 1f : 0f;
                 if (p == CerberusPhase.Defeated) targetT = 0f;
-                tension[i] = Mathf.MoveTowards(tension[i], targetT, Time.deltaTime * (targetT > tension[i] ? 5f : 1.6f));
-                if (chains[i]) chains[i].tension = tension[i];
-                float angle = wound * 720f;
+                tension[i] = Mathf.MoveTowards(tension[i], targetT, dt * (targetT > tension[i] ? 40f : 1.6f));
+
+                // strain: how hard the chain is loaded right now
+                // the boss walks away from the winch (body, not just a swaying head), dragging the locked chain
+                float bossDist = boss && w.anchor ? CerberusPuzzleUtil.FlatDistance(boss.transform.position, w.anchor.position) : 0f;
+                if (locked && Time.deltaTime > 0f && bossDist > lastChainDist[i] + .6f * Time.deltaTime) draggedUntil[i] = Time.time + .3f;
+                lastChainDist[i] = bossDist;
+                bool dragged = locked && Time.time < draggedUntil[i];
+                float targetS = 0f;
+                if (holdAll) targetS = p == CerberusPhase.Breaking ? 1f : .85f;
+                else if (p == CerberusPhase.Fighting)
+                {
+                    if (locked) targetS = dragged ? .8f : .12f;
+                    else if (pull > 0f) targetS = winding ? Mathf.Lerp(.45f, 1f, pull) : .3f;
+                }
+                strain[i] = Mathf.MoveTowards(strain[i], targetS, dt * (targetS > strain[i] ? 4f : 1.5f));
+                scrape[i] = Mathf.MoveTowards(scrape[i], winding && pull <= 0f ? 1f : 0f, dt * 5f);
+                if (chains[i]) { chains[i].tension = tension[i]; chains[i].reelSlack = reelSlack[i]; chains[i].strain = strain[i]; chains[i].scrape = scrape[i]; }
+
+                // neck: bent towards the winch while the chain strains or holds, yanked when it locks (a spring that overshoots a little)
+                float targetTug = 0f;
+                if (p == CerberusPhase.Fighting) targetTug = locked ? neckHoldAngle * (dragged ? 1.4f : 1f) : neckTugAngle * pull;
+                tugVel[i] += ((targetTug - tugAngle[i]) * 170f - tugVel[i] * 15f) * dt;
+                tugAngle[i] += tugVel[i] * dt;
+
+                // the wheel spins fast while it takes in the slack and grinds slowly (shuddering) once the chain is taut
+                float angle = WheelTurn(wound) * 720f;
+                float shudder = !locked && strain[i] > .3f ? Mathf.Sin(Time.time * 61f + i) * 2.5f * strain[i] : 0f;
                 wheelAngle[i] = Mathf.MoveTowards(wheelAngle[i], angle, Time.deltaTime * (angle < wheelAngle[i] ? 1800f : 900f));
-                if (w.handwheel) w.handwheel.localRotation = Quaternion.AngleAxis(wheelAngle[i], Vector3.right) * wheelBase[i];
-                if (w.drum) w.drum.localRotation = Quaternion.AngleAxis(-wheelAngle[i] * .6f, Vector3.right) * drumBase[i];
+                if (w.handwheel) w.handwheel.localRotation = Quaternion.AngleAxis(wheelAngle[i] + shudder, Vector3.right) * wheelBase[i];
+                if (w.drum) w.drum.localRotation = Quaternion.AngleAxis(-(wheelAngle[i] + shudder) * .6f, Vector3.right) * drumBase[i];
             }
+            // bound: the boss thrashes against the chains, they jerk now and then
+            if (p == CerberusPhase.Bound && Time.time >= nextStruggle && chains.Length > 0)
+            {
+                nextStruggle = Time.time + Random.Range(.45f, 1f);
+                var c = chains[Random.Range(0, chains.Length)];
+                if (c) c.Pluck(.35f);
+            }
+            UpdateChainLoops();
+        }
+
+        // Neck bend (each client, after the Animator, before the chains are drawn).
+        private void ApplyNeckTug()
+        {
+            if (neck1 == null || !boss) return;
+            for (int i = 0; i < neck1.Length; i++)
+            {
+                Transform n1 = neck1[i], n2 = neck2[i];
+                if (!n1 || !n2 || !chains[i] || winches[i] == null || !winches[i].anchor) continue;
+                // if the Animator did not write these bones this frame, undo last frame's bend first so it never adds up
+                if (neckBent[i])
+                {
+                    if (n1.localRotation == neck1Set[i]) n1.localRotation = neck1Base[i];
+                    if (n2.localRotation == neck2Set[i]) n2.localRotation = neck2Base[i];
+                }
+                neck1Base[i] = n1.localRotation; neck2Base[i] = n2.localRotation;
+                float a = tugAngle[i] + (strain[i] > .3f ? Mathf.Sin(Time.time * 43f + i * 2f) * 1.2f * strain[i] : 0f);
+                if (Mathf.Abs(a) < .05f) { neckBent[i] = false; continue; }
+                Vector3 anchor = winches[i].anchor.position;
+                Bend(n1, chains[i].CollarPoint, anchor, a * .6f);
+                Bend(n2, chains[i].CollarPoint, anchor, a * .4f);
+                neck1Set[i] = n1.localRotation; neck2Set[i] = n2.localRotation; neckBent[i] = true;
+            }
+        }
+
+        // Turn a bone so the collar moves towards the winch.
+        private static void Bend(Transform bone, Vector3 collar, Vector3 anchor, float degrees)
+        {
+            Vector3 axis = Vector3.Cross(collar - bone.position, anchor - collar);
+            if (axis.sqrMagnitude < 1e-6f) return;
+            bone.rotation = Quaternion.AngleAxis(degrees, axis.normalized) * bone.rotation;
+        }
+
+        // The payoff when a winch locks (each client): the chain catches the neck.
+        private void CatchFeel(int i)
+        {
+            var c = chains[i];
+            Vector3 collar = c ? c.CollarPoint : HeadPosition(-1);
+            if (sounds) CerberusFeedback.Sound(sounds.chainCatch ? sounds.chainCatch : sounds.chainTaut, collar, sounds.chainVolume, 1f, .05f, 70f);
+            if (c) c.Pluck(1.3f);
+            tugVel[i] += neckYankAngle * 28f;
+            strain[i] = 1f;   // rings for a moment, then settles
+            float now = Time.unscaledTime, end = Mathf.Max(hitStopUntil, now + lockHitStop);
+            animDebt += end - Mathf.Max(now, hitStopUntil); hitStopUntil = end;
+            flashUntil = now + .07f; flashStrength = .45f;
+            CerberusFeedback.Sparks(collar, new Color(1f, .75f, .35f), 30, 7f);
+            CerberusFeedback.ShakeFrom(collar, .45f, 35f);
+            if (winches[i] != null && winches[i].anchor)   // the chain whips up off the floor: dust along its line
+                for (int k = 1; k <= 4; k++)
+                {
+                    Vector3 q = Vector3.Lerp(collar, winches[i].anchor.position, k / 5f); q.y = fightCenter.y + .1f;
+                    CerberusFeedback.Dust(q, .9f, 8, .9f);
+                }
+        }
+
+        // Looping chain sounds (each client): dragging over the floor while reeling, groaning while taut.
+        private void UpdateChainLoops()
+        {
+            if (!sounds || chains == null) return;
+            if (dragLoops == null)
+            {
+                dragLoops = new AudioSource[chains.Length]; strainLoops = new AudioSource[chains.Length];
+                for (int i = 0; i < chains.Length; i++) { dragLoops[i] = LoopSource("Chain drag " + i); strainLoops[i] = LoopSource("Chain strain " + i); }
+            }
+            for (int i = 0; i < chains.Length; i++)
+            {
+                if (!chains[i] || winches[i] == null || !winches[i].anchor) continue;
+                Vector3 mid = Vector3.Lerp(chains[i].CollarPoint, winches[i].anchor.position, .5f);
+                PlayLoop(dragLoops[i], sounds.chainDrag, mid, scrape[i] * sounds.chainVolume * .6f, 1f + .05f * i);
+                PlayLoop(strainLoops[i], sounds.chainStrain, mid, Mathf.Pow(strain[i], 1.4f) * sounds.chainVolume * .75f, .9f + .2f * strain[i] + .04f * i);
+            }
+        }
+
+        private AudioSource LoopSource(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var a = go.AddComponent<AudioSource>();
+            a.loop = true; a.playOnAwake = false; a.spatialBlend = 1f; a.rolloffMode = AudioRolloffMode.Linear;
+            a.minDistance = 5f; a.maxDistance = 50f; a.dopplerLevel = 0f;
+            return a;
+        }
+
+        private static void PlayLoop(AudioSource a, AudioClip clip, Vector3 at, float volume, float pitch)
+        {
+            if (!a) return;
+            a.transform.position = at;
+            if (volume <= .002f || !clip) { if (a.isPlaying) a.Stop(); return; }
+            if (a.clip != clip) a.clip = clip;
+            a.volume = volume; a.pitch = pitch;
+            if (!a.isPlaying) { a.time = Random.Range(0f, clip.length * .9f); a.Play(); }
         }
 
         private void UpdateLocalInput(CerberusPhase p)
@@ -614,6 +1022,7 @@ namespace CerberusBoss
         // Server
         private void SetPhase(CerberusPhase p)
         {
+            if (p == CerberusPhase.Defeated && phase.Value != (byte)CerberusPhase.Defeated) ServerSendResults();
             phaseStart.Value = Now;
             phase.Value = (byte)p;
             burstDone = false;
@@ -640,7 +1049,9 @@ namespace CerberusBoss
                 case CerberusPhase.Fighting:
                     ServerWinches();
                     if (LockedCount >= 3) { StartBound(); break; }
+                    ServerYank(Time.deltaTime);
                     if (pendingCollapse) { StartDown(); break; }
+                    ServerHellfire();
                     ServerAI(Time.deltaTime);
                     break;
                 case CerberusPhase.Bound:
@@ -657,7 +1068,7 @@ namespace CerberusBoss
                 case CerberusPhase.Down:
                     float up = Len(A.Collapse) + downSeconds;
                     if (!introDone[3] && since >= up) { introDone[3] = true; ServerPlay(A.GetUp, .3f); ServerQueue(A.Idle, Len(A.GetUp)); }
-                    if (since >= up + Len(A.GetUp)) { enraged.Value = true; SetPhase(CerberusPhase.Fighting); StartRecover(.3f); }
+                    if (since >= up + Len(A.GetUp)) { enraged.Value = true; SetPhase(CerberusPhase.Fighting); EnrageRoar(); }
                     break;
                 case CerberusPhase.Wiped:
                     if (!wipeDone[0] && since >= WipeRoar) { wipeDone[0] = true; ServerPlay(A.Roar, .25f); ServerQueue(A.Idle, Len(A.Roar)); }
@@ -674,7 +1085,9 @@ namespace CerberusBoss
             maxHealth.Value = Mathf.Max(1, Mathf.RoundToInt(baseHealth * scale));
             health.Value = maxHealth.Value;
             enraged.Value = false; collapseDone = false; pendingCollapse = false; bindCount = 0;
+            nextHellfireAt = -1f; hellfireBurstAt = -1f; hellfireSpots.Clear();
             faints.Value = 0; fainted.Clear();
+            if (recordStart < 0f) recordStart = Time.time;
             System.Array.Clear(introDone, 0, introDone.Length); System.Array.Clear(headDamage, 0, 3);
             aggro.Clear(); act = Act.None;
             SetPhase(CerberusPhase.Intro);
@@ -684,8 +1097,9 @@ namespace CerberusBoss
         {
             // like Monster Hunter traps: every bind is shorter than the last, down to a minimum
             bindSeconds.Value = Mathf.Max(bindMinSeconds, struggleSeconds - bindToleranceReduction * bindCount);
-            bindCount++;
-            act = Act.None;
+            bindCount++; recordBinds++;
+            act = Act.None; hellfireBurstAt = -1f; hellfireSpots.Clear();
+            System.Array.Clear(yankLeft, 0, yankLeft.Length);
             SetPhase(CerberusPhase.Bound);
             ServerPlay(A.ChainIn, .15f); ServerQueue(A.ChainLoop, Len(A.ChainIn));
         }
@@ -693,15 +1107,115 @@ namespace CerberusBoss
         private void StartDown()
         {
             collapseDone = true; pendingCollapse = false; act = Act.None; introDone[3] = false;
+            hellfireBurstAt = -1f; hellfireSpots.Clear();
             SetPhase(CerberusPhase.Down);
             ServerPlay(A.Collapse, .15f); ServerQueue(A.DownLoop, Len(A.Collapse));
+        }
+
+        // ---------------- enraged ----------------
+        // Gets up enraged: a roar with a stronger blast right away, hellfire starts a few seconds later.
+        private void EnrageRoar()
+        {
+            act = Act.Roar; actT = 0f; actHit = false; actLen = Len(A.Roar);
+            nextRoarAt = Time.time + enragedRoarCooldown;
+            nextHellfireAt = Time.time + 5f; hellfireBurstAt = -1f; hellfireSpots.Clear();
+            ServerPlay(A.Roar, .2f, WarnRoar);
+        }
+
+        // Hellfire (enraged only): a warning circle under every mouse, then a fire burst there. Keeps everyone moving.
+        private void ServerHellfire()
+        {
+            if (!enraged.Value || hellfireEvery <= 0f) return;
+            if (hellfireBurstAt >= 0f && Time.time >= hellfireBurstAt)
+            {
+                hellfireBurstAt = -1f;
+                foreach (var spot in hellfireSpots) if (hellfireDamage > 0) DamagePlayers(spot, hellfireRadius, hellfireDamage);
+                SendHellfire(true);
+                hellfireSpots.Clear();
+            }
+            if (nextHellfireAt < 0f) nextHellfireAt = Time.time + 5f;
+            if (Time.time < nextHellfireAt || hellfireBurstAt >= 0f || act == Act.Roar) return;
+            nextHellfireAt = Time.time + hellfireEvery;
+            hellfireSpots.Clear();
+            foreach (var c in NetworkManager.ConnectedClientsList)
+            {
+                if (hellfireSpots.Count >= 3 || !TargetValid(c.ClientId)) continue;
+                Vector3 p = c.PlayerObject.transform.position;
+                if (Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore)) p.y = hit.point.y;
+                hellfireSpots.Add(p);
+            }
+            if (hellfireSpots.Count == 0) return;
+            hellfireBurstAt = Time.time + hellfireWarn;
+            SendHellfire(false);
+        }
+
+        private void SendHellfire(bool burst)
+        {
+            int n = hellfireSpots.Count;
+            HellfireRpc(n > 0 ? hellfireSpots[0] : Vector3.zero, n > 1 ? hellfireSpots[1] : Vector3.zero, n > 2 ? hellfireSpots[2] : Vector3.zero, (byte)n, burst);
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void HellfireRpc(Vector3 a, Vector3 b, Vector3 c, byte count, bool burst)
+        {
+            var mat = fireRing ? fireRing.FireMaterial : null;
+            for (int i = 0; i < count && i < 3; i++)
+            {
+                Vector3 p = i == 0 ? a : i == 1 ? b : c;
+                if (!burst)
+                {
+                    CerberusTelegraph.Show(null, p + Vector3.up * .06f, hellfireRadius, hellfireWarn, mat, new Color(1f, .25f, .03f));
+                    continue;
+                }
+                FireBurst(p, mat);
+                CerberusFeedback.Sparks(p + Vector3.up * .4f, new Color(1f, .55f, .15f), 26, 9f);
+                CerberusFeedback.Dust(p + Vector3.up * .2f, hellfireRadius * .6f, 14, 1.6f);
+                CerberusFeedback.ShakeFrom(p, .35f, 12f);
+                if (sounds) CerberusFeedback.Sound(sounds.fireWhoosh, p + Vector3.up, sounds.fireVolume * 1.4f, 1.15f, .08f, 60f);
+            }
+        }
+
+        // A short column of fire (additive particles, removes itself).
+        private static void FireBurst(Vector3 at, Material mat)
+        {
+            var go = new GameObject("Cerberus hellfire");
+            go.transform.position = at;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.duration = .3f; main.loop = false; main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, .8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.6f, 1.5f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .75f, .3f), new Color(1f, .3f, .05f));
+            main.gravityModifier = -.3f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            var emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 70) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 12f; shape.radius = .9f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, .85f, .5f), 0f), new GradientColorKey(new Color(1f, .3f, .05f), .5f), new GradientColorKey(new Color(.4f, .05f, .02f), 1f) },
+                      new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(.8f, .5f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, .6f, 1f, 1.4f));
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            if (mat) r.sharedMaterial = mat;
+            ps.Play();
         }
 
         private void ServerWinches()
         {
             for (int i = 0; i < 3 && i < winches.Length; i++)
             {
-                if (Locked(i)) continue;
+                if (Locked(i)) { if (testWind == i) testWind = -1; continue; }
+                if (testWind == i) { holder[i] = NetworkManager.LocalClientId; holderSeen[i] = Time.time; }   // TestWindWinch
                 var v = Wound(i);
                 if (holder[i] == ulong.MaxValue || Time.time - holderSeen[i] > .5f)
                 {
@@ -711,9 +1225,11 @@ namespace CerberusBoss
                     continue;
                 }
                 v.Value = Mathf.Min(1f, v.Value + Time.deltaTime / windSeconds);
+                { var r = Rec(holder[i]); r.winchSeconds += Time.deltaTime; if (v.Value >= 1f) r.locks++; record[holder[i]] = r; }
                 if (v.Value < 1f) continue;
                 // locked: remember how long this chain is now, and yank that head
                 if (chains[i] && winches[i].anchor) lockedLength[i] = Vector3.Distance(chains[i].CollarPoint, winches[i].anchor.position);
+                yankLeft[i] = lockYankDistance;   // the chain jerks the boss towards the winch (ServerYank)
                 if (LockedCount < 3 && (act is Act.None or Act.Recover or Act.Chase or Act.Turn))
                 {
                     var hit = HitAnimFor(winches[i].hitState);
@@ -723,8 +1239,25 @@ namespace CerberusBoss
             }
         }
 
+        // A chain that just locked jerks the boss a little towards its winch (over a few frames).
+        private void ServerYank(float dt)
+        {
+            var b = BossTransform;
+            for (int i = 0; i < 3 && i < winches.Length; i++)
+            {
+                if (yankLeft[i] <= 0f) continue;
+                if (!Locked(i) || winches[i] == null || !winches[i].anchor) { yankLeft[i] = 0f; continue; }
+                Vector3 to = winches[i].anchor.position - b.position; to.y = 0f;
+                float d = Mathf.Min(yankLeft[i], lockYankSpeed * dt);
+                yankLeft[i] -= d;
+                if (to.sqrMagnitude > 1f) Step(b, to.normalized * d);
+                if (chains[i] && lockedLength[i] > 0f) lockedLength[i] = Mathf.Min(lockedLength[i], Vector3.Distance(chains[i].CollarPoint, winches[i].anchor.position));
+            }
+        }
+
         private void ServerBurst()
         {
+            System.Array.Clear(yankLeft, 0, yankLeft.Length);
             wound0.Value = 0f; wound1.Value = 0f; wound2.Value = 0f;
             for (int i = 0; i < 3; i++) { holder[i] = ulong.MaxValue; lockedLength[i] = -1f; }
             Vector3 origin = BossTransform.position;
@@ -764,6 +1297,7 @@ namespace CerberusBoss
         {
             health.Value = Mathf.Max(0, health.Value - dmg);
             aggro.TryGetValue(attacker, out float a); aggro[attacker] = a + dmg;
+            { var r = Rec(attacker); r.damage += dmg; if (box.isHead) r.headHits++; record[attacker] = r; }
             DamagePopupRpc(dmg, box.transform.position + Vector3.up * .6f, box.isHead, (byte)kind, attacker);
             if (health.Value <= 0) { act = Act.None; SetPhase(CerberusPhase.Defeated); ServerPlay(A.Death, .2f); return; }
             if (!collapseDone && health.Value <= maxHealth.Value * collapseAt) pendingCollapse = true;
@@ -804,7 +1338,8 @@ namespace CerberusBoss
 
         private void ServerAI(float dt)
         {
-            actT += dt;
+            // attacks (and their hit times) run at the animation tempo; walking, turning and pauses in real time
+            actT += act is Act.Bite or Act.Combo or Act.Roar or Act.Flinch ? dt * Tempo : dt;
             if (target == ulong.MaxValue || Time.time >= retargetAt || !TargetValid(target)) PickTarget();
             bool hasTarget = TryTarget(out Vector3 tp);
             Transform b = BossTransform;
@@ -824,7 +1359,7 @@ namespace CerberusBoss
                     Face(to, dt);
                     if (Mathf.Abs(angle) < 45f)
                     {
-                        float want = walkSpeed * (enraged.Value ? 1.2f : 1f) * dt;
+                        float want = walkSpeed * (enraged.Value ? 1.35f : 1f) * dt;
                         float moved = Step(b, Flat(b.forward) * want);
                         stuckT = moved < want * .25f ? stuckT + dt : 0f;
                     }
@@ -847,13 +1382,22 @@ namespace CerberusBoss
                     if (!actHit && actT >= biteHitTime) { actHit = true; Bite(biteHead); }
                     if (actT >= actLen)
                     {
-                        if (++comboStep >= 3) { StartRecover(); break; }
-                        biteHead = Mathf.Clamp(biteHead + comboDir, 0, 2);
-                        BeginBite(biteHead, comboStep == 2 ? Len(A.BiteL) : comboStepSeconds, Act.Combo);
+                        int bites = enraged.Value ? enragedComboBites : 3;
+                        if (++comboStep >= bites) { StartRecover(); break; }
+                        int next = biteHead + comboDir;
+                        if (next < 0 || next > 2) { comboDir = -comboDir; next = biteHead + comboDir; }   // sweep back
+                        biteHead = Mathf.Clamp(next, 0, 2);
+                        BeginBite(biteHead, comboStep == bites - 1 ? Len(A.BiteL) : comboStepSeconds, Act.Combo);
                     }
                     break;
                 case Act.Roar:
-                    if (!actHit && actT >= roarHitTime) { actHit = true; BlastRpc(b.position + Flat(b.forward) * 1f, roarRadius, 11f, false); }
+                    if (!actHit && actT >= roarHitTime)
+                    {
+                        actHit = true;
+                        Vector3 at = b.position + Flat(b.forward) * 1f;
+                        BlastRpc(at, RoarRadius, enraged.Value ? 14f : 11f, false);
+                        if (enraged.Value && enragedRoarDamage > 0) DamagePlayers(at, RoarRadius, enragedRoarDamage);
+                    }
                     if (actT >= actLen) StartRecover();
                     break;
             }
@@ -884,11 +1428,11 @@ namespace CerberusBoss
                 case Act.Chase: act = Act.Chase; actT = 0f; if (serverAnim != A.Walk) ServerPlay(A.Walk, .25f); break;
                 case Act.Turn: act = Act.Turn; actT = 0f; if (serverAnim != A.Walk) ServerPlay(A.Walk, .25f); break;
                 case Act.Roar:
-                    act = Act.Roar; actT = 0f; actHit = false; actLen = Len(A.Roar); nextRoarAt = Time.time + roarCooldown;
+                    act = Act.Roar; actT = 0f; actHit = false; actLen = Len(A.Roar); nextRoarAt = Time.time + (enraged.Value ? enragedRoarCooldown : roarCooldown);
                     ServerPlay(A.Roar, .2f, WarnRoar);
                     break;
                 case Act.Combo:
-                    nextComboAt = Time.time + comboCooldown;
+                    nextComboAt = Time.time + (enraged.Value ? enragedComboCooldown : comboCooldown);
                     comboStep = 0; comboDir = Random.value < .5f ? 1 : -1;
                     BeginBite(comboDir > 0 ? 0 : 2, comboStepSeconds, Act.Combo);
                     break;
@@ -908,7 +1452,7 @@ namespace CerberusBoss
         {
             Vector3 o = biteOffsets[Mathf.Clamp(head, 0, biteOffsets.Length - 1)];
             Vector3 at = BossTransform.TransformPoint(o);
-            DamagePlayers(at, biteRadius, biteDamage);
+            DamagePlayers(at, biteRadius, enraged.Value ? enragedBiteDamage : biteDamage);
             BiteImpactRpc(at);
         }
 
@@ -930,7 +1474,7 @@ namespace CerberusBoss
         {
             if (to.sqrMagnitude < .01f) return;
             var b = BossTransform;
-            b.rotation = Quaternion.RotateTowards(b.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), turnSpeed * dt);
+            b.rotation = Quaternion.RotateTowards(b.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), turnSpeed * (enraged.Value ? 1.3f : 1f) * dt);
         }
 
         // Move only where the fire ring and the chains allow. Instead of stopping dead at a limit it slides
@@ -1172,7 +1716,8 @@ namespace CerberusBoss
                 string count = "  (사슬 " + LockedCount + " / 3)";
                 if (Locked(i)) CerberusPuzzleUtil.Prompt("이 윈치는 잠겼어요. 다른 윈치를 감으세요" + count);
                 else if (CerberusPuzzleUtil.LocalNear(w.handwheel.position, winchReach, 3f))
-                    CerberusPuzzleUtil.Prompt("[E] 길게 눌러 윈치 감기  " + Mathf.RoundToInt(Wound(i).Value * 100f) + "%" + count);
+                    CerberusPuzzleUtil.Prompt((Wound(i).Value >= strainFrom ? "[E] 계속 눌러! 사슬이 팽팽하게 당겨진다  " : "[E] 길게 눌러 윈치 감기  ")
+                                              + Mathf.RoundToInt(Wound(i).Value * 100f) + "%" + count);
                 else continue;   // farther away: the objective line and the winch markers already say it
                 return;
             }
@@ -1235,6 +1780,7 @@ namespace CerberusBoss
                 if (!c.PlayerObject || !c.PlayerObject.TryGetComponent(out MouseHealth hp)) continue;
                 if (!hp.IsDead) { fainted.Remove(c.ClientId); continue; }
                 if (!fainted.Add(c.ClientId)) continue;
+                { var r = Rec(c.ClientId); r.faints++; record[c.ClientId] = r; }
                 if (faints.Value < 255) faints.Value++;
                 if (maxFaints <= 0 || faints.Value < maxFaints) FaintRpc(c.ClientId, (byte)Mathf.Max(0, FaintsLeft));
             }
@@ -1247,6 +1793,7 @@ namespace CerberusBoss
         {
             act = Act.None; queuedAt = -1f; target = ulong.MaxValue;
             System.Array.Clear(wipeDone, 0, wipeDone.Length);
+            recordWipes++;
             for (int i = 0; i < 3; i++) holder[i] = ulong.MaxValue;
             SetPhase(CerberusPhase.Wiped);
             ServerPlay(A.Idle, .3f);
@@ -1261,6 +1808,7 @@ namespace CerberusBoss
             wound0.Value = 0f; wound1.Value = 0f; wound2.Value = 0f;
             for (int i = 0; i < 3; i++) { holder[i] = ulong.MaxValue; lockedLength[i] = -1f; }
             enraged.Value = false; collapseDone = false; pendingCollapse = false; act = Act.None; aggro.Clear();
+            nextHellfireAt = -1f; hellfireBurstAt = -1f; hellfireSpots.Clear();
             health.Value = maxHealth.Value;
             RestoreSpawnPoints();
             if (RespawnNow == null) Debug.LogWarning("[Cerberus] MouseHealth.Respawn not found: mice keep their hearts after a wipe.", this);
@@ -1276,6 +1824,39 @@ namespace CerberusBoss
                 list[i].MoveToSceneSpawnRpc(p + Vector3.up * 1.5f, Quaternion.LookRotation(-toEntrance, Vector3.up));   // after the respawn move
             }
             faints.Value = 0; fainted.Clear();
+        }
+
+        // ---------------- run record ----------------
+        private CerberusPlayerRecord Rec(ulong id)
+        {
+            record.TryGetValue(id, out var r);
+            r.clientId = id;
+            return r;
+        }
+
+        private void ServerSendResults()
+        {
+            if (!IsServer || !IsSpawned) return;
+            var list = new List<CerberusPlayerRecord>();
+            foreach (var c in NetworkManager.ConnectedClientsList)
+            {
+                var r = Rec(c.ClientId);
+                var scarf = c.PlayerObject ? c.PlayerObject.GetComponentInChildren<MouseScarf>(true) : null;
+                r.color = (byte)(scarf ? Mathf.Clamp(scarf.PlayerColorIndex, 0, 3) : Mathf.Min(list.Count, 3));
+                list.Add(r);
+            }
+            ResultsRpc(new CerberusRunRecord
+            {
+                fightSeconds = recordStart >= 0f ? Time.time - recordStart : 0f,
+                wipes = recordWipes, binds = recordBinds, faintsUsed = faints.Value, maxFaints = maxFaints,
+                players = list.ToArray(),
+            });
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void ResultsRpc(CerberusRunRecord run)
+        {
+            Results = run; HasResults = true;
         }
 
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
@@ -1315,7 +1896,9 @@ namespace CerberusBoss
                     hud?.Callout("사슬로 묶어라!", "윈치 3개를 [E] 길게 눌러 감으면 케르베로스가 묶인다", gold);
                     break;
                 case CerberusPhase.Fighting when from == CerberusPhase.Down:
-                    hud?.Callout("분노!", "케르베로스의 공격이 빨라졌다", new Color(1f, .4f, .3f));
+                    if (sounds) CerberusFeedback.Sound2D(sounds.alertSting, sounds.stingVolume);
+                    CerberusFeedback.Shake(.35f);
+                    hud?.Callout("케르베로스가 분노했다!", "더 빠르고 강해졌다 — 바닥에 솟는 지옥불을 피하라", new Color(1f, .4f, .3f));
                     break;
                 case CerberusPhase.Bound:
                     if (sounds) CerberusFeedback.Sound2D(sounds.alertSting, sounds.stingVolume * .8f);
@@ -1426,10 +2009,11 @@ namespace CerberusBoss
                 if (w >= 1f && prev < 1f)
                 {
                     CerberusFeedback.Sound(sounds.winchLock, wheel.position, sounds.chainVolume, 1f, .04f, 50f);
-                    if (chains[i]) CerberusFeedback.Sound(sounds.chainTaut, chains[i].CollarPoint, sounds.chainVolume * .9f, 1f, .06f, 60f);
                     CerberusFeedback.Sparks(wheel.position + Vector3.up * .4f, new Color(1f, .8f, .4f), 26, 6f);
                     CerberusFeedback.ShakeFrom(wheel.position, .25f, 10f);
+                    CatchFeel(i);
                 }
+                else if (w < 1f && prev >= 1f) { if (chains[i]) chains[i].Pluck(.5f); }   // let go: whips and drops
                 else if (w < 1f && prev < 1f && Mathf.Abs(w - prev) < .5f && Mathf.FloorToInt(w * Teeth) != Mathf.FloorToInt(prev * Teeth))
                 {
                     bool slip = w < prev;
@@ -1472,11 +2056,64 @@ namespace CerberusBoss
         {
             if (!boss) return;
             float now = Time.unscaledTime;
+            float tempo = Tempo;   // faster while enraged
             if (now < hitStopUntil) boss.speed = 0f;
-            else if (animDebt > 0f) { animDebt = Mathf.Max(0f, animDebt - Time.unscaledDeltaTime * .6f); boss.speed = animDebt > 0f ? 1.6f : 1f; }
-            else if (boss.speed != 1f) boss.speed = 1f;
+            else if (animDebt > 0f) { animDebt = Mathf.Max(0f, animDebt - Time.unscaledDeltaTime * .6f); boss.speed = animDebt > 0f ? 1.6f * tempo : tempo; }
+            else if (!Mathf.Approximately(boss.speed, tempo)) boss.speed = tempo;
+            UpdateEnrageFx();
             float f = now < flashUntil ? flashStrength * Mathf.Clamp01((flashUntil - now) / .06f) : 0f;
             if (f > 0f || flashOn) ApplyFlash(f);
+        }
+
+        // Enraged look (each client): embers and flames rising off the boss's body until it dies.
+        private ParticleSystem enrageAura;
+        private void UpdateEnrageFx()
+        {
+            var p = Phase;
+            bool on = enraged.Value && (p == CerberusPhase.Fighting || p == CerberusPhase.Bound || p == CerberusPhase.Breaking);
+            if (on && !enrageAura) enrageAura = BuildEnrageAura();
+            if (!enrageAura) return;
+            if (on && !enrageAura.isEmitting) enrageAura.Play(true);
+            else if (!on && enrageAura.isEmitting) enrageAura.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
+
+        private ParticleSystem BuildEnrageAura()
+        {
+            Transform root = boss.transform;
+            Bounds world = new Bounds(root.position + Vector3.up * 2f, Vector3.one * 4f); bool any = false;
+            foreach (var r in boss.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer) continue;
+                if (!any) { world = r.bounds; any = true; } else world.Encapsulate(r.bounds);
+            }
+            var go = new GameObject("Cerberus enraged aura");
+            go.transform.SetParent(root, false);
+            Vector3 scale = root.lossyScale;
+            go.transform.localPosition = root.InverseTransformPoint(world.center);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = false; main.maxParticles = 600;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.4f, .8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0f, .4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.15f, .45f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .6f, .2f, .9f), new Color(1f, .25f, .05f, .8f));
+            main.gravityModifier = -.25f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission; emission.rateOverTime = 110f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(world.size.x * .7f / Mathf.Max(.01f, scale.x), world.size.y * .6f / Mathf.Max(.01f, scale.y), world.size.z * .7f / Mathf.Max(.01f, scale.z));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, .8f, .4f), 0f), new GradientColorKey(new Color(1f, .3f, .05f), .6f), new GradientColorKey(new Color(.3f, .03f, .02f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.9f, .15f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var r2 = go.GetComponent<ParticleSystemRenderer>();
+            var mat = fireRing ? fireRing.FireMaterial : null;
+            if (mat) r2.sharedMaterial = mat;
+            r2.maxParticleSize = .04f;   // embers drifting past the lens stay small instead of blurring the view
+            return ps;
         }
 
         private void ApplyFlash(float f)
@@ -1620,6 +2257,17 @@ namespace CerberusBoss
             wound0.Value = 1f; wound1.Value = 1f; wound2.Value = 1f;
             return true;
         }
+
+        /// <summary>Host test: wind one winch as if a mouse held [E] on it (0 = middle, 1 = left, 2 = right),
+        /// to watch the chain reel in, strain and catch the neck.</summary>
+        public bool TestWindWinch(int index)
+        {
+            if (!IsSpawned || !IsServer || Phase != CerberusPhase.Fighting || index < 0 || index >= 3 || index >= winches.Length || Locked(index)) return false;
+            testWind = index;
+            return true;
+        }
+        private int testWind = -1;
+        [ContextMenu("Test: wind the middle winch (host)")] private void CtxWind() => TestWindWinch(0);
 
         /// <summary>Host test: wind every free winch halfway and let go, to watch them slip back
         /// (starts after winchSlipDelay, then winchSlipPerSecond).</summary>
