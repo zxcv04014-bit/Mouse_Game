@@ -9,6 +9,9 @@ namespace ForestTemple
         [SerializeField] private MedusaArenaLayout layout;
         [SerializeField] private Transform[] snakes = new Transform[2];
         [SerializeField] private GameObject[] seals = new GameObject[2];
+        [SerializeField, Tooltip("Dig/hiss when a snake pops out of or dives back into its burrow (every client).")]
+        private AudioClip[] burrowSounds = new AudioClip[0];
+        [SerializeField, Range(0f, 1f)] private float burrowVolume = .8f;
         private const float SealRange = 2f;
         private static readonly Vector3 Hidden = Vector3.down * 1000f;
         private readonly NetworkVariable<Vector3> left = new NetworkVariable<Vector3>(Hidden);
@@ -132,6 +135,7 @@ namespace ForestTemple
             var snake = snakes[index];
             if (position == Hidden)
             {
+                if (snake.gameObject.activeSelf) PlayBurrow(snake.position);
                 snake.gameObject.SetActive(false);
                 return;
             }
@@ -139,6 +143,7 @@ namespace ForestTemple
             {
                 snake.SetPositionAndRotation(position, layout.SnakeBurrows[index].rotation);
                 snake.gameObject.SetActive(true);
+                PlayBurrow(position);
                 return;
             }
             Vector3 delta = position - snake.position;
@@ -148,10 +153,17 @@ namespace ForestTemple
             snake.rotation = Quaternion.RotateTowards(snake.rotation, direction * Quaternion.Euler(0, Mathf.Sin(Time.time * 19f) * 9f, 0), 420f * Time.deltaTime);
         }
 
+        private void PlayBurrow(Vector3 at)
+        {
+            if (burrowSounds == null || burrowSounds.Length == 0) return;
+            GameSfx.PlayAt(burrowSounds[Random.Range(0, burrowSounds.Length)], at, burrowVolume, Random.Range(.92f, 1.08f), 2f, 28f);
+        }
+
+        private readonly ForestZoneHint zoneHint = new ForestZoneHint();
+
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || !IsSpawned || NearbySeal(MouseNetworkSession.LocalPlayer) < 0) return;
-            GUI.Box(new Rect(Screen.width * .5f - 100f, Screen.height * .73f, 200f, 30f), "[E] 뱀 소환구 막기");
+            zoneHint.Draw(IsSpawned && NearbySeal(MouseNetworkSession.LocalPlayer) >= 0, "[E] 뱀 소환구 막기", .23f);
         }
     }
 }

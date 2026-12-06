@@ -28,6 +28,11 @@ public sealed class MouseHealth : NetworkBehaviour
     private NetworkMousePlayer player;
     private double nextDamageAt, respawnAt;
     private Vector3 home;
+    private int checkpointScene = int.MinValue, checkpointSection;
+    private Vector3 checkpointPosition;
+    private Quaternion checkpointRotation;
+    private double nextCheckpointCheck;
+    private readonly RaycastHit[] checkpointHits = new RaycastHit[24];
     private Quaternion homeRotation;
     private Image damageScreen;
     private Text downLabel;
@@ -44,6 +49,7 @@ public sealed class MouseHealth : NetworkBehaviour
     private void Awake() => player = GetComponent<NetworkMousePlayer>();
     public override void OnNetworkSpawn()
     {
+        checkpointScene = int.MinValue;
         home = transform.position; homeRotation = transform.rotation;
         current.OnValueChanged += OnHealthChanged;
         if (IsServer) { maximum.Value = Mathf.Max(1, maximumHearts); current.Value = maximum.Value; practiceResetAt = -1; }
@@ -174,6 +180,11 @@ public sealed class MouseHealth : NetworkBehaviour
         if (IsServer && practiceTarget && practiceResetAt >= 0 && Now >= practiceResetAt)
         { current.Value = maximum.Value; practiceResetAt = -1; }
         if (IsServer && IsDead && Now >= respawnAt) Respawn();
+        if (IsServer && player && !IsDead && Now >= nextCheckpointCheck)
+        {
+            nextCheckpointCheck = Now + .12;
+            TrackCheckpoint();
+        }
         if (!player || !IsOwner) return;
         if (!damageScreen && (IsDead || flashUntil > Time.unscaledTime)) BuildFeedback();
         if (!damageScreen) return;
@@ -181,16 +192,72 @@ public sealed class MouseHealth : NetworkBehaviour
         damageScreen.color = LastHitBlocked ? new Color(1f, .75f, .2f, alpha) : new Color(.75f, .03f, .04f, alpha);
         downLabel.enabled = IsDead;
     }
+    private void TrackCheckpoint()
+    {
+        var scene = gameObject.scene;
+        if (checkpointScene != scene.handle)
+        {
+            checkpointScene = scene.handle;
+            checkpointSection = 0;
+        }
+        if (scene.name == "MedusaBossRoom")
+        {
+            var approach = ForestTemple.MedusaApproach.Active;
+            if (!approach || approach.gameObject.scene != scene || !approach.IsInArena(transform.position)) return;
+            if (checkpointSection == 0)
+            {
+                checkpointPosition = transform.position;
+                checkpointRotation = transform.rotation;
+                checkpointSection = 1;
+            }
+            return;
+        }
+        if (scene.name != "ForestTemple") return;
+
+        int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * .4f, Vector3.down,
+            checkpointHits, 2.2f, ~0, QueryTriggerInteraction.Ignore);
+        int section = 0;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = checkpointHits[i];
+            if (hit.collider.gameObject.scene != scene || hit.normal.y < .55f || hit.distance >= nearest) continue;
+            string floor = hit.collider.name;
+            if (floor.StartsWith("COL_Q") && floor.Length > 7 && floor[5] >= '1' && floor[5] <= '4'
+                && floor.Substring(6).StartsWith("_Walk"))
+                section = floor[5] - '0';
+            else if (floor.StartsWith("COL_BR_Walk")) section = 5;
+            else if (floor.StartsWith("COL_MED_Walk")) section = 6;
+            else continue;
+            nearest = hit.distance;
+        }
+        if (section <= checkpointSection) return;
+        checkpointSection = section;
+        checkpointPosition = transform.position + Vector3.up * .15f;
+        checkpointRotation = transform.rotation;
+    }
+
     private void Respawn()
     {
         Vector3 position = home; Quaternion rotation = homeRotation;
         if (player)
         {
-            var points = FindObjectsByType<MouseNetworkSpawnPoint>(FindObjectsSortMode.None);
+            var points = System.Array.FindAll(FindObjectsByType<MouseNetworkSpawnPoint>(FindObjectsSortMode.None),
+                point => point.gameObject.scene == gameObject.scene);
             System.Array.Sort(points, (a,b) => string.CompareOrdinal(a.name,b.name));
             int slot = 0;
             foreach (ulong id in NetworkManager.ConnectedClientsIds) { if (id == OwnerClientId) break; slot++; }
             if (points.Length > 0) { var point = points[slot % points.Length].transform; position = point.position; rotation = point.rotation; }
+            if (checkpointScene == gameObject.scene.handle && checkpointSection > 0)
+            {
+                position = checkpointPosition;
+                rotation = checkpointRotation;
+            }
+            var approach = ForestTemple.MedusaApproach.Active;
+            if (approach && approach.gameObject.scene == gameObject.scene &&
+                (approach.IsIntroPlaying || approach.EncounterStarted))
+                approach.GetArenaRespawn(slot, out position, out rotation);
+            player.ServerUnpetrify(false);
             var sync = GetComponent<MouseOwnerNetworkTransform>();
             if (sync) sync.MoveToSceneSpawnRpc(position, rotation);
         }
@@ -207,7 +274,7 @@ public sealed class MouseHealth : NetworkBehaviour
         damageScreen = screen.GetComponent<Image>(); damageScreen.raycastTarget = false;
         var label = new GameObject("Respawn message", typeof(RectTransform), typeof(Text)); label.transform.SetParent(root.transform,false);
         var textRect = label.GetComponent<RectTransform>(); textRect.sizeDelta = new Vector2(500,70); textRect.anchoredPosition = Vector2.zero;
-        downLabel = label.GetComponent<Text>(); downLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); downLabel.fontSize = 30;
+        downLabel = label.GetComponent<Text>(); downLabel.font = MouseUiFont.Shared; downLabel.fontSize = 30;
         downLabel.alignment = TextAnchor.MiddleCenter; downLabel.color = Color.white; downLabel.text = "Respawning..."; downLabel.raycastTarget = false;
     }
 }

@@ -39,6 +39,7 @@ namespace CerberusBoss
             if (!sounds) Debug.LogWarning("[Cerberus] no sound set found (Resources/CerberusBossSounds). Run Tools > Cerberus Boss > 5 to build it; the fight is silent until then.");
             music = gameObject.AddComponent<AudioSource>();
             music.loop = true; music.playOnAwake = false; music.spatialBlend = 0f; music.priority = 0; music.volume = 0f;
+            GameAudioSettings.RouteMusic(music);
             var fireGo = new GameObject("Fire ring sound");
             fireGo.transform.SetParent(transform, false);
             fire = fireGo.AddComponent<AudioSource>();

@@ -179,7 +179,7 @@ public sealed class MouseGrabber : MonoBehaviour
         var mouse = Mouse.current;
         if (mouse == null || !mouse.leftButton.isPressed) gripBrokenUntilRelease = false;
         var orbitCamera = interactionCamera ? interactionCamera.GetComponent<PlayerFreeCamera>() : null;
-        if ((networkPlayer && networkPlayer.IsPetrified) || !Application.isFocused || MouseRoomMenuView.CapturesGameplayInput || Time.timeScale <= 0f || mouse == null || !mouse.leftButton.isPressed
+        if ((networkPlayer && (networkPlayer.IsPetrified || networkPlayer.IsMedusaIntroLocked)) || !Application.isFocused || MouseRoomMenuView.CapturesGameplayInput || Time.timeScale <= 0f || mouse == null || !mouse.leftButton.isPressed
             || orbitCamera && orbitCamera.IsViewInputSuspended || gripBrokenUntilRelease)
         {
             reachRequested = false;

@@ -31,6 +31,13 @@ namespace ForestTemple
         [SerializeField] private GameObject[] showWhenSealed = new GameObject[0];
         [SerializeField] private GameObject[] showWhenOpen = new GameObject[0];
 
+        [Header("Seal sounds (every client)")]
+        [SerializeField, Tooltip("3D loop on each seal while the plaza is sealed.")] private AudioClip sealHumSound;
+        [SerializeField, Range(0f, 1f)] private float sealHumVolume = .5f;
+        [SerializeField, Tooltip("Played at each seal when the seals lift.")] private AudioClip sealDispelSound;
+        [SerializeField, Range(0f, 1f)] private float sealDispelVolume = .9f;
+        private AudioSource[] sealHums;
+
         private readonly NetworkVariable<byte> phase = new NetworkVariable<byte>();
         private double emptySince = -1, waveOneClearedAt = -1;
 
@@ -46,13 +53,43 @@ namespace ForestTemple
 
         public override void OnNetworkDespawn() => phase.OnValueChanged -= PhaseChanged;
 
-        private void PhaseChanged(byte previous, byte current) => ApplySeals();
+        private void PhaseChanged(byte previous, byte current)
+        {
+            ApplySeals();
+            if (IsSealed((Phase)previous) && !IsSealed((Phase)current) && sealDispelSound && seals != null)
+                foreach (var seal in seals) if (seal) GameSfx.PlayAt(sealDispelSound, seal.transform.position, sealDispelVolume, Random.Range(.95f, 1.05f), 3f, 35f);
+        }
+
+        private static bool IsSealed(Phase p) => p == Phase.WaveOne || p == Phase.WaveTwo;
+
+        // A looping 3D hum parented under each seal, so it stops by itself when the seal is hidden.
+        private void PlaySealHums()
+        {
+            if (!sealHumSound || seals == null) return;
+            if (sealHums == null || sealHums.Length != seals.Length) sealHums = new AudioSource[seals.Length];
+            for (int i = 0; i < seals.Length; i++)
+            {
+                if (!seals[i]) continue;
+                if (!sealHums[i])
+                {
+                    var go = new GameObject("Seal Hum");
+                    go.transform.SetParent(seals[i].transform, false);
+                    var s = go.AddComponent<AudioSource>();
+                    s.clip = sealHumSound; s.loop = true; s.playOnAwake = false;
+                    s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Linear; s.minDistance = 2f; s.maxDistance = 22f; s.dopplerLevel = 0f;
+                    sealHums[i] = s;
+                }
+                sealHums[i].volume = sealHumVolume;
+                if (!sealHums[i].isPlaying) { sealHums[i].time = Random.Range(0f, sealHumSound.length * .9f); sealHums[i].Play(); }
+            }
+        }
 
         private void ApplySeals()
         {
-            bool closed = Current == Phase.WaveOne || Current == Phase.WaveTwo;
+            bool closed = IsSealed(Current);
             if (seals != null)
                 foreach (var seal in seals) if (seal && seal.activeSelf != closed) seal.SetActive(closed);
+            if (closed) PlaySealHums();
 
             // The temple door only takes everyone to the boss room after the guardians are beaten.
             bool cleared = Current == Phase.Cleared;

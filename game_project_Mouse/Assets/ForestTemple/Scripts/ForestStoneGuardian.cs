@@ -58,6 +58,15 @@ namespace ForestTemple
         [SerializeField] private Color coreColor = new Color(.3f, .9f, 1f);
         [SerializeField] private Material spitMaterial;
 
+        [Header("Sounds (every client, pitch varies a little; bigger guardians sound lower)")]
+        [SerializeField, Tooltip("Stone grind segments chained while the guardian glides.")] private AudioClip[] moveSounds;
+        [SerializeField, Range(0f, 1f)] private float moveVolume = .55f;
+        [SerializeField, Tooltip("Heavy impact when a swipe lands (hit or miss).")] private AudioClip stompSound;
+        [SerializeField, Range(0f, 1f)] private float stompVolume = 1f;
+        [SerializeField, Tooltip("Lighter thud repeated while moving.")] private AudioClip stepSound;
+        [SerializeField, Range(0f, 1f)] private float stepVolume = .6f;
+        [SerializeField, Min(.2f)] private float stepInterval = .8f;
+
         private enum Action : byte { None, Spit, Swipe }
 
         private readonly NetworkVariable<bool> awake = new NetworkVariable<bool>();
@@ -283,11 +292,17 @@ namespace ForestTemple
 
         private void Swipe()
         {
-            if (!target) return;
-            Vector3 to = Flat(target.transform.position - transform.position);
-            if (to.magnitude > meleeRange * 1.35f || Vector3.Angle(transform.forward, to) > 70f) return;
-            if (target.TryGetComponent(out MouseHealth h)) h.TakeDamage(meleeDamage, transform.position);
-            SwipeRpc();
+            bool hit = false;
+            if (target)
+            {
+                Vector3 to = Flat(target.transform.position - transform.position);
+                if (to.magnitude <= meleeRange * 1.35f && Vector3.Angle(transform.forward, to) <= 70f)
+                {
+                    if (target.TryGetComponent(out MouseHealth h)) h.TakeDamage(meleeDamage, transform.position);
+                    hit = true;
+                }
+            }
+            SwipeRpc(hit); // the impact sound plays on a miss too
         }
 
         private void FireSpit()
@@ -380,7 +395,55 @@ namespace ForestTemple
 
         private float swipeFlash;
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
-        private void SwipeRpc() => swipeFlash = .25f;
+        private void SwipeRpc(bool hit)
+        {
+            if (hit) swipeFlash = .25f;
+            GameSfx.PlayAt(stompSound, transform.position + transform.forward * meleeRange * .6f, stompVolume, SoundPitch(), 3f, 30f);
+        }
+
+        // ---------- Sounds (clients, from the synced transform) ----------
+
+        private AudioSource grindSource;
+        private AudioClip lastGrind;
+        private Vector3 soundLastPosition;
+        private bool hasSoundPosition;
+        private float soundSpeed, stepTimer;
+
+        private float SoundPitch() => Random.Range(.92f, 1.08f) / Mathf.Sqrt(Mathf.Max(.5f, transform.lossyScale.y));
+
+        private void UpdateMoveSounds(float dt)
+        {
+            Vector3 position = transform.position;
+            if (dt > 0f && hasSoundPosition)
+                soundSpeed = Mathf.Lerp(soundSpeed, Flat(position - soundLastPosition).magnitude / dt, 1f - Mathf.Exp(-8f * dt));
+            soundLastPosition = position; hasSoundPosition = true;
+            if (!awake.Value || defeated.Value) soundSpeed = 0f;
+            // Ignore teleports (reset back home): only walking speeds count.
+            bool moving = soundSpeed > moveSpeed * .3f && soundSpeed < moveSpeed * 4f;
+
+            if (!moving)
+            {
+                if (grindSource) grindSource.volume = Mathf.MoveTowards(grindSource.volume, 0f, dt * moveVolume * 4f);
+                stepTimer = stepInterval * .3f;
+                return;
+            }
+            if (moveSounds != null && moveSounds.Length > 0 && (!grindSource || !grindSource.isPlaying || grindSource.volume < moveVolume * .5f))
+            {
+                var clip = moveSounds[Random.Range(0, moveSounds.Length)];
+                if (clip == lastGrind && moveSounds.Length > 1) clip = moveSounds[(System.Array.IndexOf(moveSounds, clip) + 1) % moveSounds.Length];
+                lastGrind = clip;
+                if (grindSource) Destroy(grindSource.gameObject);
+                grindSource = GameSfx.PlayAt(clip, position, moveVolume, SoundPitch(), 2f, 25f);
+                if (grindSource) grindSource.transform.SetParent(transform, true);
+            }
+            else if (grindSource) grindSource.volume = Mathf.MoveTowards(grindSource.volume, moveVolume, dt * moveVolume * 4f);
+            stepTimer -= dt;
+            if (stepTimer <= 0f)
+            {
+                stepTimer = stepInterval * Random.Range(.9f, 1.1f);
+                GameSfx.PlayAt(stepSound, position, stepVolume, SoundPitch(), 2f, 25f);
+            }
+        }
 
         private void Update()
         {
@@ -425,6 +488,7 @@ namespace ForestTemple
             }
 
             UpdateAnimator(a, stunned, now);
+            UpdateMoveSounds(dt);
             if (!visual) return;
             crumble = Mathf.MoveTowards(crumble, defeated.Value ? 1f : 0f, dt / (defeated.Value ? .9f : .05f));
             if (bodyColliders != null) foreach (var c in bodyColliders) if (c && c.enabled == defeated.Value) c.enabled = !defeated.Value;

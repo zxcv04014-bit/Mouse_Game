@@ -11,7 +11,12 @@ public sealed class LobbyEquipmentRack : MonoBehaviour
     private static readonly HashSet<LobbyEquipmentRack> Active = new HashSet<LobbyEquipmentRack>();
     [SerializeField] private MouseWeaponKind weaponKind;
     public MouseWeaponKind WeaponKind => weaponKind;
-    public string ReturnPrompt => weaponKind == MouseWeaponKind.Bow ? "Return Bow" : weaponKind == MouseWeaponKind.Hammer ? "Return Hammer" : "Return Sword + Shield";
+    public static string WeaponDisplayName(MouseWeaponKind kind) => kind switch
+    {
+        MouseWeaponKind.Hammer => "망치",
+        MouseWeaponKind.Bow => "활",
+        _ => "검 · 방패"
+    };
     [Header("Interaction")]
     [SerializeField] private Transform interactionPoint;
     [SerializeField, Min(.25f)] private float interactionRange = 1.65f;
@@ -20,8 +25,6 @@ public sealed class LobbyEquipmentRack : MonoBehaviour
     [SerializeField] private Transform displayEquipment;
     private string rackKey;
     [SerializeField] private LayerMask obstructionLayers = ~0;
-    [SerializeField] private string equipPrompt = "Equip Needle Sword + Bottle-cap Shield";
-    [SerializeField] private string equippedPrompt = "Sword + Shield equipped";
     [Header("Local proximity light")]
     [SerializeField] private Light proximityLight;
     [SerializeField, Min(0)] private float idleIntensity = .2f;
@@ -56,8 +59,6 @@ public sealed class LobbyEquipmentRack : MonoBehaviour
     }
     public bool CanInteract(NetworkMousePlayer player) => CanUse(player)
         && (player.HasUnlockedEquipment ? player.BorrowedRackKey == RackKey : !IsBorrowed);
-    public string EquipPrompt => equipPrompt;
-    public string EquippedPrompt => equippedPrompt;
     public Vector3 InteractionPosition => interactionPoint ? interactionPoint.position : transform.position + Vector3.up * .9f;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetRegistry() => Active.Clear();

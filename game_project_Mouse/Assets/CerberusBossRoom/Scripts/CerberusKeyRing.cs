@@ -107,7 +107,7 @@ namespace CerberusBossRoom
             // Boss fight started (also reached by the test warp): the boss health bar takes this spot.
             if (!encounterSearched) { encounterSearched = true; encounter = FindAnyObjectByType<CerberusBoss.CerberusChainEncounter>(); }
             if (encounter && encounter.Phase != CerberusBoss.CerberusPhase.Waiting) return;
-            var style = new GUIStyle(GUI.skin.box) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
+            var style = new GUIStyle(GUI.skin.box) { font = MouseUiFont.Shared, fontSize = 15, alignment = TextAnchor.MiddleCenter };
             GUI.Box(new Rect(Screen.width * .5f - 110f, 14f, 220f, 30f), "케르베로스 열쇠  " + CollectedCount + " / " + keys.Length, style);
             if (Time.time < toastUntil && !string.IsNullOrEmpty(toast))
                 GUI.Box(new Rect(Screen.width * .5f - 260f, 52f, 520f, 34f), toast, style);
@@ -149,7 +149,7 @@ namespace CerberusBossRoom
         private static GUIStyle style;
         public static void Prompt(string text, int line = 0)
         {
-            if (style == null) style = new GUIStyle(GUI.skin.box) { fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            if (style == null) style = new GUIStyle(GUI.skin.box) { font = MouseUiFont.Shared, fontSize = 14, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             GUI.Box(new Rect(Screen.width * .5f - 260f, Screen.height - 150f - line * 40f, 520f, 36f), text, style);
         }
     }

@@ -22,6 +22,9 @@ namespace ForestTemple
         [SerializeField, Range(10f, 130f)] private float openAngle = 100f;
         [SerializeField, Min(.1f), Tooltip("Seconds for the leaves to swing fully open.")] private float openSeconds = 1.6f;
         [SerializeField] private AudioSource openSound;
+        [SerializeField, Tooltip("Heavy stone grind played at the door when it starts to open (every client).")]
+        private AudioClip openClip;
+        [SerializeField, Range(0f, 1f)] private float openClipVolume = .9f;
 
         [Header("Boss room: the door behind the arriving players")]
         [SerializeField, Tooltip("Boss room side of the door: it never opens.")] private bool closeOnStart;
@@ -68,6 +71,7 @@ namespace ForestTemple
             opening = true;
             if (barrier) barrier.enabled = false;
             if (openSound) openSound.Play();
+            GameSfx.PlayAt(openClip, transform.position + Vector3.up * 2f, openClipVolume, Random.Range(.97f, 1.03f), 6f, 50f);
         }
 
         private bool CanOpen() => !exit || (exit.Armed && exit.Unlocked);

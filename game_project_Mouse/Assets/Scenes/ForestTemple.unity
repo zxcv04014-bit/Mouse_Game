@@ -220465,6 +220465,16 @@ MonoBehaviour:
   eyeColor: {r: 1, g: 0.25, b: 0.1, a: 1}
   coreColor: {r: 0.3, g: 0.9, b: 1, a: 1}
   spitMaterial: {fileID: 2100000, guid: d244ce09853424edba4fb35286c82ed1, type: 2}
+  moveSounds:
+  - {fileID: 8300000, guid: 1a0ddf586fbb0534eaccb5b72e35cc39, type: 3}
+  - {fileID: 8300000, guid: bd2409ed0f50bf347b5419ca6a9777b1, type: 3}
+  - {fileID: 8300000, guid: 8f3edf1974f37a643ac01d1aae6a9b3b, type: 3}
+  moveVolume: 0.55
+  stompSound: {fileID: 8300000, guid: cc4cff74447180a4dbe4ea6c021bf90f, type: 3}
+  stompVolume: 1
+  stepSound: {fileID: 8300000, guid: 2fb24dc0720b45846a16a577ad8e1c0c, type: 3}
+  stepVolume: 0.6
+  stepInterval: 0.8
 --- !u!136 &330476260
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -380404,6 +380414,8 @@ MonoBehaviour:
   maximumCutDistance: 2.8
   foliage: {fileID: 1177196508}
   blocker: {fileID: 611174012}
+  cutSound: {fileID: 8300000, guid: 276b8dedb3b58d24ca6765fde944c84f, type: 3}
+  cutVolume: 0.8
 --- !u!205 &611236766
 LODGroup:
   m_ObjectHideFlags: 0
@@ -456046,6 +456058,8 @@ MonoBehaviour:
   maximumCutDistance: 2.8
   foliage: {fileID: 591057952}
   blocker: {fileID: 750887312}
+  cutSound: {fileID: 8300000, guid: 276b8dedb3b58d24ca6765fde944c84f, type: 3}
+  cutVolume: 0.8
 --- !u!1 &751057830
 GameObject:
   m_ObjectHideFlags: 0
@@ -692069,6 +692083,10 @@ MonoBehaviour:
   rightDoor: {fileID: 310195855}
   doorOpenAngle: 95
   doorOpenSeconds: 1.1
+  relaySuccessSound: {fileID: 8300000, guid: ec57687673349f6449cb2ddc45181036, type: 3}
+  relaySuccessVolume: 0.8
+  gateOpenSound: {fileID: 8300000, guid: cee6b77fc105fb64a8a0bb53a67055f1, type: 3}
+  gateOpenVolume: 0.8
   flowerBees:
   - {fileID: 758603707}
   - {fileID: 254894104}
@@ -707857,6 +707875,10 @@ MonoBehaviour:
   - {fileID: 604432038}
   showWhenOpen:
   - {fileID: 945011722}
+  sealHumSound: {fileID: 8300000, guid: 3310fd0f2e4bea44799dae5b20283b0f, type: 3}
+  sealHumVolume: 0.5
+  sealDispelSound: {fileID: 8300000, guid: 55c10c9904694c4418bd2f3e89c306d4, type: 3}
+  sealDispelVolume: 0.9
 --- !u!205 &1056991766
 LODGroup:
   m_ObjectHideFlags: 0
@@ -783751,6 +783773,16 @@ MonoBehaviour:
   eyeColor: {r: 1, g: 0.25, b: 0.1, a: 1}
   coreColor: {r: 0.3, g: 0.9, b: 1, a: 1}
   spitMaterial: {fileID: 2100000, guid: d244ce09853424edba4fb35286c82ed1, type: 2}
+  moveSounds:
+  - {fileID: 8300000, guid: 1a0ddf586fbb0534eaccb5b72e35cc39, type: 3}
+  - {fileID: 8300000, guid: bd2409ed0f50bf347b5419ca6a9777b1, type: 3}
+  - {fileID: 8300000, guid: 8f3edf1974f37a643ac01d1aae6a9b3b, type: 3}
+  moveVolume: 0.55
+  stompSound: {fileID: 8300000, guid: cc4cff74447180a4dbe4ea6c021bf90f, type: 3}
+  stompVolume: 1
+  stepSound: {fileID: 8300000, guid: 2fb24dc0720b45846a16a577ad8e1c0c, type: 3}
+  stepVolume: 0.6
+  stepInterval: 0.8
 --- !u!136 &1139136489
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -893666,6 +893698,151 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1726481617}
   m_Enabled: 1
+--- !u!1 &1336428633
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1336428636}
+  - component: {fileID: 1336428635}
+  - component: {fileID: 1336428634}
+  m_Layer: 0
+  m_Name: Forest Ambience
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1336428634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1336428633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 384d10f1c409c4c0db1291200e70ec22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SceneMusic
+  music: {fileID: 8300000, guid: 739cdbef35878f746a45d8b244496469, type: 3}
+  volume: 0.12
+  fadeInSeconds: 3
+--- !u!82 &1336428635
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1336428633}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 739cdbef35878f746a45d8b244496469, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 0.12
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 0
+  DopplerLevel: 0
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!4 &1336428636
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1336428633}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1336464902
 GameObject:
   m_ObjectHideFlags: 0
@@ -902898,6 +903075,53 @@ LODGroup:
     renderers:
     - renderer: {fileID: 361909621}
   m_Enabled: 1
+--- !u!1 &1353669200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1353669201}
+  - component: {fileID: 1353669202}
+  m_Layer: 0
+  m_Name: Forest Drop Boundary
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1353669201
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353669200}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1353669202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1353669200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55d013a28667445bb349429bcf4bcf65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ForestTemple.ForestBoundaryFence
+  cellSize: 0.5
+  minimumDrop: 1.5
+  blockerHeight: 4
 --- !u!1 &1353983501
 GameObject:
   m_ObjectHideFlags: 0
@@ -976450,6 +976674,8 @@ MonoBehaviour:
   maximumCutDistance: 2.8
   foliage: {fileID: 84001437}
   blocker: {fileID: 1474229026}
+  cutSound: {fileID: 8300000, guid: 276b8dedb3b58d24ca6765fde944c84f, type: 3}
+  cutVolume: 0.8
 --- !u!1 &1474348111
 GameObject:
   m_ObjectHideFlags: 0
@@ -1019425,6 +1019651,8 @@ MonoBehaviour:
   maximumCutDistance: 2.8
   foliage: {fileID: 203943197}
   blocker: {fileID: 1551151032}
+  cutSound: {fileID: 8300000, guid: 276b8dedb3b58d24ca6765fde944c84f, type: 3}
+  cutVolume: 0.8
 --- !u!1 &1551378992
 GameObject:
   m_ObjectHideFlags: 0
@@ -1052689,6 +1052917,8 @@ MonoBehaviour:
   bridgeCombo: {x: -1, y: 1}
   leverSound: {fileID: 8300000, guid: 496f6fbed2b4b42708698969f6fe4ca7, type: 3}
   leverVolume: 0.8
+  gateOpenSound: {fileID: 8300000, guid: cee6b77fc105fb64a8a0bb53a67055f1, type: 3}
+  gateOpenVolume: 0.8
   plate: {fileID: 1002166933}
   plateHalfSize: 1.6
   plateSink: 0.06
@@ -1094757,6 +1094987,8 @@ MonoBehaviour:
   - {fileID: 79850416}
   - {fileID: 79850415}
   gate: {fileID: 1685045776}
+  gateOpenSound: {fileID: 8300000, guid: cee6b77fc105fb64a8a0bb53a67055f1, type: 3}
+  gateOpenVolume: 0.8
   walkSurface: {fileID: 271357161}
   hideouts:
   - {fileID: 938720175}
@@ -1224780,6 +1225012,16 @@ MonoBehaviour:
   eyeColor: {r: 1, g: 0.25, b: 0.1, a: 1}
   coreColor: {r: 0.3, g: 0.9, b: 1, a: 1}
   spitMaterial: {fileID: 2100000, guid: d244ce09853424edba4fb35286c82ed1, type: 2}
+  moveSounds:
+  - {fileID: 8300000, guid: 1a0ddf586fbb0534eaccb5b72e35cc39, type: 3}
+  - {fileID: 8300000, guid: bd2409ed0f50bf347b5419ca6a9777b1, type: 3}
+  - {fileID: 8300000, guid: 8f3edf1974f37a643ac01d1aae6a9b3b, type: 3}
+  moveVolume: 0.55
+  stompSound: {fileID: 8300000, guid: cc4cff74447180a4dbe4ea6c021bf90f, type: 3}
+  stompVolume: 1
+  stepSound: {fileID: 8300000, guid: 2fb24dc0720b45846a16a577ad8e1c0c, type: 3}
+  stepVolume: 0.6
+  stepInterval: 0.8
 --- !u!136 &1852365244
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -1234609,6 +1234851,8 @@ MonoBehaviour:
   openAngle: 90
   openSeconds: 3.2
   openSound: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 1b5da1e3d7bb1de4db8f31d1f8336237, type: 3}
+  openClipVolume: 0.9
   closeOnStart: 0
   showClosingOnStart: 0
   closeDelay: 2
@@ -1253609,6 +1253853,13 @@ MonoBehaviour:
   - {fileID: 1705807961}
   doorsPivotAtHinge: 1
   gateBlocker: {fileID: 928262931}
+  gateOpenSound: {fileID: 8300000, guid: cee6b77fc105fb64a8a0bb53a67055f1, type: 3}
+  gateOpenVolume: 0.8
+  pedestalForwardOffset: 3.6
+  pedestalSpacing: 3.8
+  pedestalHeight: 0.45
+  pedestalRadius: 1.15
+  pedestalPlacementTolerance: 0.45
 --- !u!205 &1901095199
 LODGroup:
   m_ObjectHideFlags: 0
@@ -1389318,3 +1389569,5 @@ SceneRoots:
   - {fileID: 78981800}
   - {fileID: 1402060606}
   - {fileID: 1498647778}
+  - {fileID: 1336428636}
+  - {fileID: 1353669201}

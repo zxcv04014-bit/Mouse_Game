@@ -15,6 +15,31 @@ namespace ForestTemple
         [SerializeField] private float reach = 23f;
         [SerializeField] private float bindRadius = 1.7f;
         [SerializeField] private float tailRadius = 5.5f;
+        [Tooltip("근접 할퀴기 (가까이 붙은 플레이어에게 ClawStrike). 끄면 머리카락 묶기만 사용")]
+        [SerializeField] private bool clawAttackEnabled = true;
+
+        [Header("Phase 2 - Rage")]
+        [Tooltip("체력이 이 값 이하로 떨어지면 분노(2페이즈)")]
+        [SerializeField, Min(1)] private int rageHearts = 15;
+        [Tooltip("분노 중 석화 시선까지 필요한 속박 성공 횟수 (평소 3)")]
+        [SerializeField, Range(1, 3)] private int rageGazeCharges = 2;
+        [Tooltip("분노 중 공격 사이 쉬는 시간 배율")]
+        [SerializeField, Range(.3f, 1f)] private float rageRecoveryScale = .6f;
+        [Tooltip("분노 전환 포효 동안 무적 시간(초)")]
+        [SerializeField, Min(0f)] private float rageTransitionSeconds = 2.2f;
+        [SerializeField] private Color rageEyeColor = new Color(1f, .12f, .08f);
+        [SerializeField, Range(0f, 1f)] private float rageShake = .7f;
+        private readonly NetworkVariable<double> rageStarted = new NetworkVariable<double>(-1);
+        private readonly NetworkVariable<Vector3> attackPoint2 = new NetworkVariable<Vector3>();
+        private readonly NetworkVariable<bool> secondBind = new NetworkVariable<bool>();
+        private NetworkMousePlayer target2;
+        private LineRenderer warning2;
+        private MeshRenderer areaFill2, chargeFill2;
+        private Mesh fillDisc;
+        private Material fillMaterial;
+        private double rageSeen = -1;
+        private bool Enraged => rageStarted.Value >= 0;
+        private int GazeCharges => Enraged ? rageGazeCharges : 3;
         [SerializeField] private MeshFilter serpentVisual;
         [SerializeField] private Mesh[] serpentFrames;
         private MeshRenderer serpentRenderer;
@@ -42,6 +67,18 @@ namespace ForestTemple
         // the same moment the orange circle is full and the server applies damage.
         private const double ClawImpactTime = 1.25;
         private const double BindWindupTime = 1.6;
+
+        [Header("Bind Follow-up (pull + claw)")]
+        [Tooltip("붙잡힌 플레이어를 메두사 머리 앞 이 거리까지 끌어당김")]
+        [SerializeField, Min(.5f)] private float bindPullDistance = 1.8f;
+        [SerializeField, Min(.05f)] private float bindPullSeconds = .45f;
+        [Tooltip("동료가 할퀴기를 끊었을 때 메두사가 비틀거리는 시간 (공격 기회)")]
+        [SerializeField, Min(.5f)] private float clawInterruptRecovery = 3.2f;
+        // True while the claw after a landed bind is coming: she can be hit, and any hit cancels it.
+        private readonly NetworkVariable<bool> pulledClaw = new NetworkVariable<bool>();
+        private int pulledClawHearts;
+        private readonly System.Collections.Generic.List<NetworkMousePlayer> caught = new System.Collections.Generic.List<NetworkMousePlayer>();
+        [SerializeField, Min(.5f)] private float massGazePetrifySeconds = 7f;
         private const double MassGazeTime = 1.65;
         private static readonly Color GazeColor = new Color(.45f, 1f, .55f);
         private float eyeLightBase = -1f;
@@ -65,6 +102,35 @@ namespace ForestTemple
         [Tooltip("타격보다 얼마나 먼저 소리를 재생할지(초). 소리가 0.5초쯤 차오른 뒤 가장 커짐")]
         [SerializeField, Range(0f, 1f)] private float clawSwipeSoundLead = .5f;
         private double swipeSoundPlayedFor = -1;
+
+        [Header("Boss Sounds (every client)")]
+        [Tooltip("전투 BGM (2D 루프). 전투 시작 시 페이드인, 메두사 사망 시 페이드아웃")]
+        [SerializeField] private AudioClip bossMusic;
+        [SerializeField, Range(0f, 1f)] private float bossMusicVolume = .45f;
+        [Tooltip("등장 클로즈업 포효")]
+        [SerializeField] private AudioClip roarSound;
+        [SerializeField, Range(0f, 1f)] private float roarVolume = 1f;
+        [Tooltip("피격 쉭 소리 (랜덤)")]
+        [SerializeField] private AudioClip[] hurtSounds;
+        [SerializeField, Range(0f, 1f)] private float hurtVolume = .8f;
+        [Tooltip("머리카락 뱀 속박이 덮칠 때")]
+        [SerializeField] private AudioClip hairBindSound;
+        [SerializeField, Range(0f, 1f)] private float hairBindVolume = .9f;
+        [Tooltip("석화 시선 충전 시작 (카운트다운 바와 함께)")]
+        [SerializeField] private AudioClip petrifyWarningSound;
+        [SerializeField, Range(0f, 1f)] private float petrifyWarningVolume = .9f;
+        [Tooltip("석화 시선 발동 순간")]
+        [SerializeField] private AudioClip petrifyBlastSound;
+        [SerializeField, Range(0f, 1f)] private float petrifyBlastVolume = 1f;
+        [SerializeField] private AudioClip deathSound;
+        [SerializeField, Range(0f, 1f)] private float deathVolume = 1f;
+        [Tooltip("사망 후 승리 징글 (2D)")]
+        [SerializeField] private AudioClip victorySound;
+        [SerializeField, Range(0f, 1f)] private float victoryVolume = .8f;
+        [SerializeField, Min(0f)] private float victoryDelay = 2.5f;
+        private AudioSource musicSource, stingerSource;
+        private float victoryAt = -1f, nextHurtSound;
+        private double heardSerpent = double.NaN;
         // Measured: the pack's slash draws at ~0.185m radius at scale 1 (the player weapons use scale 10-18).
         private const float SlashNativeRadius = .185f;
         private readonly NetworkVariable<byte> attackKind = new NetworkVariable<byte>();
@@ -147,7 +213,11 @@ namespace ForestTemple
             Phase active = (Phase)phase.Value;
             if (active != lastVisualPhase)
             {
+                PhaseSounds(lastVisualPhase, active);
+                bool clawBroken = lastVisualPhase == Phase.Tail && active == Phase.Recovery && attackKind.Value != (byte)Phase.Tail;
                 lastVisualPhase = active;
+                if (clawBroken && animator && animator.HasState(0, Animator.StringToHash("Base Layer.Idle")))
+                    animator.CrossFadeInFixedTime("Base Layer.Idle", .15f);
                 string state = active == Phase.MassGaze ? "PetrifyingGaze"
                     : active == Phase.Bind ? "HairBind"
                     : active == Phase.Roam ? "Move"
@@ -163,13 +233,17 @@ namespace ForestTemple
             }
             UpdateSerpentVisual();
             UpdateClawSlash();
+            UpdateBossAudio(active);
             bool targeted = active == Phase.Bind || active == Phase.Tail || active == Phase.MassGaze;
             warning.enabled = targeted;
             if (areaFill) areaFill.enabled = chargeFill.enabled = targeted;
+            UpdateSecondBind(active);
+            UpdateRage();
             bool inCloseUp = approach && approach.IsCloseUp;
             if (inCloseUp != introPosePlaying)
             {
                 introPosePlaying = inCloseUp;
+                if (inCloseUp) GameSfx.PlayAt(roarSound, eye ? eye.position : transform.position, roarVolume, Random.Range(.97f, 1.03f), 5f, 45f);
                 if (introEyeRenderer)
                 {
                     if (inCloseUp)
@@ -209,6 +283,67 @@ namespace ForestTemple
             UpdateAttackFill(active, origin, radius, warning.startColor);
         }
 
+        // Rage (phase 2) second hair bind: its own ring and fill, built from the first ones on first use.
+        private void UpdateSecondBind(Phase active)
+        {
+            bool show = active == Phase.Bind && secondBind.Value;
+            if (!show && !warning2) return;
+            if (!warning2)
+            {
+                warning2 = Instantiate(warning, warning.transform.parent);
+                warning2.name = warning.name + " (2nd bind)";
+                if (fillDisc && fillMaterial)
+                {
+                    areaFill2 = CreateFillRenderer("Attack Area Fill (2nd bind)", fillDisc, fillMaterial, 0);
+                    chargeFill2 = CreateFillRenderer("Attack Charge Fill (2nd bind)", fillDisc, fillMaterial, 1);
+                }
+            }
+            warning2.enabled = show;
+            if (areaFill2) areaFill2.enabled = chargeFill2.enabled = show;
+            if (!show) return;
+            Vector3 origin = attackPoint2.Value;
+            origin.y = floorHeight;
+            Color color = new Color(.85f, .5f, 1f);
+            warning2.startColor = warning2.endColor = color;
+            for (int i = 0; i < warning2.positionCount; i++)
+            {
+                float angle = i * Mathf.PI * 2f / (warning2.positionCount - 1);
+                warning2.SetPosition(i, origin + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * bindRadius);
+            }
+            UpdateAttackFill(areaFill2, chargeFill2, active, origin, bindRadius, color);
+        }
+
+        // Every client: roar + camera shake once when she enrages, then red glowing eyes for the rest of the fight.
+        private void UpdateRage()
+        {
+            if (!Enraged) return;
+            if (rageSeen != rageStarted.Value)
+            {
+                rageSeen = rageStarted.Value;
+                if (NetworkManager.ServerTime.Time - rageStarted.Value < rageTransitionSeconds)
+                {
+                    GameSfx.PlayAt(roarSound, eye ? eye.position : transform.position, roarVolume, .92f, 5f, 60f);
+                    CerberusBoss.CerberusFeedback.Shake(rageShake);
+                    if (animator && animator.HasState(0, Animator.StringToHash("Base Layer.PetrifyingGaze")))
+                        animator.CrossFadeInFixedTime("Base Layer.PetrifyingGaze", .08f);
+                }
+                if (introEyeRenderer)
+                {
+                    if (originalEyeProperties == null) originalEyeProperties = new MaterialPropertyBlock();
+                    introEyeRenderer.GetPropertyBlock(introEyeGlow, introEyeMaterialIndex);
+                }
+            }
+            if (!introEyeRenderer || introPosePlaying) return;
+            if (phase.Value == (byte)Phase.Defeated)
+            {
+                if (originalEyeProperties != null) introEyeRenderer.SetPropertyBlock(originalEyeProperties, introEyeMaterialIndex);
+                return;
+            }
+            float pulse = .8f + .2f * Mathf.Sin(Time.time * 6f);
+            introEyeGlow.SetColor(EyeEmission, rageEyeColor * (3.5f * pulse));
+            introEyeRenderer.SetPropertyBlock(introEyeGlow, introEyeMaterialIndex);
+        }
+
         // Filled disc under the warning ring: a faint fill shows the whole hit area, and a brighter inner disc grows
         // until it covers the ring at the moment the attack lands.
         private void CreateAttackFill()
@@ -246,6 +381,8 @@ namespace ForestTemple
             disc.RecalculateNormals();
             disc.RecalculateBounds();
             fillBlock = new MaterialPropertyBlock();
+            fillDisc = disc;
+            fillMaterial = material;
             areaFill = CreateFillRenderer("Attack Area Fill", disc, material, 0);
             chargeFill = CreateFillRenderer("Attack Charge Fill", disc, material, 1);
         }
@@ -263,7 +400,10 @@ namespace ForestTemple
             return renderer;
         }
 
-        private void UpdateAttackFill(Phase active, Vector3 origin, float radius, Color color)
+        private void UpdateAttackFill(Phase active, Vector3 origin, float radius, Color color) =>
+            UpdateAttackFill(areaFill, chargeFill, active, origin, radius, color);
+
+        private void UpdateAttackFill(MeshRenderer areaFill, MeshRenderer chargeFill, Phase active, Vector3 origin, float radius, Color color)
         {
             if (!areaFill) return;
             double duration = active == Phase.Bind ? BindWindupTime : active == Phase.MassGaze ? MassGazeTime : ClawImpactTime;
@@ -287,7 +427,7 @@ namespace ForestTemple
         {
             if (!eyeLight) return;
             if (eyeLightBase < 0f) eyeLightBase = eyeLight.intensity;
-            bool preparing = active == Phase.Recovery && charges.Value >= 3;
+            bool preparing = active == Phase.Recovery && charges.Value >= GazeCharges;
             eyeLight.enabled = active == Phase.MassGaze || preparing || introPosePlaying;
             if (!eyeLight.enabled) { eyeLight.intensity = eyeLightBase; return; }
             float progress = introPosePlaying ? Mathf.Clamp01((approach.CloseUpTime - .45f) / 1.15f) : preparing ? 0f : GazeProgress();
@@ -350,6 +490,9 @@ namespace ForestTemple
         {
             if (areaFill) Destroy(areaFill.gameObject);
             if (chargeFill) Destroy(chargeFill.gameObject);
+            if (areaFill2) Destroy(areaFill2.gameObject);
+            if (chargeFill2) Destroy(chargeFill2.gameObject);
+            if (warning2) Destroy(warning2.gameObject);
             base.OnNetworkDespawn();
         }
 
@@ -368,6 +511,26 @@ namespace ForestTemple
                 phase.Value = (byte)Phase.Defeated;
                 return;
             }
+            // Phase 2: she only takes damage while recovering, so the threshold is crossed there. Interrupt it with an
+            // invulnerable roar, then keep the current eye charges (the gaze needs fewer from now on).
+            if (!Enraged && health.CurrentHearts <= rageHearts && active != Phase.MassGaze)
+            {
+                rageStarted.Value = now;
+                phase.Value = (byte)Phase.Recovery;
+                health.Invulnerable = true;
+                secondBind.Value = false;
+                if (pulledClaw.Value) CancelPulledClaw();
+                endsAt = now + rageTransitionSeconds;
+                return;
+            }
+
+            // A teammate hit her during the follow-up claw: the claw is broken, the hair lets go and she staggers.
+            if (active == Phase.Tail && pulledClaw.Value && health.CurrentHearts < pulledClawHearts)
+            {
+                CancelPulledClaw();
+                BeginRecovery(now, clawInterruptRecovery);
+                return;
+            }
 
             if (active == Phase.Bind || active == Phase.Tail)
             {
@@ -378,9 +541,12 @@ namespace ForestTemple
                     Vector3 direction = Vector3.ProjectOnPlane(target.transform.position - eye.position, Vector3.up);
                     if (direction.sqrMagnitude > .01f) heading.Value = direction.normalized;
                 }
+                if (active == Phase.Bind && secondBind.Value && Eligible(target2) && now < endsAt - .55)
+                    attackPoint2.Value = target2.transform.position;
                 if (now < endsAt) return;
 
                 bool landed = false;
+                caught.Clear();
                 Vector3 bindPosition = attackPoint.Value;
                 foreach (var client in NetworkManager.ConnectedClientsList)
                 {
@@ -388,13 +554,17 @@ namespace ForestTemple
                     if (!Eligible(player)) continue;
                     Vector3 center = active == Phase.Bind ? attackPoint.Value : transform.position;
                     float radius = active == Phase.Bind ? bindRadius : tailRadius;
-                    if (Vector3.ProjectOnPlane(player.transform.position - center, Vector3.up).sqrMagnitude > radius * radius)
-                        continue;
+                    bool inside = Vector3.ProjectOnPlane(player.transform.position - center, Vector3.up).sqrMagnitude <= radius * radius;
+                    if (!inside && active == Phase.Bind && secondBind.Value)
+                        inside = Vector3.ProjectOnPlane(player.transform.position - attackPoint2.Value, Vector3.up).sqrMagnitude <= radius * radius;
+                    if (!inside) continue;
                     if (active == Phase.Bind)
                     {
-                        if (!player.ServerApplyMedusaBind(1.8f)) continue;
+                        // Long enough to cover the pull and the claw that follows it.
+                        if (!player.ServerApplyMedusaBind(bindPullSeconds + (float)ClawImpactTime + .35f)) continue;
                         if (!landed) bindPosition = player.transform.position;
                         landed = true;
+                        caught.Add(player);
                     }
                     else landed |= player.GetComponent<MouseHealth>().TakeDamage(1, transform.position);
                 }
@@ -405,8 +575,14 @@ namespace ForestTemple
                     serpentCaught.Value = landed;
                     serpentStarted.Value = now;
                 }
-                if (landed) charges.Value = Mathf.Min(3, charges.Value + 1);
-                if (charges.Value >= 3)
+                if (landed) charges.Value = Mathf.Min(GazeCharges, charges.Value + 1);
+                pulledClaw.Value = false;
+                if (active == Phase.Bind && caught.Count > 0)
+                {
+                    StartPulledClaw(now);
+                    return;
+                }
+                if (charges.Value >= GazeCharges)
                 {
                     // Give the final bind time to end before the entire party has to react.
                     BeginRecovery(now, 1.85);
@@ -424,14 +600,14 @@ namespace ForestTemple
                 {
                     var player = client.PlayerObject ? client.PlayerObject.GetComponent<NetworkMousePlayer>() : null;
                     if (Eligible(player) && now >= player.PetrifyImmuneUntil && InGaze(player))
-                        player.ServerPetrifyInPlace(4f);
+                        player.ServerPetrifyInPlace(massGazePetrifySeconds);
                 }
                 charges.Value = 0;
                 BeginRecovery(now, 4.5);
                 return;
             }
 
-            if (charges.Value >= 3)
+            if (charges.Value >= GazeCharges)
             {
                 phase.Value = (byte)Phase.MassGaze;
                 health.Invulnerable = true;
@@ -444,7 +620,7 @@ namespace ForestTemple
             if (active == Phase.Recovery)
             {
                 phase.Value = (byte)Phase.Roam;
-                endsAt = now + 1.25;
+                endsAt = now + 1.25 * (Enraged ? rageRecoveryScale : 1f);
                 return;
             }
 
@@ -464,9 +640,18 @@ namespace ForestTemple
             }
             health.Invulnerable = true;
             attackPoint.Value = target.transform.position;
+            // Rage: a second hair bind lands on another player at the same time.
+            target2 = null;
+            if (Enraged && candidates.Count > 1)
+            {
+                candidates.Remove(target);
+                target2 = candidates[Random.Range(0, candidates.Count)];
+                attackPoint2.Value = target2.transform.position;
+            }
             Vector3 directionToTarget = Vector3.ProjectOnPlane(attackPoint.Value - transform.position, Vector3.up);
             if (directionToTarget.sqrMagnitude > .01f) heading.Value = directionToTarget.normalized;
-            bool tail = directionToTarget.sqrMagnitude < tailRadius * tailRadius;
+            bool tail = clawAttackEnabled && directionToTarget.sqrMagnitude < tailRadius * tailRadius;
+            secondBind.Value = !tail && target2;
             phase.Value = (byte)(tail ? Phase.Tail : Phase.Bind);
             endsAt = now + (tail ? ClawImpactTime : BindWindupTime);
             attackKind.Value = (byte)(tail ? Phase.Tail : Phase.Bind);
@@ -605,6 +790,71 @@ namespace ForestTemple
             return blocked;
         }
 
+        // ---------- Sounds (client side, driven by the synced phase / timers) ----------
+
+        private void PhaseSounds(Phase previous, Phase active)
+        {
+            Vector3 at = eye ? eye.position : transform.position;
+            if (active == Phase.MassGaze)
+                GameSfx.PlayAt(petrifyWarningSound, at, petrifyWarningVolume, 1f, 6f, 50f);
+            else if (previous == Phase.MassGaze && active == Phase.Recovery)
+                GameSfx.PlayAt(petrifyBlastSound, at, petrifyBlastVolume, Random.Range(.97f, 1.03f), 6f, 50f);
+            if (active == Phase.Defeated)
+            {
+                GameSfx.PlayAt(deathSound, transform.position + Vector3.up, deathVolume, 1f, 6f, 50f);
+                victoryAt = Time.time + victoryDelay;
+            }
+        }
+
+        private AudioSource Make2DSource(string name, bool loop)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var s = go.AddComponent<AudioSource>();
+            s.playOnAwake = false; s.loop = loop; s.spatialBlend = 0f; s.dopplerLevel = 0f; s.priority = 0;
+            GameAudioSettings.RouteMusic(s); // boss music and the victory jingle follow the 배경음악 slider
+            return s;
+        }
+
+        private void UpdateBossAudio(Phase active)
+        {
+            // Hair bind: the serpent lunges out at the bind spot.
+            if (double.IsNaN(heardSerpent)) heardSerpent = serpentStarted.Value; // nothing replayed on join
+            else if (serpentStarted.Value != heardSerpent)
+            {
+                heardSerpent = serpentStarted.Value;
+                if (serpentStarted.Value >= 0 && active != Phase.Defeated)
+                    GameSfx.PlayAt(hairBindSound, serpentPosition.Value + Vector3.up * .5f, hairBindVolume, Random.Range(.95f, 1.05f), 3f, 35f);
+            }
+
+            if (bossMusic)
+            {
+                bool fighting = (approach ? approach.EncounterStarted : active != Phase.Waiting) && active != Phase.Defeated;
+                if (fighting && !musicSource)
+                {
+                    musicSource = Make2DSource("Medusa Boss Music", true);
+                    musicSource.clip = bossMusic; musicSource.volume = 0f; musicSource.Play();
+                }
+                if (musicSource)
+                {
+                    float targetVolume = fighting ? bossMusicVolume : 0f;
+                    musicSource.volume = Mathf.MoveTowards(musicSource.volume, targetVolume,
+                        Time.deltaTime * bossMusicVolume / (fighting ? 2f : 3f));
+                    if (!fighting && musicSource.volume <= 0f && musicSource.isPlaying) musicSource.Stop();
+                }
+            }
+
+            if (victoryAt >= 0f && Time.time >= victoryAt)
+            {
+                victoryAt = -1f;
+                if (victorySound)
+                {
+                    if (!stingerSource) stingerSource = Make2DSource("Medusa Victory", false);
+                    stingerSource.PlayOneShot(victorySound, victoryVolume);
+                }
+            }
+        }
+
         private void UpdateSerpentVisual()
         {
             if (!serpentRenderer || serpentFrames == null || serpentFrames.Length == 0) return;
@@ -638,6 +888,12 @@ namespace ForestTemple
             {
                 // New hit (also during the delay): restart the delay.
                 trailDrainAt = now + damageTrailDelay;
+                if (current > 0f && now >= nextHurtSound && hurtSounds != null && hurtSounds.Length > 0)
+                {
+                    nextHurtSound = now + .3f;
+                    GameSfx.PlayAt(hurtSounds[Random.Range(0, hurtSounds.Length)], eye ? eye.position : transform.position,
+                        hurtVolume, Random.Range(.92f, 1.08f), 4f, 40f);
+                }
             }
             else if (now >= trailDrainAt)
             {
@@ -646,11 +902,52 @@ namespace ForestTemple
             lastHealthFraction = current;
         }
 
+        // Drag everyone the hair caught to just in front of her head, then swipe at once. Unlike other attacks she can
+        // be hurt meanwhile, and a teammate's hit cancels the swipe (see Tick).
+        private void StartPulledClaw(double now)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(heading.Value, Vector3.up);
+            if (forward.sqrMagnitude < .001f) forward = Vector3.forward;
+            forward.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, forward);
+            Vector3 head = eye ? eye.position : transform.position;
+            for (int i = 0; i < caught.Count; i++)
+            {
+                Vector3 spot = head + forward * bindPullDistance + side * ((i - (caught.Count - 1) * .5f) * 1.2f);
+                spot.y = caught[i].transform.position.y;
+                caught[i].ServerPullTowards(spot, bindPullSeconds);
+            }
+            target = caught[0];
+            phase.Value = (byte)Phase.Tail;
+            attackKind.Value = (byte)Phase.Tail;
+            endsAt = now + ClawImpactTime;
+            attackEnds.Value = endsAt;
+            secondBind.Value = false;
+            pulledClaw.Value = true;
+            pulledClawHearts = health.CurrentHearts;
+            health.Invulnerable = false;
+        }
+
+        private void CancelPulledClaw()
+        {
+            pulledClaw.Value = false;
+            attackKind.Value = (byte)Phase.Recovery; // stops the slash/swipe sound on every client
+            foreach (var player in caught)
+                if (player) player.ServerReleaseMedusaBind();
+            caught.Clear();
+        }
+
         private void BeginRecovery(double now, double duration)
         {
             phase.Value = (byte)Phase.Recovery;
             health.Invulnerable = false;
-            endsAt = now + duration;
+            endsAt = now + duration * (Enraged ? rageRecoveryScale : 1f);
+        }
+
+        private static bool LocalBound()
+        {
+            var local = MouseNetworkSession.LocalPlayer;
+            return local && local.TryGetComponent(out NetworkMousePlayer mouse) && mouse.IsMedusaBoundNow;
         }
 
         private bool Eligible(NetworkMousePlayer player) => player && player.IsAlive && !player.IsPetrified &&
@@ -685,9 +982,9 @@ namespace ForestTemple
             Phase active = (Phase)phase.Value;
             if (bossNameStyle == null)
             {
-                bossNameStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                bossNameStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
                 bossNameStyle.normal.textColor = new Color(.98f, .94f, .80f);
-                hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+                hintStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
                 hudFrame = Resources.Load<Texture2D>("MedusaHud/MedusaHudFrame");
                 hudEyeOn = Resources.Load<Texture2D>("MedusaHud/MedusaEyeOn");
                 hudEyeOff = Resources.Load<Texture2D>("MedusaHud/MedusaEyeOff");
@@ -695,7 +992,7 @@ namespace ForestTemple
 
             DrawGazeWarning(active);
 
-            float width = Mathf.Min(620f, Screen.width * .56f);
+            float width = Mathf.Min(470f, Screen.width * .42f);
             float scale = width / 640f;
             float left = (Screen.width - width) * .5f;
             const float top = 12f;
@@ -704,8 +1001,7 @@ namespace ForestTemple
 
             if (hudFrame) GUI.DrawTexture(Place(0, 0, 640, 100), hudFrame);
             bossNameStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(22 * scale));
-            hintStyle.fontSize = Mathf.Max(11, Mathf.RoundToInt(16 * scale));
-            GUI.Label(Place(120, 19, 400, 29), $"메두사  {health.CurrentHearts}/{health.MaximumHearts}", bossNameStyle);
+            GUI.Label(Place(120, 19, 400, 29), $"메두사{(Enraged ? " (분노)" : "")}  {health.CurrentHearts}/{health.MaximumHearts}", bossNameStyle);
 
             float fraction = HealthFraction();
             const int segments = 10;
@@ -727,24 +1023,51 @@ namespace ForestTemple
                 DrawRect(Place(x, 55, fill, 4), new Color(.44f, .83f, .62f));
             }
 
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < GazeCharges; i++)
             {
                 var eyeTexture = i < charges.Value ? hudEyeOn : hudEyeOff;
                 if (eyeTexture) GUI.DrawTexture(Place(248 + i * 50, 85, 44, 23), eyeTexture);
             }
 
-            string hint = active == Phase.Bind ? "속박 · 표시된 원에서 벗어나세요"
-                : active == Phase.Tail ? "꼬리치기 · 메두사에게서 떨어지세요"
-                : active == Phase.Recovery && charges.Value < 3 ? "공격 기회"
+            bool rageIntro = Enraged && NetworkManager.ServerTime.Time - rageStarted.Value < rageTransitionSeconds + .5;
+            string hint = rageIntro && active != Phase.Defeated ? "메두사가 분노했습니다!"
+                : active == Phase.Bind ? (secondBind.Value ? "이중 속박 · 표시된 원에서 벗어나세요" : "속박 · 표시된 원에서 벗어나세요")
+                : active == Phase.Tail && pulledClaw.Value ? (LocalBound() ? "붙잡혔습니다 · 동료가 메두사를 때리면 풀려납니다"
+                    : "동료가 붙잡혔습니다 · 메두사를 공격해 할퀴기를 막으세요")
+                : active == Phase.Tail ? "할퀴기 · 메두사에게서 떨어지세요"
+                : active == Phase.Recovery && charges.Value < GazeCharges ? "공격 기회"
                 : active == Phase.Defeated ? "메두사를 쓰러뜨렸습니다" : "";
-            GUI.Label(Place(0, 109, 640, 24), hint, hintStyle);
+            DrawHint(hint, active, rageIntro, Place(0, 112, 640, 34), scale);
+        }
+
+        // Boss hint under the HP bar: big bold text on a dark plate, colored by what is coming (pulsing for dangers).
+        private void DrawHint(string hint, Phase active, bool rageIntro, Rect area, float scale)
+        {
+            if (string.IsNullOrEmpty(hint)) return;
+            bool danger = rageIntro || active == Phase.Bind || active == Phase.Tail;
+            Color color = rageIntro ? new Color(1f, .3f, .25f)
+                : active == Phase.Bind ? new Color(.92f, .66f, 1f)
+                : active == Phase.Tail ? new Color(1f, .62f, .3f)
+                : active == Phase.Recovery ? new Color(.55f, 1f, .6f)
+                : new Color(1f, .93f, .7f);
+            hintStyle.fontSize = Mathf.Max(15, Mathf.RoundToInt(25 * scale));
+            Vector2 size = hintStyle.CalcSize(new GUIContent(hint));
+            float pulse = danger ? .5f + .5f * Mathf.Sin(Time.unscaledTime * 9f) : 0f;
+            var plate = new Rect(area.center.x - size.x * .5f - 18f * scale, area.y, size.x + 36f * scale, area.height);
+            DrawRect(new Rect(plate.x - 2f, plate.y - 2f, plate.width + 4f, plate.height + 4f),
+                new Color(color.r, color.g, color.b, .35f + .4f * pulse));
+            DrawRect(plate, new Color(.04f, .03f, .06f, .82f));
+            hintStyle.normal.textColor = new Color(0f, 0f, 0f, .9f);
+            GUI.Label(new Rect(area.x + 2f, area.y + 2f, area.width, area.height), hint, hintStyle);
+            hintStyle.normal.textColor = Color.Lerp(color, Color.white, .25f * pulse);
+            GUI.Label(area, hint, hintStyle);
         }
 
         // Full-screen telegraph for the mass petrify gaze, no text: a yellow border while it charges up after three
         // eyes are lit, then a pulsing border (red = in her gaze, green = safe) and a countdown bar.
         private void DrawGazeWarning(Phase active)
         {
-            bool preparing = active == Phase.Recovery && charges.Value >= 3;
+            bool preparing = active == Phase.Recovery && charges.Value >= GazeCharges;
             if (active != Phase.MassGaze && !preparing) return;
             var local = MouseNetworkSession.LocalPlayer ? MouseNetworkSession.LocalPlayer.GetComponent<NetworkMousePlayer>() : null;
             if (!local || !Eligible(local)) return;

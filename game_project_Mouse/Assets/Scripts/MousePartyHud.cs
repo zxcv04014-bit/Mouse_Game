@@ -12,8 +12,15 @@ public sealed class MousePartyHud : MonoBehaviour
     [SerializeField] private Vector2 offset = new Vector2(24, -24);
     [SerializeField, Range(1, 8)] private int defaultHeartCount = 4;
     [SerializeField] private bool previewInEditor = true;
-    [SerializeField, Range(1f, 1.4f)] private float localPlayerScale = 1.12f;
-    [SerializeField, Range(.5f, .9f)] private float teammateScale = .68f;
+    [Header("Equipment controls")]
+    [SerializeField] private bool showEquipmentControls = true;
+    [SerializeField] private Vector2 equipmentControlsInset = new Vector2(24, 24);
+    private RectTransform equipmentControls;
+    private enum EquipmentAction { Grab, Sword, Shield, Hammer, Slam, Shoot, Aim, Charge }
+    private Text equipmentName, rightKey;
+    private RawImage leftActionIcon, rightActionIcon;
+    [SerializeField, Range(.5f, 1.4f)] private float healthRowScale = .9f;
+    [SerializeField] private Color localHealthBorderColor = new Color(1f, .81f, .28f);
     [SerializeField, HideInInspector] private Canvas hudCanvas;
     [SerializeField, HideInInspector] private RectTransform partyRoot;
     [SerializeField, HideInInspector] private PortraitRow[] rows;
@@ -23,11 +30,15 @@ public sealed class MousePartyHud : MonoBehaviour
         public RawImage scarf;
         public RawImage[] hearts;
         public Text healthText;
+        [NonSerialized] public Image stoneTimer;
+        [NonSerialized] public Image localBorder;
     }
     private struct HeartState { public int current, maximum; }
     private readonly Dictionary<ulong, HeartState> health = new Dictionary<ulong, HeartState>();
     private readonly List<NetworkMousePlayer> players = new List<NetworkMousePlayer>(3);
     private float nextRefresh;
+    private static Sprite stoneTimerSprite;
+    private static Sprite healthBorderSprite;
     private static readonly Rect Mouse = new Rect(35, 68, 400, 365);
     private static readonly Rect Frame = new Rect(29, 480, 369, 366);
     private static readonly Rect Panel = new Rect(435, 557, 668, 212);
@@ -39,14 +50,109 @@ public sealed class MousePartyHud : MonoBehaviour
 
     private void OnEnable() { nextRefresh = 0; }
     private void Awake() { if (Application.isPlaying && !hudCanvas) BuildLayout(); }
-    private void OnDisable() { if (partyRoot) partyRoot.gameObject.SetActive(false); }
+    private void OnDisable()
+    {
+        if (partyRoot) partyRoot.gameObject.SetActive(false);
+        if (equipmentControls) equipmentControls.gameObject.SetActive(false);
+    }
+
     private void Update()
     {
         if (!partyRoot || rows == null || !artwork) return;
         partyRoot.anchoredPosition = offset;
+        if (Application.isPlaying) RefreshEquipmentControls();
         if (Application.isPlaying && Time.unscaledTime < nextRefresh) return;
         nextRefresh = Time.unscaledTime + .2f;
         RefreshRoster();
+    }
+
+    private void RefreshEquipmentControls()
+    {
+        var manager = NetworkManager.Singleton;
+        var local = manager && manager.IsListening ? manager.LocalClient?.PlayerObject : null;
+        bool show = showEquipmentControls && local &&
+            local.TryGetComponent(out NetworkMousePlayer player) && player.IsAlive &&
+            !player.IsPetrified && !player.IsMedusaIntroLocked &&
+            !MouseRoomMenuView.CapturesGameplayInput && !MouseSceneTransition.IsTransitioning;
+        if (!show)
+        {
+            if (equipmentControls) equipmentControls.gameObject.SetActive(false);
+            return;
+        }
+
+        if (!equipmentControls) BuildEquipmentControls();
+        equipmentControls.anchoredPosition = new Vector2(-equipmentControlsInset.x, equipmentControlsInset.y);
+        equipmentControls.gameObject.SetActive(true);
+
+        var equipped = local.GetComponent<NetworkMousePlayer>();
+        string title = equipped.HasWeapon ? LobbyEquipmentRack.WeaponDisplayName(equipped.WeaponKind) : "맨손";
+        EquipmentAction left = EquipmentAction.Grab;
+        EquipmentAction? right = null;
+        if (equipped.HasBow)
+        {
+            left = EquipmentAction.Shoot;
+            right = EquipmentAction.Aim;
+        }
+        else if (equipped.HasHammer)
+        {
+            left = EquipmentAction.Hammer;
+            right = equipped.HammerRightClickUsesSecondAttack ? EquipmentAction.Slam : EquipmentAction.Charge;
+        }
+        else if (equipped.HasWeapon)
+        {
+            left = EquipmentAction.Sword;
+            right = EquipmentAction.Shield;
+        }
+
+        equipmentName.text = title;
+        leftActionIcon.uvRect = ActionRegion(left);
+        rightActionIcon.enabled = right.HasValue;
+        rightKey.enabled = right.HasValue;
+        if (right.HasValue) rightActionIcon.uvRect = ActionRegion(right.Value);
+    }
+
+    private static Rect ActionRegion(EquipmentAction action) => new Rect((int)action / 8f, 0f, 1f / 8f, 1f);
+
+    private void BuildEquipmentControls()
+    {
+        var background = Picture("Equipment controls", hudCanvas.transform, Panel, Vector2.zero, new Vector2(170f, 116f));
+        equipmentControls = background.rectTransform;
+        equipmentControls.anchorMin = equipmentControls.anchorMax = Vector2.right;
+        equipmentControls.pivot = Vector2.right;
+        var cream = new Color(1f, .94f, .80f);
+        var gold = new Color(1f, .79f, .45f);
+        equipmentName = EquipmentLabel("Equipment name", new Vector2(12, -10), new Vector2(146, 24), 20, cream);
+        equipmentName.alignment = TextAnchor.MiddleCenter;
+        var icons = Resources.Load<Texture2D>("MouseHud/EquipmentActions");
+        leftActionIcon = EquipmentIcon("Left action icon", icons, 26f);
+        rightActionIcon = EquipmentIcon("Right action icon", icons, 94f);
+        var leftKey = EquipmentLabel("Left button", new Vector2(26, -83), new Vector2(50, 19), 13, gold);
+        leftKey.alignment = TextAnchor.MiddleCenter;
+        leftKey.text = "LMB";
+        rightKey = EquipmentLabel("Right button", new Vector2(94, -83), new Vector2(50, 19), 13, gold);
+        rightKey.alignment = TextAnchor.MiddleCenter;
+        rightKey.text = "RMB";
+    }
+
+    private RawImage EquipmentIcon(string label, Texture2D icons, float x)
+    {
+        var image = Group(label, equipmentControls, new Vector2(x, -34f), new Vector2(50f, 50f))
+            .gameObject.AddComponent<RawImage>();
+        image.texture = icons;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private Text EquipmentLabel(string name, Vector2 position, Vector2 size, int fontSize, Color color)
+    {
+        var label = Group(name, equipmentControls, position, size).gameObject.AddComponent<Text>();
+        label.font = MouseUiFont.Shared;
+        label.alignment = TextAnchor.MiddleLeft;
+        label.fontStyle = FontStyle.Bold;
+        label.fontSize = fontSize;
+        label.color = color;
+        label.raycastTarget = false;
+        return label;
     }
 
     /// <summary>Presentation only; call with the authoritative health value when it changes.</summary>
@@ -81,17 +187,30 @@ public sealed class MousePartyHud : MonoBehaviour
             row.root.gameObject.SetActive(visible);
             if (!visible) continue;
             bool isLocal = preview ? i == 0 : players[i].OwnerClientId == manager.LocalClientId;
-            float y = i == 0 ? 0 : 136 + (i - 1) * 80;
-            row.root.anchoredPosition = new Vector2(i == 0 ? 0 : 14, -y);
-            row.root.localScale = Vector3.one * (isLocal ? localPlayerScale : teammateScale);
+            row.root.anchoredPosition = new Vector2(0, -i * 116f * healthRowScale);
+            row.root.localScale = Vector3.one * healthRowScale;
+            if (isLocal && !row.localBorder) row.localBorder = CreateHealthBorder(row.root);
+            if (row.localBorder)
+            {
+                row.localBorder.enabled = isLocal;
+                row.localBorder.color = localHealthBorderColor;
+            }
             var capsule = row.root.Find("Heart capsule") as RectTransform;
             if (capsule) capsule.sizeDelta = new Vector2(244, 82);
             if (!row.healthText) row.healthText = HealthLabel(row.root);
             int colorIndex = i;
             var state = new HeartState { current = defaultHeartCount, maximum = defaultHeartCount };
+            bool petrified = false;
+            bool down = false;
+            int seconds = 0;
+            float stoneRemaining = 0f;
             if (!preview)
             {
                 var player = players[i];
+                petrified = player.IsPetrified;
+                down = !player.IsAlive;
+                seconds = Mathf.CeilToInt(player.PetrifyRemainingSeconds);
+                stoneRemaining = player.PetrifyRemainingFraction;
                 var scarf = player.GetComponentInChildren<MouseScarf>(true);
                 colorIndex = scarf ? scarf.PlayerColorIndex : 0;
                 var combatHealth = player.GetComponent<MouseHealth>();
@@ -100,8 +219,28 @@ public sealed class MousePartyHud : MonoBehaviour
                 else if (health.TryGetValue(player.OwnerClientId, out supplied)) state = supplied;
             }
             SetRegion(row.scarf, Scarves[Mathf.Clamp(colorIndex, 0, 2)]);
-            row.healthText.text = (isLocal ? "YOU   " : "") + state.current + " / " + state.maximum;
-            row.healthText.fontSize = isLocal ? 17 : 15;
+            row.healthText.text = state.current + " / " + state.maximum;
+            var portrait = row.root.Find("Faceless mouse");
+            var portraitImage = portrait ? portrait.GetComponent<RawImage>() : null;
+            var portraitFrame = row.root.Find("Ivory portrait frame") as RectTransform;
+            if (portraitFrame) Place(portraitFrame, new Vector2(8, -26), new Vector2(76, 76));
+            if (portraitImage) Place(portraitImage.rectTransform, new Vector2(15, -31), new Vector2(63, 58));
+            Place(row.scarf.rectTransform, new Vector2(25, -74), new Vector2(47, 30));
+            Color tint = down ? new Color(.53f, .53f, .53f) : petrified ? new Color(.63f, .70f, .78f) : Color.white;
+            if (portraitImage) portraitImage.color = tint;
+            row.scarf.color = tint;
+            row.scarf.enabled = !petrified && !down;
+            row.healthText.color = down ? new Color(1f, .55f, .49f) : petrified ? new Color(.76f, .88f, 1f) : new Color(1f, .94f, .80f);
+            if (petrified && !down)
+            {
+                if (!row.stoneTimer) row.stoneTimer = CreateStoneTimer(row.root);
+                row.stoneTimer.fillAmount = stoneRemaining;
+                row.stoneTimer.enabled = true;
+            }
+            else if (row.stoneTimer) row.stoneTimer.enabled = false;
+            if (down) row.healthText.text = "+  " + row.healthText.text;
+            else if (petrified) row.healthText.text = "STONE  " + seconds + "s";
+            row.healthText.fontSize = 16;
             // Keep four hearts generous; scale longer health rows to fit the same capsule.
             float spacing = 176f / Mathf.Max(4, state.maximum);
             float width = Mathf.Min(38, spacing - 5);
@@ -136,9 +275,9 @@ public sealed class MousePartyHud : MonoBehaviour
         rows = new PortraitRow[3];
         for (int i = 0; i < rows.Length; i++)
         {
-            float y = i == 0 ? 0 : 118 + (i - 1) * 96;
+            float y = i * 116f * healthRowScale;
             var root = Group(i == 0 ? "Local player" : "Teammate " + i, partyRoot, new Vector2(0, -y), new Vector2(312, 108));
-            if (i > 0) root.localScale = Vector3.one * .82f;
+            root.localScale = Vector3.one * healthRowScale;
             Picture("Heart capsule", root, Panel, new Vector2(62, -24), new Vector2(244, 82));
             Picture("Ivory portrait frame", root, Frame, Vector2.zero, new Vector2(104, 104));
             Picture("Faceless mouse", root, Mouse, new Vector2(9, -7), new Vector2(86, 79));
@@ -150,11 +289,81 @@ public sealed class MousePartyHud : MonoBehaviour
         RefreshRoster();
     }
 
+    private Image CreateHealthBorder(Transform parent)
+    {
+        if (!healthBorderSprite)
+        {
+            const int size = 32;
+            const float radius = 12f;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                Vector2 corner = new Vector2(
+                    Mathf.Max(0f, Mathf.Abs(x + .5f - size * .5f) - (size * .5f - radius)),
+                    Mathf.Max(0f, Mathf.Abs(y + .5f - size * .5f) - (size * .5f - radius)));
+                float edge = radius - corner.magnitude;
+                float alpha = Mathf.Clamp01(edge) * Mathf.Clamp01(4f - edge);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            healthBorderSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
+                100f, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+            healthBorderSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        var rect = Group("Local health border", parent, new Vector2(4, -20), new Vector2(306, 90));
+        rect.gameObject.hideFlags = HideFlags.DontSave;
+        var outline = rect.gameObject.AddComponent<Image>();
+        outline.sprite = healthBorderSprite;
+        outline.type = Image.Type.Sliced;
+        outline.fillCenter = false;
+        outline.raycastTarget = false;
+        return outline;
+    }
+
+    private Image CreateStoneTimer(Transform parent)
+    {
+        if (!stoneTimerSprite)
+        {
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.hideFlags = HideFlags.HideAndDontSave;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float radius = new Vector2(x + .5f - size * .5f, y + .5f - size * .5f).magnitude;
+                    float alpha = Mathf.Clamp01(31f - radius) * Mathf.Clamp01(radius - 27f);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255));
+                }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            stoneTimerSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
+                100f, 0, SpriteMeshType.FullRect);
+            stoneTimerSprite.hideFlags = HideFlags.HideAndDontSave;
+        }
+        var timer = Group("Petrification countdown", parent, new Vector2(8, -26), new Vector2(76, 76))
+            .gameObject.AddComponent<Image>();
+        timer.sprite = stoneTimerSprite;
+        timer.type = Image.Type.Filled;
+        timer.fillMethod = Image.FillMethod.Radial360;
+        timer.fillOrigin = (int)Image.Origin360.Top;
+        timer.color = new Color(.76f, .88f, 1f);
+        timer.raycastTarget = false;
+        return timer;
+    }
+
     private Text HealthLabel(Transform parent)
     {
         var rect = Group("Health count", parent, new Vector2(110, -28), new Vector2(176, 24));
         var label = rect.gameObject.AddComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = MouseUiFont.Shared;
         label.fontStyle = FontStyle.Bold;
         label.color = new Color(1f, .94f, .80f);
         label.alignment = TextAnchor.MiddleLeft;

@@ -172,6 +172,6 @@ public static class ImportAuthoredMouseBow
         var so = new SerializedObject(rack); so.FindProperty("weaponKind").enumValueIndex = (int)MouseWeaponKind.Bow;
         so.FindProperty("interactionPoint").objectReferenceValue = point;
         so.FindProperty("displayEquipment").objectReferenceValue = root.transform.Find("Bow display - visual only");
-        so.FindProperty("equipPrompt").stringValue = "Equip Cheese Bow"; so.FindProperty("equippedPrompt").stringValue = "Bow equipped"; so.ApplyModifiedPropertiesWithoutUndo();
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 }

@@ -11,10 +11,17 @@ public struct ForestGateSwing
     private Vector3 closedPosition, hinge;
     private Quaternion closedRotation;
     private float sign;
+    // Optional creak played (on every client, from the synced swing) when the leaf starts opening from shut.
+    // Give it to one leaf of a pair only, or both leaves play it.
+    private AudioClip openSound;
+    private float openVolume, lastDegrees;
 
-    public ForestGateSwing(Transform door, Transform otherLeaf)
+    public ForestGateSwing(Transform door, Transform otherLeaf, AudioClip openSound = null, float openVolume = .8f)
     {
         this.door = door;
+        this.openSound = openSound;
+        this.openVolume = openVolume;
+        lastDegrees = 0f;
         closedPosition = door ? door.position : Vector3.zero;
         closedRotation = door ? door.rotation : Quaternion.identity;
         hinge = closedPosition;
@@ -32,6 +39,9 @@ public struct ForestGateSwing
     public void Apply(float degrees)
     {
         if (!door) return;
+        if (openSound && lastDegrees < .5f && degrees >= .5f)
+            GameSfx.PlayAt(openSound, hinge, openVolume, Random.Range(.95f, 1.05f), 3f, 35f);
+        lastDegrees = degrees;
         var swing = Quaternion.AngleAxis(sign * degrees, Vector3.up);
         door.SetPositionAndRotation(hinge + swing * (closedPosition - hinge), swing * closedRotation);
     }

@@ -1727,7 +1727,7 @@ namespace CerberusBoss
         {
             var cam = Camera.main;
             if (!cam) return;
-            if (popupStyle == null) popupStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 20 };
+            if (popupStyle == null) popupStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 20 };
             for (int i = popups.Count - 1; i >= 0; i--)
             {
                 var (pos, text, head, time) = popups[i];
@@ -1750,7 +1750,7 @@ namespace CerberusBoss
             float t = (float)(Now - phaseStart.Value);
             float a = Mathf.Clamp01((t - 1.8f) / .6f) * (1f - Mathf.Clamp01((t - 4.1f) / .4f));
             if (a <= 0f) return;
-            if (nameStyle == null) { nameStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold }; hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter }; }
+            if (nameStyle == null) { nameStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold }; hintStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter }; }
             var title = new GUIStyle(nameStyle) { fontSize = Mathf.RoundToInt(Screen.height * .055f) };
             var sub = new GUIStyle(hintStyle) { fontSize = Mathf.RoundToInt(Screen.height * .024f) };
             title.normal.textColor = new Color(1f, .9f, .75f, a); sub.normal.textColor = new Color(.95f, .55f, .35f, a);
@@ -2148,8 +2148,8 @@ namespace CerberusBoss
         private void EnsureMarkerStyles()
         {
             if (markerStyle != null) return;
-            markerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 30 };
-            markerSmall = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 14 };
+            markerStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 30 };
+            markerSmall = new GUIStyle(GUI.skin.box) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 14 };
         }
 
         private void DrawWeakPointMarkers()

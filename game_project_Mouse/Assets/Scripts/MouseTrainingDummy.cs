@@ -44,7 +44,7 @@ public sealed class MouseTrainingDummy : NetworkBehaviour
         Panel("Bar background",root.transform,new Vector2(0,-12),new Vector2(220,14),new Color(.08f,.06f,.05f,.9f));
         fill = Panel("HP",root.transform,new Vector2(0,-12),new Vector2(216,10),Color.red); fill.rectTransform.pivot = new Vector2(0,.5f); fill.rectTransform.anchoredPosition = new Vector2(-108,-12);
         var title = new GameObject("HP count",typeof(RectTransform),typeof(Text)); title.transform.SetParent(root.transform,false); title.GetComponent<RectTransform>().sizeDelta = new Vector2(280,30); title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0,12);
-        label=title.GetComponent<Text>();label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");label.fontSize=23;label.alignment=TextAnchor.MiddleCenter;label.color=Color.white;label.raycastTarget=false;
+        label=title.GetComponent<Text>();label.font=MouseUiFont.Shared;label.fontSize=23;label.alignment=TextAnchor.MiddleCenter;label.color=Color.white;label.raycastTarget=false;
     }
     private static Image Panel(string name,Transform parent,Vector2 position,Vector2 size,Color color)
     {

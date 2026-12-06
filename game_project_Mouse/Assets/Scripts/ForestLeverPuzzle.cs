@@ -56,6 +56,8 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
     [SerializeField, Tooltip("Plays on every client when a lever clunks into a pulled position or is broken.")]
     private AudioClip leverSound;
     [SerializeField, Range(0f, 1f)] private float leverVolume = .8f;
+    [SerializeField, Tooltip("Plays on every client when the gate starts opening.")] private AudioClip gateOpenSound;
+    [SerializeField, Range(0f, 1f)] private float gateOpenVolume = .8f;
 
     [Header("Pressure plate")]
     [SerializeField] private Transform plate;
@@ -123,7 +125,7 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
         }
         if (plate) plateRest = plate.localPosition;
         // Doors swing toward the plate side: the stairs and railings behind the gate fill the lever side.
-        leftSwing = new ForestGateSwing(leftDoor, rightDoor);
+        leftSwing = new ForestGateSwing(leftDoor, rightDoor, gateOpenSound, gateOpenVolume);
         rightSwing = new ForestGateSwing(rightDoor, leftDoor);
     }
 

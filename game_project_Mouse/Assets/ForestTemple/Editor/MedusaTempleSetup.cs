@@ -755,9 +755,10 @@ namespace ForestTemple.EditorTools
                 cover.Add(pillar);
             }
 
-            // Two turning shield mirrors on the island sides, facing the middle (scene-root network objects).
+            // Turning shield mirrors on the island sides (scene-root network objects). Removed from the fight
+            // (2026-12-06): no sides are built any more; add -1f/1f back to bring them back.
             var mirrors = new List<ForestTemple.MedusaMirror>();
-            foreach (float side in new[] { -1f, 1f })
+            foreach (float side in new float[0])
             {
                 var root = new GameObject(side < 0 ? "Medusa Mirror L" : "Medusa Mirror R");
                 SceneManager.MoveGameObjectToScene(root, boss);
@@ -838,7 +839,7 @@ namespace ForestTemple.EditorTools
             EditorSceneManager.MarkSceneDirty(boss);
             EditorSceneManager.SaveScene(boss);
             if (opened) EditorSceneManager.CloseScene(boss, true);
-            Debug.Log("[MedusaTemple] Mirror arena: dais, 2 mirrors, " + cover.Count + " cover pillars (" + string.Join("/", stumpParts.Select(l => l.Count)) +
+            Debug.Log("[MedusaTemple] Mirror arena: dais, " + mirrors.Count + " mirrors, " + cover.Count + " cover pillars (" + string.Join("/", stumpParts.Select(l => l.Count)) +
                       " parts), roam loop r=" + RoamRadius + ", 2 burrows; shape lock hidden (" + hidden + " parts).");
         }
 

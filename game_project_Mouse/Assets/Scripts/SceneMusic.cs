@@ -36,6 +36,7 @@ public sealed class SceneMusic : MonoBehaviour
         s.spatialBlend = 0f;
         s.dopplerLevel = 0f;
         s.priority = 0;
+        if (Application.isPlaying) GameAudioSettings.RouteMusic(s); // follows the 배경음악 slider, not 효과음
     }
 
 #if UNITY_EDITOR

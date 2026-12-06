@@ -54,7 +54,7 @@ namespace ForestTemple
         [SerializeField, Min(5f), Tooltip("How far down the bridge the gaze reaches from the eye (m).")] private float beamLength = 39f;
         [SerializeField, Min(.05f), Tooltip("Continuous seconds in the gaze before turning to stone.")]
         private float exposureToPetrify = .25f;
-        [SerializeField, Min(1f)] private float petrifySeconds = 8f;
+        [SerializeField, Min(1f)] private float petrifySeconds = 12f;
 
         [Header("Shield")]
         [SerializeField, Range(10f, 90f)] private float shieldFacingAngle = 75f;

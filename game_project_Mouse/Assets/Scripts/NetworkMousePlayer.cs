@@ -72,10 +72,13 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private bool stopMovementDuringHammerAttack = true;
     [SerializeField, Range(.1f, 1f), Tooltip("Portion of each strike during which movement and new jumps are blocked.")]
     private float hammerMovementLockFraction = .9f;
-    private bool IsMedusaIntroLocked
+    public bool IsMedusaIntroLocked
     {
         get
         {
+            // Also true while Medusa's hair holds this mouse: a bound mouse cannot attack, block or aim
+            // (only a teammate can break the follow-up claw by hitting her).
+            if (IsMedusaBound) return true;
             var intro = ForestTemple.MedusaApproach.Active;
             return intro && intro.gameObject.scene == gameObject.scene && intro.IsIntroPlaying;
         }
@@ -406,6 +409,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         equippedState.OnValueChanged += OnWeaponChanged;
         weaponKindState.OnValueChanged += OnWeaponKindChanged;
         unlockedState.OnValueChanged += OnWeaponChanged; // returning the weapon also hides the quiver
+        unlockedState.OnValueChanged += OnEquipmentUnlockedSound;
         if (IsServer) InitializeServerPlayer();
         ApplyColor(); ApplyEquipment();
         if (IsOwner)
@@ -436,6 +440,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         equippedState.OnValueChanged -= OnWeaponChanged;
         weaponKindState.OnValueChanged -= OnWeaponKindChanged;
         unlockedState.OnValueChanged -= OnWeaponChanged;
+        unlockedState.OnValueChanged -= OnEquipmentUnlockedSound;
         StopLocalPlayer();
     }
 
@@ -467,7 +472,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         if (IsServer) UpdateComboOnServer();
         UpdateHammerCharge();
         UpdateAttackAnimation();
-        bool wantsBlock = IsOwner && localControl && IsAlive && !IsPetrified && HasShield && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
+        bool wantsBlock = !IsMedusaIntroLocked && IsOwner && localControl && IsAlive && !IsPetrified && HasShield && Application.isFocused && !MouseRoomMenuView.CapturesGameplayInput
             && Time.timeScale > 0f && Mouse.current != null && Mouse.current.rightButton.isPressed;
         if (IsOwner && requestedBlock != wantsBlock)
         {
@@ -480,6 +485,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             return;
         }
         TryGrabStoneMouse();
+        if (IsMedusaIntroLocked) return;
         nearbyEquipmentRack = LobbyEquipmentRack.FindNearest(this);
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && equipmentInteractKey != Key.None
@@ -501,13 +507,13 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void BlockRpc(bool value) => SetBlocking(value);
     private void SetBlocking(bool value)
     {
-        blocking = value && IsAlive && !IsPetrified && HasShield && shieldSocket;
+        blocking = value && !IsMedusaIntroLocked && IsAlive && !IsPetrified && HasShield && shieldSocket;
         if (blocking) { ResetComboOnServer(); CancelSwingRpc(); }
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)] private void AttackRpc() => TryAttack();
     private void TryAttack()
     {
-        if (!IsAlive || IsPetrified || !weaponEquipped || HasBow || blocking || HammerChargeActive) return;
+        if (!IsAlive || IsMedusaIntroLocked || IsPetrified || !weaponEquipped || HasBow || blocking || HammerChargeActive) return;
         if (HasHammer)
         {
             if (hammerComboActive)
@@ -1861,15 +1867,17 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     }
     private void OnGUI()
     {
-        if (MouseSceneTransition.IsTransitioning) return;
-        if (!IsOwner || !localControl || !showEquipmentPrompt || !nearbyEquipmentRack
-            || !Application.isFocused || Time.timeScale <= 0f) return;
+        if (MouseSceneTransition.IsTransitioning || MouseRoomMenuView.CapturesGameplayInput || IsMedusaIntroLocked) return;
+        if (!IsOwner || !localControl || !IsAlive || IsPetrified || !showEquipmentPrompt || !nearbyEquipmentRack
+            || equipmentInteractKey == Key.None || !Application.isFocused || Time.timeScale <= 0f) return;
         if (equipmentPromptStyle == null)
             equipmentPromptStyle = new GUIStyle(GUI.skin.box)
-            { alignment = TextAnchor.MiddleCenter, fontSize = 18, wordWrap = true, padding = new RectOffset(12, 12, 8, 8) };
-        string message = "[" + equipmentInteractKey + "] " + (equipmentUnlocked
-            ? nearbyEquipmentRack.ReturnPrompt : nearbyEquipmentRack.EquipPrompt);
-        if (weaponEquipped && equipmentToggleKey != Key.None) message += "  |  [" + equipmentToggleKey + "] Bare hands";
+            { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontSize = 18, wordWrap = true, padding = new RectOffset(12, 12, 8, 8) };
+        string weapon = LobbyEquipmentRack.WeaponDisplayName(nearbyEquipmentRack.WeaponKind);
+        string action = equipmentUnlocked ? "반납" : "장착";
+        string message = $"[{equipmentInteractKey}]  {weapon} {action}";
+        if (equipmentUnlocked && equipmentToggleKey != Key.None)
+            message += $"  |  [{equipmentToggleKey}]  {(weaponEquipped ? "맨손 전환" : "무기 꺼내기")}";
         float width = Mathf.Min(560, Screen.width - 24);
         GUI.Box(new Rect((Screen.width - width) * .5f, Screen.height - 100, width, 60), message, equipmentPromptStyle);
     }

@@ -23,6 +23,8 @@ public static class SetupMouseLocomotionBlend
     const int LegSmoothing = 2, LegTwistSmoothing = 3, ArmSmoothing = 2;
     // The authored run has a rigid torso; these muscle amplitudes add motion timed to the arms and footfalls.
     // Twist follows the arm swing (shoulder goes with its arm), the neck counter-turns so the head stays forward.
+    // Off: see BuildSoftRun. The torso skin does not follow these bones in the run.
+    public static bool AnimateTorso = false;
     public static float SpineTwist = .05f, ChestTwist = .09f, UpperChestTwist = .16f, NeckCounterTurn = -.18f;
     // Front-back folds forward on each landing (negative Front-Back muscle = forward); side bend leans over the stance leg.
     // Humanoid retargeting counter-rotates the pelvis against spine twist; turning the body with the
@@ -100,7 +102,10 @@ public static class SetupMouseLocomotionBlend
             if (curve.length < 2) continue;
             AnimationUtility.SetEditorCurve(soft, binding, Soften(curve, soft.length, k, radius));
         }
-        AddTorsoMotion(soft);
+        // Mouse_Body_RunWeights skins the torso (neck front included) to the hips bone for the rigid back-fixed run,
+        // so spine/chest/neck muscle motion moves the head and scarf but not the skin around them: the neck shears
+        // and the scarf sinks into the chin on every step. Keep the authored rigid torso unless the body is re-skinned.
+        if (AnimateTorso) AddTorsoMotion(soft);
         EditorUtility.SetDirty(soft);
         return soft;
     }

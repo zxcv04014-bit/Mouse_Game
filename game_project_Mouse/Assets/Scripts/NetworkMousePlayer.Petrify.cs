@@ -7,7 +7,7 @@ using UnityEngine;
 public sealed partial class NetworkMousePlayer
 {
     private readonly NetworkVariable<bool> petrified = new NetworkVariable<bool>();
-    private double petrifiedUntil;
+    private readonly NetworkVariable<double> petrifiedUntil = new NetworkVariable<double>();
     private readonly NetworkVariable<double> medusaBoundUntil = new NetworkVariable<double>();
     private bool IsMedusaBound => IsSpawned && gameObject.scene.name == "MedusaBossRoom" &&
         NetworkManager.ServerTime.Time < medusaBoundUntil.Value;
@@ -18,6 +18,47 @@ public sealed partial class NetworkMousePlayer
         medusaBoundUntil.Value = NetworkManager.ServerTime.Time + seconds;
         return true;
     }
+
+    public bool IsMedusaBoundNow => IsMedusaBound;
+
+    // Server: a teammate broke Medusa's follow-up claw, so the hair lets go at once.
+    public void ServerReleaseMedusaBind()
+    {
+        if (IsServer && IsMedusaBound) medusaBoundUntil.Value = 0;
+    }
+
+    // Medusa's hair drags a bound mouse in front of her. Transforms are owner-authoritative, so the owner moves itself
+    // (MouseMovement reads the pull velocity, which keeps walls and the floor solid).
+    private Vector3 medusaPullTarget;
+    private float medusaPullUntil = -1f;
+
+    public void ServerPullTowards(Vector3 target, float seconds)
+    {
+        if (IsServer) MedusaPullRpc(target, Mathf.Max(.05f, seconds));
+    }
+
+    [Rpc(SendTo.Owner)]
+    private void MedusaPullRpc(Vector3 target, float seconds)
+    {
+        medusaPullTarget = target;
+        medusaPullUntil = Time.time + seconds;
+    }
+
+    public bool TryGetMedusaPullVelocity(Vector3 from, out Vector3 velocity)
+    {
+        velocity = Vector3.zero;
+        if (medusaPullUntil < 0f) return false;
+        Vector3 delta = Vector3.ProjectOnPlane(medusaPullTarget - from, Vector3.up);
+        float remaining = medusaPullUntil - Time.time;
+        if (remaining <= 0f || delta.sqrMagnitude < .0225f || !IsAlive || IsPetrified)
+        {
+            medusaPullUntil = -1f;
+            return false;
+        }
+        // Reach the spot right as the pull time runs out, but never faster than a hard yank.
+        velocity = delta.normalized * Mathf.Min(delta.magnitude / Mathf.Max(Time.fixedDeltaTime, remaining), 16f);
+        return true;
+    }
     private Vector3 petrifyReturnPosition;
     private Quaternion petrifyReturnRotation;
     private bool petrifyHasReturn, petrifyShown;
@@ -26,8 +67,17 @@ public sealed partial class NetworkMousePlayer
     private float[] petrifyAnimatorSpeeds;
     private Material[][] petrifyOriginalMaterials;
     private static Material stoneMaterial;
+    [Header("Petrify sounds (every client)")]
+    [SerializeField] private AudioClip petrifySound;
+    [SerializeField] private AudioClip unpetrifySound;
+    [SerializeField, Range(0f, 1f)] private float petrifySoundVolume = .85f;
 
     public bool IsPetrified => IsSpawned && petrified.Value;
+    private readonly NetworkVariable<float> petrifyDuration = new NetworkVariable<float>();
+    public float PetrifyRemainingFraction => petrifyDuration.Value > 0f
+        ? Mathf.Clamp01(PetrifyRemainingSeconds / petrifyDuration.Value) : 0f;
+    public float PetrifyRemainingSeconds => IsPetrified
+        ? Mathf.Max(0f, (float)(petrifiedUntil.Value - NetworkManager.ServerTime.Time)) : 0f;
     // Server: a freshly freed mouse cannot be turned to stone again until this time.
     public double PetrifyImmuneUntil { get; private set; }
 
@@ -37,7 +87,8 @@ public sealed partial class NetworkMousePlayer
         if (!IsSpawned || !IsServer || petrified.Value || !IsAlive) return false;
         ResetComboOnServer(); SetChargePhase(HammerChargePhase.None); CancelSwingRpc();
         blocking = false;
-        petrifiedUntil = NetworkManager.ServerTime.Time + Mathf.Max(.5f, seconds);
+        petrifyDuration.Value = Mathf.Max(.5f, seconds);
+        petrifiedUntil.Value = NetworkManager.ServerTime.Time + petrifyDuration.Value;
         petrifyReturnPosition = returnPosition; petrifyReturnRotation = returnRotation; petrifyHasReturn = true;
         petrified.Value = true;
         return true;
@@ -101,11 +152,13 @@ public sealed partial class NetworkMousePlayer
 
     private void UpdatePetrify()
     {
-        if (IsServer && petrified.Value && (!IsAlive || NetworkManager.ServerTime.Time >= petrifiedUntil))
+        if (IsServer && petrified.Value && (!IsAlive || NetworkManager.ServerTime.Time >= petrifiedUntil.Value))
             ServerUnpetrify(IsAlive);
         bool show = petrified.Value;
         if (show == petrifyShown) return;
         petrifyShown = show;
+        GameSfx.PlayAt(show ? petrifySound : unpetrifySound, transform.position + Vector3.up * .6f, petrifySoundVolume,
+            Random.Range(.94f, 1.06f), 2f, 30f);
         if (petrifyRenderers == null)
         {
             petrifyRenderers = GetComponentsInChildren<Renderer>(true);

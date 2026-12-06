@@ -404,6 +404,7 @@ namespace CerberusBoss
                 musicSource = gameObject.AddComponent<AudioSource>();
                 musicSource.clip = music; musicSource.loop = true; musicSource.spatialBlend = 0f;
                 musicSource.playOnAwake = false; musicSource.priority = 0; musicSource.volume = 0f;
+                GameAudioSettings.RouteMusic(musicSource);
             }
             if (!musicSource.isPlaying) musicSource.Play();
         }
@@ -553,7 +554,7 @@ namespace CerberusBoss
         private void OnGUI()
         {
             float t = Since;
-            if (textStyle == null) textStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = false };
+            if (textStyle == null) textStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = false };
             if (t < 0f) { DrawCageGuide(); return; }
             if (t < TCamOn || MouseSceneTransition.IsCovered) return;
             float w = Screen.width, h = Screen.height;

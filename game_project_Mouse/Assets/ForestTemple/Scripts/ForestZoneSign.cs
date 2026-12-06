@@ -63,11 +63,14 @@ namespace ForestTemple
 
         private void OnGUI()
         {
+            if (Event.current.type != EventType.Repaint) return;
+            bool showPrompt = near && openSign == null && !open && Application.isFocused;
+            string prompt = "[" + key + "] 표지판 보기" + (string.IsNullOrEmpty(title) ? "" : " - " + title);
             if (MouseSceneTransition.IsTransitioning || !Application.isFocused) return;
             if (promptStyle == null)
             {
-                promptStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 18, padding = new RectOffset(12, 12, 8, 8) };
-                captionStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 18, normal = { textColor = new Color(1f, .95f, .85f) } };
+                promptStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontSize = 18, normal = { textColor = new Color(1f, .90f, .68f) } };
+                captionStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontSize = 18, normal = { textColor = new Color(1f, .95f, .85f) } };
             }
             if (open && picture)
             {
@@ -82,11 +85,9 @@ namespace ForestTemple
                 string caption = (string.IsNullOrEmpty(title) ? "" : title + "   ") + "[" + key + "] 닫기";
                 GUI.Label(new Rect(0, r.yMax + 12f, Screen.width, 32f), caption, captionStyle);
             }
-            else if (near && (openSign == null))
+            else if (showPrompt && !MouseRoomMenuView.CapturesGameplayInput)
             {
-                string msg = "[" + key + "] 표지판 보기" + (string.IsNullOrEmpty(title) ? "" : " - " + title);
-                float width = Mathf.Min(460, Screen.width - 24);
-                GUI.Box(new Rect((Screen.width - width) * .5f, Screen.height - 170, width, 52), msg, promptStyle);
+                GUI.Label(new Rect(0, Screen.height * .79f, Screen.width, 42f), prompt, promptStyle);
             }
         }
     }

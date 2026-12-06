@@ -178,6 +178,7 @@ public class MouseMovement : MonoBehaviour
         Vector3 velocity = attackLocked ? Vector3.zero : Vector3.MoveTowards(currentVelocity,
             targetVelocity, Mathf.Max(moveSpeed, speed) * Time.fixedDeltaTime / Mathf.Max(.01f, response));
         velocity.y = body.linearVelocity.y;
+        if (combat && combat.TryGetMedusaPullVelocity(body.position, out Vector3 pull)) { velocity.x = pull.x; velocity.z = pull.z; }
         if (rawGrounded && jumpStage == 0 && Time.time > jumpRequestedUntil
             && !attackLocked && TryClimbStep(direction, speed))
             velocity.y = Mathf.Max(0f, velocity.y);

@@ -43,7 +43,7 @@ namespace CerberusBoss
 
         private void Awake() { Build(); SetVisible(false, true); }
 
-        private void OnDestroy() { if (font) Destroy(font); if (canvas) Destroy(canvas.gameObject); }
+        private void OnDestroy() { if (canvas) Destroy(canvas.gameObject); }
 
         // ---------------------------------------------------------------- API
         public void SetVisible(bool on, bool instant = false)
@@ -174,7 +174,7 @@ namespace CerberusBoss
         // ---------------------------------------------------------------- build
         private void Build()
         {
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 32);
+            font = MouseUiFont.Shared;
             var cgo = new GameObject("Cerberus Boss HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             cgo.transform.SetParent(transform, false);
             canvas = cgo.GetComponent<Canvas>();

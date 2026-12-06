@@ -186,10 +186,10 @@ public class PlayerFreeCamera : MonoBehaviour
         }
         var intro = ForestTemple.MedusaApproach.Active;
         if (intro && intro.gameObject.scene == target.gameObject.scene &&
-            intro.TryGetCloseUp(out Vector3 closeUpPosition, out Quaternion closeUpRotation))
+            intro.TryGetIntroCamera(out Vector3 introPosition, out Quaternion introRotation, out float introFov))
         {
-            transform.SetPositionAndRotation(closeUpPosition, closeUpRotation);
-            if (viewCamera) viewCamera.fieldOfView = 43f;
+            transform.SetPositionAndRotation(introPosition, introRotation);
+            if (viewCamera) viewCamera.fieldOfView = introFov;
             return;
         }
         if (viewSettingsChanged) SnapToTarget();
@@ -199,9 +199,9 @@ public class PlayerFreeCamera : MonoBehaviour
         bowAiming = false;
         if (mouse != null && Application.isFocused && Time.timeScale > 0f)
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                viewInputSuspended = true;
-            else if (viewInputSuspended && mouse.leftButton.wasPressedThisFrame
+            // ESC opens the settings window (GameSettingsWindow); while it is open CapturesGameplayInput frees the
+            // cursor, and closing it captures it again.
+            if (viewInputSuspended && mouse.leftButton.wasPressedThisFrame
                 && !MouseRoomMenuView.CapturesGameplayInput
                 && !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
                 && GetComponent<Camera>().pixelRect.Contains(mouse.position.ReadValue()))

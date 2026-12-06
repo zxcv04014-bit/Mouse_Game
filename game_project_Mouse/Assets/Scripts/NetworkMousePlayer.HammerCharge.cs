@@ -6,6 +6,7 @@ public sealed partial class NetworkMousePlayer
 {
     [Header("Hammer right-click action")]
     [SerializeField] private bool hammerRightClickUsesSecondAttack = true;
+    public bool HammerRightClickUsesSecondAttack => hammerRightClickUsesSecondAttack;
     private enum HammerChargePhase : byte { None, Charge, Hold, Swing, Cancel }
     [Header("Hammer charged attack (right mouse)")]
     [SerializeField] private AnimationClip hammerChargeClip, hammerChargeHoldClip, hammerChargedSwingClip, hammerChargeCancelClip;
@@ -66,14 +67,14 @@ public sealed partial class NetworkMousePlayer
     private void UpdateHammerCharge()
     {
         if (!HasHammer && hammerChargeVisual) hammerChargeVisual.SetActive(false);
-        if (IsOwner && hammerRightClickUsesSecondAttack && localControl && IsAlive && HasHammer && Application.isFocused
+        if (!IsMedusaIntroLocked && IsOwner && hammerRightClickUsesSecondAttack && localControl && IsAlive && HasHammer && Application.isFocused
             && Time.timeScale > 0f && !MouseRoomMenuView.CapturesGameplayInput && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
         {
             if (IsServer) TryHammerSlam(); else HammerSlamRpc();
         }
         if (IsOwner)
         {
-            bool valid = !hammerRightClickUsesSecondAttack && localControl && IsAlive && HasHammer && HasHammerChargeClips && Application.isFocused
+            bool valid = !IsMedusaIntroLocked && !hammerRightClickUsesSecondAttack && localControl && IsAlive && HasHammer && HasHammerChargeClips && Application.isFocused
                 && Time.timeScale > 0f && !MouseRoomMenuView.CapturesGameplayInput;
             bool held = valid && Mouse.current != null && Mouse.current.rightButton.isPressed;
             if (held != requestedHammerCharge)
@@ -84,7 +85,7 @@ public sealed partial class NetworkMousePlayer
         }
         if (IsServer && HammerChargeActive)
         {
-            if (!IsAlive || !HasHammer) SetChargePhase(HammerChargePhase.None);
+            if (!IsAlive || IsMedusaIntroLocked || !HasHammer) SetChargePhase(HammerChargePhase.None);
             else if (ChargePhase != HammerChargePhase.Hold && ServerNow - hammerChargeStarted.Value >= ChargeDuration(ChargePhase))
             {
                 if (ChargePhase == HammerChargePhase.Charge)
@@ -120,14 +121,14 @@ public sealed partial class NetworkMousePlayer
     private void HammerSlamRpc() => TryHammerSlam();
     private void TryHammerSlam()
     {
-        if (!hammerRightClickUsesSecondAttack || !IsAlive || IsPetrified || !HasHammer || HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;
+        if (!hammerRightClickUsesSecondAttack || IsMedusaIntroLocked || !IsAlive || IsPetrified || !HasHammer || HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;
         BeginHammerCombo(2);
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void HammerChargeInputRpc(bool held, bool cancel) => SetHammerCharge(held, cancel);
     private void SetHammerCharge(bool held, bool cancel)
     {
-        if (!HasHammerChargeClips || !HasHammer || !IsAlive || IsPetrified) return;
+        if (IsMedusaIntroLocked || !HasHammerChargeClips || !HasHammer || !IsAlive || IsPetrified) return;
         if (held)
         {
             if (HammerChargeActive || hammerComboActive || ServerNow < nextAttackTime) return;

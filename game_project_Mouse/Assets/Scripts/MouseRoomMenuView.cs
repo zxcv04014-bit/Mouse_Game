@@ -22,12 +22,19 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     [SerializeField, Range(.5f, 1.5f)] private float blurRadius = 1.5f;
     [SerializeField, Range(0, 28)] private float cornerRadius = 12;
     [SerializeField] private bool showMouseDecoration = true;
-    [SerializeField] private Font fontOverride;
     [Header("Lobby logo")]
     [SerializeField] private Texture2D roomLogo;
     [SerializeField, Range(200, 650)] private float logoWidth = 460;
     [SerializeField] private Vector2 logoOffset;
     [SerializeField, Min(0)] private float logoButtonGap = 32;
+    [Header("Title cinematic")]
+    [SerializeField] private bool playTitleCinematic = true;
+    [SerializeField] private Texture2D[] titleIllustrations;
+    [SerializeField, Min(.2f)] private float titleRevealSeconds = .8f;
+    [SerializeField, Min(1f)] private float titleSlideSeconds = 5f;
+    [SerializeField, Min(.1f)] private float titleDissolveSeconds = 1.2f;
+    [SerializeField, Range(0f, .15f)] private float titleMotion = .045f;
+    [SerializeField, Range(0f, .85f)] private float titleBackgroundDim = .16f;
     [Header("Compact menu position")]
     [SerializeField] private Vector2 compactMenuOffset = new Vector2(24, 72);
     [Header("Controls")]
@@ -44,7 +51,6 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     [SerializeField, HideInInspector] private Button createButton, joinButton, copyButton, cancelButton, lanToggle;
     [SerializeField, HideInInspector] private Button leaveButton, foldButton, unfoldButton, lanHostButton, lanJoinButton;
     private MouseRelayRoomUI rooms;
-    private Font generatedFont;
     private bool expanded = true, lanExpanded, wasConnected, initialized;
     private float copiedUntil;
     private Volume menuVolume;
@@ -52,10 +58,16 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     private DepthOfField blur;
     private UniversalAdditionalCameraData blurredCamera;
     private bool previousPostProcessing;
+    private Texture2D[] titleSlides;
+    private RawImage titleCurrent, titleNext;
+    private float titleStartedAt;
+    private bool titlePlaying;
+    private CanvasGroup titleCard;
+    private MouseMenuGraphic titleBackdrop;
     private static bool modalInput;
     private float LogoHeight => roomLogo ? logoWidth * roomLogo.height / roomLogo.width : 0;
     private float HeaderShift => roomLogo ? LogoHeight + logoButtonGap + Mathf.Max(0, -logoOffset.y) - 80 : 0;
-    public static bool CapturesGameplayInput => modalInput
+    public static bool CapturesGameplayInput => modalInput || GameSettingsWindow.IsOpen
         || (Cursor.lockState != CursorLockMode.Locked && EventSystem.current && EventSystem.current.IsPointerOverGameObject());
 
     private void Awake()
@@ -78,14 +90,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
 
     private void ApplyFont()
     {
-        Font selected = fontOverride;
-        if (!selected)
-        {
-            if (!generatedFont)
-                generatedFont = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 24);
-            selected = generatedFont;
-        }
-        foreach (Text text in menuCanvas.GetComponentsInChildren<Text>(true)) text.font = selected;
+        foreach (Text text in menuCanvas.GetComponentsInChildren<Text>(true)) text.font = MouseUiFont.Shared;
     }
 
     private void WireButtons()
@@ -101,6 +106,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         lanToggle.onClick.AddListener(() => lanExpanded = !lanExpanded);
         lanHostButton.onClick.AddListener(rooms.StartLanHost);
         lanJoinButton.onClick.AddListener(() => { rooms.LanAddress = addressInput.text; rooms.StartLanClient(); });
+        foreach (var button in menuCanvas.GetComponentsInChildren<Button>(true)) button.onClick.AddListener(GameSfx.UIClick);
         addressInput.text = rooms.LanAddress;
     }
 
@@ -111,21 +117,25 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         if (online && !wasConnected) { expanded = false; lanExpanded = false; EventSystem.current?.SetSelectedGameObject(null); }
         if (!online && wasConnected) expanded = true;
         wasConnected = online;
-        if (online && Application.isFocused && Keyboard.current != null && menuKey != Key.None && Keyboard.current[menuKey].wasPressedThisFrame)
+        // Outside the lobby the room menu is hidden; its actions (code, 대기실로 돌아가기, 방 나가기) are in the ESC window.
+        bool inLobby = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "MouseLobby";
+        if (online && !inLobby) expanded = false;
+        if (online && inLobby && Application.isFocused && Keyboard.current != null && menuKey != Key.None && Keyboard.current[menuKey].wasPressedThisFrame)
             expanded = !expanded;
         bool menuVisible = expanded || !online;
         modalInput = online && expanded;
         card.gameObject.SetActive(menuVisible);
         backdrop.SetActive(menuVisible);
-        UpdateBackground(menuVisible && blurBackground);
-        collapsed.SetActive(online && !expanded);
+        bool cinematic = UpdateTitleCinematic(playTitleCinematic && inLobby && !online && !MouseNetworkSession.LocalPlayer);
+        UpdateBackground(menuVisible && blurBackground && !cinematic);
+        collapsed.SetActive(online && !expanded && inLobby);
         PlaceCompactMenu();
         offline.SetActive(!online);
         connected.SetActive(online);
         lanToggle.gameObject.SetActive(!online && !rooms.IsJoining && allowLanOptions && rooms.ShowLanFallback);
         lanPanel.SetActive(!online && !rooms.IsJoining && lanExpanded && allowLanOptions && rooms.ShowLanFallback);
         float shift = HeaderShift;
-        card.sizeDelta = new Vector2(menuWidth, online ? 370 : (lanPanel.activeSelf ? 640 : 490) + shift - (roomLogo ? 70 : 0));
+        card.sizeDelta = new Vector2(menuWidth, online ? 250 : (lanPanel.activeSelf ? 640 : 490) + shift - (roomLogo ? 70 : 0));
         card.anchoredPosition = menuOffset;
         offlineControls.anchoredPosition = new Vector2(0, -shift);
         if (logoImage)
@@ -141,15 +151,101 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         cancelButton.gameObject.SetActive(rooms.IsJoining);
         string status = rooms.Status;
         statusText.text = status == "방을 만들거나 참가 코드를 입력하세요." ? "" : status;
-        statusText.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, online ? -297 : (lanPanel.activeSelf ? -482 : -336) - shift);
+        statusText.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, online ? -190 : (lanPanel.activeSelf ? -482 : -336) - shift);
         cancelButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, lanPanel.activeSelf ? -435 : -290);
         codeText.text = string.IsNullOrEmpty(rooms.HostedJoinCode) ? (rooms.IsHost ? "LAN" : "참가 완료") : rooms.HostedJoinCode;
         copyButton.gameObject.SetActive(!string.IsNullOrEmpty(rooms.HostedJoinCode));
         copyButton.GetComponentInChildren<Text>().text = Time.unscaledTime < copiedUntil ? "복사 완료" : "코드 복사";
         roleText.text = rooms.IsHost ? "방 코드 · 친구에게 알려주세요" : "친구의 방에 참가했어요";
-        compactText.text = (string.IsNullOrEmpty(rooms.HostedJoinCode) ? "구하러 왔쥐" : "방 코드  " + rooms.HostedJoinCode) + "    ·    " + menuKey + " 메뉴";
+        foldButton.gameObject.SetActive(false);
+        leaveButton.gameObject.SetActive(false);
+        compactText.text = (string.IsNullOrEmpty(rooms.HostedJoinCode) ? "치즈 한 조각" : "방 코드  " + rooms.HostedJoinCode) + "    ·    " + menuKey + " 메뉴";
         foldButton.GetComponentInChildren<Text>().text = "대기실로 돌아가기   [" + menuKey + "]";
         lanToggleText.text = lanExpanded ? "−   LAN 연결 접기" : "+   LAN으로 연결";
+    }
+
+    private bool UpdateTitleCinematic(bool visible)
+    {
+        if (!visible)
+        {
+            if (!titlePlaying) return false;
+            titlePlaying = false;
+            if (titleCurrent) titleCurrent.gameObject.SetActive(false);
+            if (titleNext) titleNext.gameObject.SetActive(false);
+            if (titleCard) titleCard.alpha = 1f;
+            if (titleBackdrop) titleBackdrop.color = new Color(0f, 0f, 0f, backgroundDim);
+            return false;
+        }
+
+        titleSlides ??= titleIllustrations == null
+            ? System.Array.Empty<Texture2D>()
+            : System.Array.FindAll(titleIllustrations, texture => texture);
+        if (titleSlides.Length == 0) return false;
+
+        if (!titlePlaying)
+        {
+            titleStartedAt = Time.unscaledTime;
+            titlePlaying = true;
+        }
+        if (!titleCurrent || titleCurrent.transform.parent != menuCanvas.transform)
+        {
+            titleCurrent = CreateTitleLayer("Title illustration", 0);
+            titleNext = CreateTitleLayer("Title illustration dissolve", 1);
+        }
+        if (!titleCard || titleCard.transform != card)
+        {
+            titleCard = card.GetComponent<CanvasGroup>();
+            if (!titleCard) titleCard = card.gameObject.AddComponent<CanvasGroup>();
+        }
+        if (!titleBackdrop || titleBackdrop.gameObject != backdrop)
+            titleBackdrop = backdrop.GetComponent<MouseMenuGraphic>();
+
+        float elapsed = Time.unscaledTime - titleStartedAt;
+        float reveal = Mathf.SmoothStep(0f, 1f, elapsed / Mathf.Max(.2f, titleRevealSeconds));
+        float hold = Mathf.Max(1f, titleSlideSeconds);
+        float dissolve = Mathf.Max(.1f, titleDissolveSeconds);
+        float segment = hold + dissolve;
+        int index = Mathf.FloorToInt(elapsed / segment) % titleSlides.Length;
+        int next = (index + 1) % titleSlides.Length;
+        float blend = Mathf.SmoothStep(0f, 1f, (elapsed % segment - hold) / dissolve);
+        SetTitleLayer(titleCurrent, titleSlides[index], index, elapsed, 1f);
+        titleNext.gameObject.SetActive(titleSlides.Length > 1 && blend > 0f);
+        if (titleNext.gameObject.activeSelf)
+            SetTitleLayer(titleNext, titleSlides[next], next, elapsed, blend);
+        titleCard.alpha = reveal;
+        if (titleBackdrop)
+            titleBackdrop.color = new Color(0f, 0f, 0f, Mathf.Lerp(.86f, titleBackgroundDim, reveal));
+        return true;
+    }
+
+    private RawImage CreateTitleLayer(string name, int siblingIndex)
+    {
+        var layer = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
+        layer.gameObject.SetActive(false);
+        var rect = layer.rectTransform;
+        rect.SetParent(menuCanvas.transform, false);
+        rect.SetSiblingIndex(siblingIndex);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        layer.raycastTarget = false;
+        return layer;
+    }
+
+    private void SetTitleLayer(RawImage layer, Texture2D texture, int index, float elapsed, float alpha)
+    {
+        layer.texture = texture;
+        layer.color = new Color(1f, 1f, 1f, alpha);
+        float screenAspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+        float aspectRatio = screenAspect / ((float)texture.width / texture.height);
+        float phase = elapsed * .34f + index * 1.7f;
+        float crop = 1f - titleMotion * (.7f + .3f * Mathf.Cos(phase));
+        float width = Mathf.Min(1f, aspectRatio) * crop;
+        float height = Mathf.Min(1f, 1f / aspectRatio) * crop;
+        float x = (1f - width) * (.5f + .22f * Mathf.Sin(phase));
+        float y = (1f - height) * (.5f + .12f * Mathf.Cos(phase));
+        layer.uvRect = new Rect(x, y, width, height);
+        layer.gameObject.SetActive(true);
     }
 
     private void UpdateBackground(bool visible)
@@ -185,10 +281,9 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         if (menuVolume) menuVolume.weight = visible && data ? 1 : 0;
     }
 
-    private void OnDisable() { modalInput = false; UpdateBackground(false); }
+    private void OnDisable() { modalInput = false; UpdateTitleCinematic(false); UpdateBackground(false); }
     private void OnDestroy()
     {
-        if (generatedFont) Destroy(generatedFont);
         if (blurProfile)
         {
             foreach (var component in blurProfile.components) if (component) Destroy(component);
@@ -228,7 +323,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         logoImage = null;
         if (roomLogo)
         {
-            var logo = new GameObject("구하러 왔쥐 Logo", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            var logo = new GameObject("치즈 한 조각 Logo", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             logo.transform.SetParent(offline.transform, false);
             logoImage = logo.GetComponent<RawImage>(); logoImage.texture = roomLogo; logoImage.raycastTarget = false;
             Place(logoImage.rectTransform, new Vector2((menuWidth - logoWidth) / 2, 0) + logoOffset, new Vector2(logoWidth, LogoHeight));
@@ -263,6 +358,9 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         copyButton = ButtonAt("Copy code", connected.transform, "코드 복사", new Vector2((menuWidth - 160) / 2, -130), new Vector2(160, 42), dark, cream, 18, true);
         foldButton = ButtonAt("Return to game", connected.transform, "대기실로 돌아가기   [Tab]", new Vector2(40, -200), new Vector2(menuWidth - 80, 58), gold, dark, 22);
         leaveButton = ButtonAt("Leave room", connected.transform, "방 나가기", new Vector2((menuWidth - 180) / 2, -267), new Vector2(180, 30), Color.clear, cream, 16);
+        // Tab only shows the room code; leaving (and closing) the room is in the ESC window (GameSettingsWindow).
+        foldButton.gameObject.SetActive(false);
+        leaveButton.gameObject.SetActive(false);
         connected.SetActive(false);
         statusText = Label("Connection status", card, "", 16, new Vector2(0, -336 - HeaderShift), new Vector2(menuWidth, 52), cream);
         statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -310,7 +408,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform), typeof(Text)); go.transform.SetParent(parent, false);
         Place(go.GetComponent<RectTransform>(), position, dimensions);
         var text = go.GetComponent<Text>(); text.text = value; text.fontSize = size;
-        text.font = fontOverride ? fontOverride : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = MouseUiFont.Shared;
         text.color = tint; text.fontStyle = style; text.alignment = TextAnchor.MiddleCenter;
         text.raycastTarget = false; return text;
     }

@@ -10,6 +10,8 @@ namespace ForestTemple
         [SerializeField] private Transform[] bugs;
         [SerializeField] private Transform[] doors;
         [SerializeField] private Collider gate;
+        [SerializeField, Tooltip("Plays on every client when the gate starts opening.")] private AudioClip gateOpenSound;
+        [SerializeField, Range(0f, 1f)] private float gateOpenVolume = .8f;
         [SerializeField] private Collider walkSurface;
         [SerializeField] private ForestBeetleHideout[] hideouts;
         private readonly NetworkList<int> hidden = new NetworkList<int>();
@@ -39,7 +41,7 @@ namespace ForestTemple
             // Same hinge swing as the zone 1-3 gates (the leaves are pivoted on their hinge edges).
             doorSwings = new ForestGateSwing[doors.Length];
             for (int i = 0; i < doors.Length; i++)
-                doorSwings[i] = new ForestGateSwing(doors[i], doors[doors.Length - 1 - i]);
+                doorSwings[i] = new ForestGateSwing(doors[i], doors[doors.Length - 1 - i], i == 0 ? gateOpenSound : null, gateOpenVolume);
         }
 
         public override void OnNetworkSpawn()
@@ -226,17 +228,10 @@ namespace ForestTemple
 
             doorOpen = Mathf.MoveTowards(doorOpen, completed.Value >= orbs.Length ? 1f : 0f, Time.deltaTime / 1.2f);
             float swing = 95f * Mathf.SmoothStep(0f, 1f, doorOpen);
-            foreach (var door in doorSwings) door.Apply(swing);
+            for (int d = 0; d < doorSwings.Length; d++) doorSwings[d].Apply(swing); // by index: the swing remembers its last angle
             gate.enabled = doorOpen < 1f;
 
         }
 
-        private void OnGUI()
-        {
-            var local = MouseNetworkSession.LocalPlayer;
-            if (!IsSpawned || !local || completed.Value >= orbs.Length || !Nearby(local.transform.position, orbs[1].position, 23f)) return;
-            GUI.Box(new Rect(Screen.width * .5f - 240f, Screen.height - 112f, 480f, 35f),
-                $"구슬벌레 {completed.Value}/{orbs.Length}   붉게 빛나는 그루터기를 공격 · 잡아서 받침대에 놓기");
-        }
     }
 }

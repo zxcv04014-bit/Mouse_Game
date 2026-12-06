@@ -31,6 +31,9 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     [SerializeField, Min(.1f)] private float doorOpeningSeconds = 1.2f;
     [SerializeField, Tooltip("Optional hinge override. Leave empty to use the door's left edge.")]
     private Transform doorHinge;
+    [Header("Sounds (every client)")]
+    [SerializeField, Tooltip("The exit door swings open.")] private AudioClip doorOpenSound;
+    [SerializeField, Range(0f, 1f)] private float soundVolume = .8f;
     private Vector3 closedDoorPosition, hingePosition;
     private Quaternion closedDoorRotation;
     private float doorProgress;
@@ -66,8 +69,17 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
     }
     private void Awake() { CacheDoor(); ApplyVisuals(); }
     private void OnPadCountChanged(int oldValue, int newValue) { ApplyVisuals(); }
-    private void OnReadyChanged(int oldValue, int newValue) { ApplyVisuals(); }
-    private void OnUnlockedChanged(bool oldValue, bool newValue) { ApplyVisuals(); }
+    private void OnReadyChanged(int oldValue, int newValue)
+    {
+        ApplyVisuals();
+    }
+    private void OnUnlockedChanged(bool oldValue, bool newValue)
+    {
+        ApplyVisuals();
+        if (!newValue || oldValue) return;
+        Vector3 door = closedGate ? closedGate.transform.position : transform.position;
+        GameSfx.PlayAt(doorOpenSound, door, soundVolume, Random.Range(.95f, 1.05f), 3f, 30f);
+    }
     private void ApplyVisuals()
     {
         if (pads == null) return;

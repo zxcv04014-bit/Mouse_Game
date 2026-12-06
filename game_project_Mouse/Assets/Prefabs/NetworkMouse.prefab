@@ -178,7 +178,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 0
+  m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: 4082731fbd0b77d4a8f708f7af99e99e, type: 2}
   m_Bones:
@@ -1564,7 +1564,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 0
+  m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: -5885669569317853160, guid: 26049743c742746c6b91237e90a68eee, type: 3}
   m_Bones:
@@ -1984,7 +1984,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 0
+  m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: a02f34402137b1a4f80bd9e9c74cfbaa, type: 2}
   m_Bones:
@@ -3781,7 +3781,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 0
+  m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: 52c45c05fc8828b418371cc74bef0db6, type: 2}
   m_Bones:
@@ -4134,6 +4134,12 @@ MonoBehaviour:
   hammerChargeWalkSpeedMultiplier: 0.4
   hammerReleaseBlendSeconds: 0.12
   stopMovementDuringChargedSwing: 1
+  petrifySound: {fileID: 8300000, guid: 78ec834a9261bc84abe84a1398b6e670, type: 3}
+  unpetrifySound: {fileID: 8300000, guid: bddeeebebe2a4ac448b6961c26283870, type: 3}
+  petrifySoundVolume: 0.85
+  equipSound: {fileID: 8300000, guid: 564ea7ac0e8e88a4ea031e69cab18f78, type: 3}
+  unequipSound: {fileID: 8300000, guid: eff180a16290b7a418659bb07520862b, type: 3}
+  equipSoundVolume: 0.8
   startWithWeapon: 0
   equipmentToggleKey: 31
   equipmentInteractKey: 19
@@ -5348,6 +5354,8 @@ MonoBehaviour:
   arrowHitSound: {fileID: 8300000, guid: 0594f86f76c8df14caf73629192aab26, type: 3}
   arrowFireVolume: 0.65
   arrowHitVolume: 0.75
+  bowDrawSound: {fileID: 8300000, guid: 4b2b1c167a06e8e4c9f3f4c144883c48, type: 3}
+  bowDrawVolume: 0.7
   aimWalkSpeedMultiplier: 0.4
   aimRange: 60
   turnDegreesPerSecond: 720
@@ -6408,7 +6416,7 @@ SkinnedMeshRenderer:
   m_MaskInteraction: 0
   serializedVersion: 2
   m_Quality: 0
-  m_UpdateWhenOffscreen: 0
+  m_UpdateWhenOffscreen: 1
   m_SkinnedMotionVectors: 1
   m_Mesh: {fileID: 4300000, guid: 6e7242af5c6999947832335cd4dd2ad6, type: 2}
   m_Bones:

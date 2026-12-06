@@ -24,4 +24,20 @@ public static class GameSfx
         Object.Destroy(go, clip.length / Mathf.Max(.1f, Mathf.Abs(pitch)) + .1f);
         return source;
     }
+
+    /// <summary>Non-positional one-shot (UI, jingles). Follows the 효과음 volume like every other SFX.</summary>
+    public static AudioSource Play2D(AudioClip clip, float volume, float pitch = 1f)
+    {
+        var source = PlayAt(clip, Vector3.zero, volume, pitch);
+        if (source) source.spatialBlend = 0f;
+        return source;
+    }
+
+    private static AudioClip uiClick;
+    /// <summary>Soft menu button click (Resources/SFX_UIClick).</summary>
+    public static void UIClick()
+    {
+        if (!uiClick) uiClick = Resources.Load<AudioClip>("SFX_UIClick");
+        Play2D(uiClick, .6f, Random.Range(.97f, 1.03f));
+    }
 }

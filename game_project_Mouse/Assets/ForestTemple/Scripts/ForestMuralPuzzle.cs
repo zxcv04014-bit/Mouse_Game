@@ -19,6 +19,14 @@ namespace ForestTemple
         [SerializeField, Tooltip("On: each door swings around its own pivot (standard gate doors are pivoted at the hinge). Off: pivots are door centres.")]
         private bool doorsPivotAtHinge;
         [SerializeField] private Collider gateBlocker;
+        [SerializeField, Tooltip("Plays on every client when the gate starts opening.")] private AudioClip gateOpenSound;
+        [SerializeField, Range(0f, 1f)] private float gateOpenVolume = .8f;
+        [Header("Mural pedestals")]
+        [SerializeField, Min(.5f)] private float pedestalForwardOffset = 3.6f;
+        [SerializeField, Min(1f)] private float pedestalSpacing = 3.8f;
+        [SerializeField, Min(.1f)] private float pedestalHeight = .45f;
+        [SerializeField, Min(.25f)] private float pedestalRadius = 1.15f;
+        [SerializeField, Min(0f)] private float pedestalPlacementTolerance = .45f;
         private readonly NetworkVariable<int> placed = new NetworkVariable<int>();
         private Action[] releaseHandlers;
         private Vector3[] closedDoorPositions;
@@ -28,17 +36,58 @@ namespace ForestTemple
         private float doorOpening;
         private Vector3[] startingPositions;
         private Quaternion[] startingRotations;
+        private readonly Vector3[] pedestalTops = new Vector3[2];
+        private GameObject pedestalRoot;
 
         private void Awake()
         {
             closedDoorPositions = Array.ConvertAll(doors, door => door.position);
             closedDoorRotations = Array.ConvertAll(doors, door => door.rotation);
             if (doors.Length == 2)
-                doorSwings = new[] { new ForestGateSwing(doors[0], doors[1]), new ForestGateSwing(doors[1], doors[0]) };
+                doorSwings = new[] { new ForestGateSwing(doors[0], doors[1], gateOpenSound, gateOpenVolume), new ForestGateSwing(doors[1], doors[0]) };
             decoys = Array.FindAll(transform.parent.GetComponentsInChildren<NetworkGrabbable>(),
                 tile => tile.TryGetComponent<ForestTemplePuzzleData>(out var data) && data.role == "decoy");
             startingPositions = Array.ConvertAll(pieces, piece => piece.tile.transform.position);
             startingRotations = Array.ConvertAll(pieces, piece => piece.tile.transform.rotation);
+        }
+
+        private void Start()
+        {
+            Transform centerSocket = pieces[1].socket;
+            float lowestSocket = centerSocket.position.y;
+            foreach (var piece in pieces) lowestSocket = Mathf.Min(lowestSocket, piece.socket.position.y);
+
+            pedestalRoot = new GameObject("Mural offering pedestals");
+            pedestalRoot.transform.SetParent(transform, false);
+            for (int i = 0; i < pedestalTops.Length; i++)
+            {
+                Vector3 point = centerSocket.position + centerSocket.forward * pedestalForwardOffset
+                    + centerSocket.right * ((i - .5f) * pedestalSpacing);
+                point.y = lowestSocket;
+                float floor = float.NegativeInfinity;
+                foreach (var hit in Physics.RaycastAll(point + Vector3.up * .5f, Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore))
+                    if (hit.normal.y > .65f && !hit.collider.attachedRigidbody &&
+                        hit.collider.gameObject.scene == gameObject.scene)
+                        floor = Mathf.Max(floor, hit.point.y);
+                point.y = float.IsNegativeInfinity(floor) ? lowestSocket - 1f : floor;
+                pedestalTops[i] = point + Vector3.up * pedestalHeight;
+
+                var stand = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                stand.name = $"Offering pedestal {i + 1}";
+                stand.transform.SetParent(pedestalRoot.transform, true);
+                stand.transform.position = point + Vector3.up * (pedestalHeight * .5f);
+                stand.transform.localScale = new Vector3(pedestalRadius * 2f, pedestalHeight * .5f, pedestalRadius * 2f);
+                // A primitive cylinder's default collider is a capsule. Use a flat surface for the tiles.
+                var capsule = stand.GetComponent<Collider>();
+                capsule.enabled = false;
+                Destroy(capsule);
+                stand.AddComponent<MeshCollider>().sharedMesh = stand.GetComponent<MeshFilter>().sharedMesh;
+                var color = new Color(.36f, .25f, .14f);
+                var properties = new MaterialPropertyBlock();
+                properties.SetColor("_BaseColor", color);
+                properties.SetColor("_Color", color);
+                stand.GetComponent<Renderer>().SetPropertyBlock(properties);
+            }
         }
 
         public override void OnNetworkSpawn()
@@ -66,16 +115,20 @@ namespace ForestTemple
             releaseHandlers = null;
         }
 
-        private Vector3 DropPoint(int index) =>
-            pieces[index].socket.position + pieces[index].socket.forward * 1.85f;
-
         private void TryInstall(int index)
         {
-            if ((placed.Value & (1 << index)) != 0) return;
-            var delta = pieces[index].tile.GetComponent<Rigidbody>().position - DropPoint(index);
-            delta.y = 0;
-            if (delta.sqrMagnitude <= 1.55f * 1.55f)
+            if (!pedestalRoot || (placed.Value & (1 << index)) != 0) return;
+            Vector3 tileCenter = pieces[index].tile.GetComponent<Rigidbody>().position;
+            float reach = pedestalRadius + pedestalPlacementTolerance;
+            foreach (var top in pedestalTops)
+            {
+                Vector3 delta = tileCenter - top;
+                if (delta.y < -.25f || delta.y > 1.5f) continue;
+                delta.y = 0f;
+                if (delta.sqrMagnitude > reach * reach) continue;
                 placed.Value |= 1 << index;
+                return;
+            }
         }
 
         private void UpdatePieces(int previous, int current)
@@ -103,7 +156,11 @@ namespace ForestTemple
         private void FixedUpdate()
         {
             if (!IsSpawned) return;
+            float wasOpening = doorOpening;
             doorOpening = Mathf.MoveTowards(doorOpening, IsComplete() ? 1f : 0f, Time.fixedDeltaTime / 1.2f);
+            // Hinge-pivoted doors play the creak from their ForestGateSwing; centre-pivoted ones here.
+            if (gateOpenSound && !doorsPivotAtHinge && doors.Length == 2 && wasOpening <= 0f && doorOpening > 0f)
+                GameSfx.PlayAt(gateOpenSound, (doors[0].position + doors[1].position) * .5f, gateOpenVolume, UnityEngine.Random.Range(.95f, 1.05f), 3f, 35f);
             if (doors.Length == 2 && doorsPivotAtHinge)
             {
                 float swing = 95f * Mathf.SmoothStep(0f, 1f, doorOpening);
@@ -138,15 +195,41 @@ namespace ForestTemple
             }
         }
 
-        private void OnGUI()
-        {
-            if (!IsSpawned || !MouseNetworkSession.LocalPlayer || IsComplete()) return;
-            var player = MouseNetworkSession.LocalPlayer.transform;
-            if ((player.position - DropPoint(1)).sqrMagnitude > 23f * 23f) return;
-            const string message = "후보 10개 중 벽화 조각 6개를 찾아 알맞은 열 앞에 놓으세요";
-            GUI.Box(new Rect(Screen.width * .5f - 220f, Screen.height - 112f, 440f, 35f), message);
-        }
-
         private bool IsComplete() => placed.Value == (1 << pieces.Length) - 1;
+    }
+
+    internal sealed class ForestZoneHint
+    {
+        private GUIStyle style;
+        private double shownAt = -1d;
+
+        public void Draw(bool visible, string message, float top = .10f)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (!visible || MouseSceneTransition.IsTransitioning || MouseRoomMenuView.CapturesGameplayInput)
+            {
+                shownAt = -1d;
+                return;
+            }
+            double now = Time.unscaledTimeAsDouble;
+            if (shownAt < 0d) shownAt = now;
+            float move = Mathf.SmoothStep(0f, 1f, (float)(now - shownAt - 1.4d) / .65f);
+            style ??= new GUIStyle
+            {
+                font = MouseUiFont.Shared,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                normal = { textColor = new Color(1f, .90f, .68f) }
+            };
+            float introSize = Mathf.Clamp(Screen.height * .041f, 24f, 44f);
+            float objectiveSize = Mathf.Clamp(Screen.height * .022f, 15f, 24f);
+            style.fontSize = Mathf.RoundToInt(Mathf.Lerp(introSize, objectiveSize, move));
+            float width = Screen.width * .88f;
+            float height = style.fontSize * 3f;
+            float centerY = Screen.height * Mathf.Lerp(.5f, top, move);
+            var bounds = new Rect((Screen.width - width) * .5f, centerY - height * .5f, width, height);
+            GUI.Label(bounds, message, style);
+        }
     }
 }

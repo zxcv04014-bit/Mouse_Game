@@ -58,6 +58,10 @@ public sealed class MouseBowCombat : NetworkBehaviour
     [Header("Arrow audio")]
     [SerializeField] private AudioClip arrowFireSound, arrowHitSound;
     [SerializeField, Range(0f, 1f)] private float arrowFireVolume = .65f, arrowHitVolume = .75f;
+    [SerializeField, Tooltip("Bowstring creak while drawing (draw, and the draw part of a redraw). Every client.")]
+    private AudioClip bowDrawSound;
+    [SerializeField, Range(0f, 1f)] private float bowDrawVolume = .7f;
+    private AudioSource drawSource;
     [Header("Aiming")]
     [SerializeField, Range(.1f, 1f)] private float aimWalkSpeedMultiplier = .4f;
     [SerializeField, Min(1)] private float aimRange = 60f;
@@ -108,9 +112,37 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private float Speed(BowPhase p) => p == BowPhase.Draw ? drawSpeed : p == BowPhase.Release ? releaseSpeed : p == BowPhase.Redraw ? redrawSpeed : p == BowPhase.Cancel ? cancelSpeed : 1f;
     private float Elapsed => Mathf.Max(0, (float)(Now - phaseStarted.Value)) * Speed(Phase) + phaseOffset.Value;
     private void Awake() { player = GetComponent<NetworkMousePlayer>(); animator = GetComponentInChildren<Animator>(); body = GetComponent<Rigidbody>(); }
-    public override void OnNetworkSpawn() { lastPhase = -1; RefreshEquipment(); }
+    public override void OnNetworkSpawn() { lastPhase = -1; RefreshEquipment(); phase.OnValueChanged += OnBowPhaseChanged; }
+    private void OnBowPhaseChanged(byte previous, byte current)
+    {
+        var next = (BowPhase)current;
+        if (next == BowPhase.Draw || next == BowPhase.Redraw)
+            // A redraw first takes the arrow from the quiver; the string is pulled once it is in the hand.
+            PlayDrawSound(next == BowPhase.Redraw ? redrawArrowVisibleAt / Mathf.Max(.1f, redrawSpeed) : 0f);
+        else if (next == BowPhase.Cancel || next == BowPhase.Ready) { if (drawSource) drawSource.Stop(); }
+    }
+    private void PlayDrawSound(float delay)
+    {
+        if (!bowDrawSound || bowDrawVolume <= 0f || !player || !player.HasBow) return;
+        if (!drawSource)
+        {
+            drawSource = gameObject.AddComponent<AudioSource>();
+            drawSource.playOnAwake = false;
+            drawSource.spatialBlend = 1f;
+            drawSource.rolloffMode = AudioRolloffMode.Linear;
+            drawSource.minDistance = 2f;
+            drawSource.maxDistance = 25f;
+            drawSource.dopplerLevel = 0f;
+        }
+        drawSource.Stop();
+        drawSource.clip = bowDrawSound;
+        drawSource.volume = bowDrawVolume;
+        drawSource.pitch = UnityEngine.Random.Range(.96f, 1.04f);
+        drawSource.PlayDelayed(delay);
+    }
     public override void OnNetworkDespawn()
     {
+        phase.OnValueChanged -= OnBowPhaseChanged;
         RestorePose();
         requestedAim = aimHeld = pendingShot = false;
         flying.Clear();
@@ -133,7 +165,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
         RestorePose();
         if (!IsSpawned) return;
         if (IsServer) { TickArrows(); TickServerState(); }
-        bool input = IsOwner && player && player.HasBow && player.IsAlive && !player.IsPetrified && Application.isFocused
+        bool input = IsOwner && player && player.HasBow && player.IsAlive && !player.IsMedusaIntroLocked && !player.IsPetrified && Application.isFocused
             && !MouseRoomMenuView.CapturesGameplayInput && Time.timeScale > 0 && Mouse.current != null;
         bool aim = input && Mouse.current.rightButton.isPressed;
         if (IsOwner && requestedAim != aim)
@@ -184,7 +216,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private void AimOnServer(bool value)
     {
         if (!IsSpawned || !IsServer) return;
-        aimHeld = value && player.HasBow && player.IsAlive;
+        aimHeld = value && !player.IsMedusaIntroLocked && player.HasBow && player.IsAlive;
         if (aimHeld && Phase == BowPhase.Ready) Begin(BowPhase.Draw);
         else if (!aimHeld && (Phase == BowPhase.Aim || Phase == BowPhase.Draw || Phase == BowPhase.Redraw))
         {
@@ -194,13 +226,13 @@ public sealed class MouseBowCombat : NetworkBehaviour
     }
     private void FireOnServer(Vector3 point)
     {
-        if (!IsSpawned || !IsServer || !player.HasBow || !player.IsAlive || player.IsPetrified || !aimHeld || Phase != BowPhase.Aim) return;
+        if (!IsSpawned || !IsServer || !player.HasBow || !player.IsAlive || player.IsMedusaIntroLocked || player.IsPetrified || !aimHeld || Phase != BowPhase.Aim) return;
         if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z)) return;
         shotTarget = point; pendingShot = true; Begin(BowPhase.Release); shotAt = Now + releaseArrowAt / Mathf.Max(.1f, releaseSpeed);
     }
     private void TickServerState()
     {
-        if (!player.HasBow || !player.IsAlive)
+        if (!player.HasBow || !player.IsAlive || player.IsMedusaIntroLocked)
         { aimHeld = pendingShot = false; if (Phase != BowPhase.Ready) Begin(BowPhase.Ready); return; }
         if (pendingShot) return;
         var clip = Clip(Phase);
@@ -457,7 +489,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
         UpdateBowPose();
         if (!IsSpawned || !IsServer || !pendingShot || Now < shotAt) return;
         pendingShot = false;
-        if (player.HasBow && player.IsAlive) LaunchArrow();
+        if (player.HasBow && player.IsAlive && !player.IsMedusaIntroLocked) LaunchArrow();
     }
     private void UpdateBowPose()
     {
