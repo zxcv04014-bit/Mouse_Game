@@ -13,10 +13,12 @@ namespace CerberusBoss.EditorTools
     {
         const string Folder = "/CerberusBoss/";
         bool IsOurs { get { return assetPath.Replace('\\', '/').Contains(Folder); } }
+        // the princess model (Princess/) has no rig or clips: keep its own import settings (material set by the prefab)
+        bool IsBossModel { get { return IsOurs && !assetPath.Replace('\\', '/').Contains("/CerberusBoss/Princess/"); } }
 
         void OnPreprocessModel()
         {
-            if (!IsOurs) return;
+            if (!IsBossModel) return;
             var mi = (ModelImporter)assetImporter;
             mi.importCameras = false; mi.importLights = false; mi.importVisibility = false;
             mi.importBlendShapes = false;
@@ -36,7 +38,7 @@ namespace CerberusBoss.EditorTools
 
         void OnPreprocessAnimation()
         {
-            if (!IsOurs) return;
+            if (!IsBossModel) return;
             var mi = (ModelImporter)assetImporter;
             var clips = mi.defaultClipAnimations;
             foreach (var c in clips)

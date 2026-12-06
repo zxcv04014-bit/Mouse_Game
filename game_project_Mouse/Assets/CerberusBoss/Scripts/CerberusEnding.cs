@@ -29,7 +29,7 @@ namespace CerberusBoss
         [SerializeField] private CerberusChainEncounter encounter;
 
         [Header("Princess")]
-        [SerializeField, Tooltip("Princess mouse prefab (feet at the origin, facing +Z, about 1.5 m tall). Empty = built-in placeholder (pink dress + crown).")]
+        [SerializeField, Tooltip("Princess mouse prefab (feet at the origin, facing +Z, about 1.5 m tall). Empty = Resources/CerberusPrincess (the princess model), or the built-in placeholder if that is missing.")]
         private GameObject princessPrefab;
         [SerializeField, Min(.05f)] private float princessScale = 1f;
         [SerializeField, Tooltip("Optional Animator states on the princess prefab. A missing state is skipped and a simple procedural motion is used.")]
@@ -1010,6 +1010,7 @@ namespace CerberusBoss
             princessPose = new GameObject("Pose").transform;
             princessPose.SetParent(princess, false);
 
+            if (!princessPrefab) princessPrefab = Resources.Load<GameObject>("CerberusPrincess");   // the princess model (Princess/Models)
             if (princessPrefab)
             {
                 var go = Instantiate(princessPrefab, princessPose, false);
