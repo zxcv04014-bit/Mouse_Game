@@ -176,6 +176,9 @@ namespace ForestTemple
             position = default;
             rotation = Quaternion.identity;
             fieldOfView = 43f;
+            var outro = MedusaGazeEncounter.Instance;
+            if (outro && outro.gameObject.scene == gameObject.scene &&
+                outro.TryGetOutroCamera(out position, out rotation, out fieldOfView)) return true;
             if (!IsIntroPlaying || IntroElapsed < DoorCloseSeconds || !closeUpHead) return false;
 
             Vector3 face = closeUpHead.position + Vector3.up * .29f;
@@ -183,14 +186,14 @@ namespace ForestTemple
                 transform.right * .62f - Vector3.up * .25f;
             if (!IsCloseUp && revealSeconds > 0f)
             {
+                // Opens straight on her face (no pan up the tail): a slow dolly in from a medium shot of her head
+                // and shoulders, ending where the close-up starts.
                 float rise = Mathf.SmoothStep(0f, 1f, (IntroElapsed - DoorCloseSeconds) / revealSeconds);
-                Vector3 tail = revealTail ? revealTail.position : transform.position - transform.forward * 2.5f;
-                Vector3 start = tail + transform.right * 3f + transform.forward * .8f + Vector3.up * .48f;
-                position = Vector3.Lerp(start, closePosition, rise) +
-                    transform.right * (Mathf.Sin(rise * Mathf.PI) * 1.1f);
-                Vector3 focus = Vector3.Lerp(tail + Vector3.up * .18f, face, rise);
+                Vector3 start = face + transform.forward * 5.7f + transform.right * 1.2f - Vector3.up * .4f;
+                position = Vector3.Lerp(start, closePosition, rise);
+                Vector3 focus = Vector3.Lerp(face - Vector3.up * .45f, face, rise);
                 rotation = Quaternion.LookRotation(focus - position);
-                fieldOfView = Mathf.Lerp(55f, 43f, rise);
+                fieldOfView = Mathf.Lerp(46f, 43f, rise);
                 return true;
             }
 
@@ -200,6 +203,10 @@ namespace ForestTemple
             rotation = Quaternion.LookRotation(face - position);
             return true;
         }
+
+        /// <summary>The corridor door's grinding sound, for other scripted doors in this room.</summary>
+        public void PlayStoneDoorSound(Vector3 at) =>
+            GameSfx.PlayAt(doorSound, at, doorVolume, Random.Range(.88f, .95f), 4f, 45f);
 
         private float DoorProgress() => doorOpenedAt.Value < 0d
             ? 0f

@@ -12,6 +12,9 @@ namespace ForestTemple
         private enum Phase : byte { Dormant, WaveOne, WaveTwo, Cleared }
 
         [SerializeField] private Transform center;
+        [SerializeField, Tooltip("Off: no guardian fight. The plaza is a laser statue puzzle instead (ForestLaserStatues on this object), "
+            + "which clears the plaza when solved. Set the guardians inactive in the scene.")]
+        private bool guardianFight = true;
         [SerializeField, Min(2f)] private float radius = 7f;
         [SerializeField, Min(.5f), Tooltip("Stepping this close to the centre medallion starts the fight.")]
         private float triggerRadius = 2.4f;
@@ -42,6 +45,9 @@ namespace ForestTemple
         private double emptySince = -1, waveOneClearedAt = -1;
 
         private Phase Current => (Phase)phase.Value;
+        public Transform Center => center;
+        public float Radius => radius;
+        public bool IsCleared => Current == Phase.Cleared;
         private double Now => NetworkManager.ServerTime.Time;
 
         public override void OnNetworkSpawn()
@@ -100,7 +106,7 @@ namespace ForestTemple
 
         private void FixedUpdate()
         {
-            if (!IsSpawned || !IsServer || !center) return;
+            if (!IsSpawned || !IsServer || !center || !guardianFight) return;
             bool anyInside = false, anyEntered = false;
             float sealLine = SealDistance();
             foreach (var client in NetworkManager.ConnectedClientsList)

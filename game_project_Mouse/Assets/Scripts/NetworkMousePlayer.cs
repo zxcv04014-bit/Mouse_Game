@@ -80,7 +80,10 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             // (only a teammate can break the follow-up claw by hitting her).
             if (IsMedusaBound) return true;
             var intro = ForestTemple.MedusaApproach.Active;
-            return intro && intro.gameObject.scene == gameObject.scene && intro.IsIntroPlaying;
+            if (intro && intro.gameObject.scene == gameObject.scene && intro.IsIntroPlaying) return true;
+            // Medusa's escape cutscene (door opens, she slithers into the burrow): everyone watches.
+            var medusa = ForestTemple.MedusaGazeEncounter.Instance;
+            return medusa && medusa.gameObject.scene == gameObject.scene && medusa.IsOutroPlaying;
         }
     }
 
@@ -167,6 +170,11 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     [SerializeField, Range(0f, 1f)] private float swordSwingVolume = .7f;
     [SerializeField, Tooltip("Random pitch range per swing so combo hits do not sound identical.")]
     private Vector2 swordSwingPitch = new Vector2(.95f, 1.08f);
+    [Header("Hammer swing sound")]
+    [SerializeField] private AudioClip hammerSwingSound;
+    [SerializeField, Range(0f, 1f)] private float hammerSwingVolume = .75f;
+    [SerializeField, Tooltip("Random pitch range per swing; the spin (3rd) and charged swings play a little lower.")]
+    private Vector2 hammerSwingPitch = new Vector2(.95f, 1.05f);
     [Header("Hammer slash")]
     [SerializeField] private GameObject hammerSlashEffect;
     [SerializeField] private Transform hammerTrailStart, hammerTrailEnd;
@@ -777,6 +785,12 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         bool spin = swordTrailStep == 3;
         float lead = swordTrailStep == 1 ? .16f : .20f;
         float start = spin ? hammerSpinEffectWindow.x : Mathf.Max(0f, contact - lead);
+        if (progress >= start && !swordSwingSoundPlayed)
+        {
+            // Same flag as the sword whoosh: one swing sound per strike, on every client, with the slash effect.
+            swordSwingSoundPlayed = true;
+            PlayHammerSwingSound(spin ? .9f : 1f);
+        }
         if (progress >= start)
             PlayOriginalWeaponSlash(true, currentSwingDuration * (spin ? hammerSpinEffectWindow.y - start : lead + .14f));
         if (spin && hammerSpinBurst)
@@ -785,6 +799,12 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             hammerSpinBurst.SetPositionAndRotation(transform.position + transform.up * hammerSpinHeight,
                 Quaternion.AngleAxis(360f * turn * hammerSpinDirection, transform.up) * hammerSpinBaseRotation);
         }
+    }
+
+    private void PlayHammerSwingSound(float pitchScale)
+    {
+        Vector3 at = authoredHammerVisual ? authoredHammerVisual.transform.position : transform.position + Vector3.up * .6f;
+        GameSfx.PlayAt(hammerSwingSound, at, hammerSwingVolume, Random.Range(hammerSwingPitch.x, hammerSwingPitch.y) * pitchScale);
     }
 
     private void UpdateSwordTrailPresentation()

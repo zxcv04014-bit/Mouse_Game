@@ -253,7 +253,8 @@ public class PlayerFreeCamera : MonoBehaviour
         {
             var hit = cameraHits[i];
             if (!hit.collider || hit.collider.transform.IsChildOf(target) ||
-                hit.collider.GetComponentInParent<NetworkMousePlayer>()) continue;
+                hit.collider.GetComponentInParent<NetworkMousePlayer>() ||
+                hit.collider.GetComponentInParent<CameraPassThrough>()) continue;
             limit = Mathf.Min(limit, Mathf.Max(0f, hit.distance - .07f));
         }
         if (limit < allowedCameraDistance) allowedCameraDistance = limit;

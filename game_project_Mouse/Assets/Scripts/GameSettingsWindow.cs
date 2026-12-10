@@ -26,6 +26,13 @@ public sealed class GameSettingsWindow : MonoBehaviour
 
     public static bool IsOpen => instance && instance.open;
 
+    /// <summary>Opens the window from a button (the title screen's 설정).</summary>
+    public static void Show()
+    {
+        if (!instance) Create();
+        instance.SetOpen(true);
+    }
+
     private bool open;
     private int closeFrame = -1;
     private CursorLockMode previousLock;

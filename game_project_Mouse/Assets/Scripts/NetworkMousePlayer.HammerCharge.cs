@@ -102,6 +102,7 @@ public sealed partial class NetworkMousePlayer
             if (combatAnimator && displayedHammerChargePhase != hammerChargePhase.Value)
             {
                 displayedHammerChargePhase = hammerChargePhase.Value;
+                if (ChargePhase == HammerChargePhase.Swing) PlayHammerSwingSound(.85f);
                 hammerAttackLayer = combatAnimator.GetLayerIndex("Hammer Attack");
                 if (hammerAttackLayer >= 0)
                 {

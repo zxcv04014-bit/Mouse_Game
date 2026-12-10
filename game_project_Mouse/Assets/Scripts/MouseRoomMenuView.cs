@@ -65,6 +65,13 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     private CanvasGroup titleCard;
     private MouseMenuGraphic titleBackdrop;
     private static bool modalInput;
+    // Title screen: first only "게임 시작"; pressing it reveals the room controls (방 만들기 / 참가). Remembered for the
+    // rest of the session, so coming back to the lobby after leaving a room goes straight to the room controls.
+    private static bool titleStarted;
+    private GameObject titleStage, controlsPanel;
+    private Button startButton, backButton, controlsButton, settingsButton, quitButton, controlsClose;
+    private RectTransform startGlow;
+    private Text versionText;
     private float LogoHeight => roomLogo ? logoWidth * roomLogo.height / roomLogo.width : 0;
     private float HeaderShift => roomLogo ? LogoHeight + logoButtonGap + Mathf.Max(0, -logoOffset.y) - 80 : 0;
     public static bool CapturesGameplayInput => modalInput || GameSettingsWindow.IsOpen
@@ -74,6 +81,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     {
         rooms = GetComponent<MouseRelayRoomUI>();
         if (!menuCanvas) BuildMenu();
+        BuildTitleStage();
         ApplyFont();
         WireButtons();
         EnsureEventSystem();
@@ -106,6 +114,12 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         lanToggle.onClick.AddListener(() => lanExpanded = !lanExpanded);
         lanHostButton.onClick.AddListener(rooms.StartLanHost);
         lanJoinButton.onClick.AddListener(() => { rooms.LanAddress = addressInput.text; rooms.StartLanClient(); });
+        if (startButton) startButton.onClick.AddListener(() => SetTitleStarted(true));
+        if (controlsButton) controlsButton.onClick.AddListener(() => controlsPanel.SetActive(true));
+        if (controlsClose) controlsClose.onClick.AddListener(() => controlsPanel.SetActive(false));
+        if (settingsButton) settingsButton.onClick.AddListener(GameSettingsWindow.Show);
+        if (quitButton) quitButton.onClick.AddListener(QuitGame);
+        if (backButton) backButton.onClick.AddListener(() => SetTitleStarted(false));
         foreach (var button in menuCanvas.GetComponentsInChildren<Button>(true)) button.onClick.AddListener(GameSfx.UIClick);
         addressInput.text = rooms.LanAddress;
     }
@@ -132,6 +146,26 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         PlaceCompactMenu();
         offline.SetActive(!online);
         connected.SetActive(online);
+        // A busy connection (joining / creating) always shows the room controls, so 접속 취소 stays reachable.
+        if (!online && rooms.IsBusy) titleStarted = true;
+        bool atTitle = !online && !titleStarted;
+        bool controlsOpen = controlsPanel && controlsPanel.activeSelf;
+        if (atTitle && !controlsOpen && !GameSettingsWindow.IsOpen && Application.isFocused && Keyboard.current != null && !MouseRoomMenuView.CapturesTextInput()
+            && (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame))
+        {
+            GameSfx.UIClick();
+            SetTitleStarted(true);
+            atTitle = false;
+        }
+        offlineControls.gameObject.SetActive(!atTitle);
+        if (titleStage)
+        {
+            titleStage.SetActive(atTitle);
+            titleStage.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -HeaderShift);
+            if (!atTitle && controlsPanel) controlsPanel.SetActive(false);
+            if (atTitle) AnimateStartButton();
+        }
+        if (versionText) versionText.gameObject.SetActive(!online && menuVisible);
         lanToggle.gameObject.SetActive(!online && !rooms.IsJoining && allowLanOptions && rooms.ShowLanFallback);
         lanPanel.SetActive(!online && !rooms.IsJoining && lanExpanded && allowLanOptions && rooms.ShowLanFallback);
         float shift = HeaderShift;
@@ -151,6 +185,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         cancelButton.gameObject.SetActive(rooms.IsJoining);
         string status = rooms.Status;
         statusText.text = status == "방을 만들거나 참가 코드를 입력하세요." ? "" : status;
+        statusText.gameObject.SetActive(!atTitle);
         statusText.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, online ? -190 : (lanPanel.activeSelf ? -482 : -336) - shift);
         cancelButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, lanPanel.activeSelf ? -435 : -290);
         codeText.text = string.IsNullOrEmpty(rooms.HostedJoinCode) ? (rooms.IsHost ? "LAN" : "참가 완료") : rooms.HostedJoinCode;
@@ -162,6 +197,119 @@ public sealed class MouseRoomMenuView : MonoBehaviour
         compactText.text = (string.IsNullOrEmpty(rooms.HostedJoinCode) ? "치즈 한 조각" : "방 코드  " + rooms.HostedJoinCode) + "    ·    " + menuKey + " 메뉴";
         foldButton.GetComponentInChildren<Text>().text = "대기실로 돌아가기   [" + menuKey + "]";
         lanToggleText.text = lanExpanded ? "−   LAN 연결 접기" : "+   LAN으로 연결";
+    }
+
+    private static bool CapturesTextInput()
+    {
+        var selected = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
+        return selected && selected.GetComponent<InputField>();
+    }
+
+    private void SetTitleStarted(bool started)
+    {
+        titleStarted = started;
+        lanExpanded = false;
+        EventSystem.current?.SetSelectedGameObject(null);
+    }
+
+    private static void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    // 게임 시작 breathes softly (gold glow behind it) and grows a little under the mouse.
+    private void AnimateStartButton()
+    {
+        if (!startButton) return;
+        var rect = (RectTransform)startButton.transform;
+        var mouse = Mouse.current;
+        bool hovered = mouse != null && RectTransformUtility.RectangleContainsScreenPoint(rect, mouse.position.ReadValue(), null);
+        float target = hovered ? 1.06f : 1f;
+        float scale = Mathf.MoveTowards(rect.localScale.x, target, Time.unscaledDeltaTime * .8f);
+        rect.localScale = new Vector3(scale, scale, 1f);
+        if (!startGlow) return;
+        float breathe = .5f + .5f * Mathf.Sin(Time.unscaledTime * 2.4f);
+        startGlow.localScale = new Vector3(scale, scale, 1f) * (1f + .02f * breathe);
+        startGlow.GetComponent<MouseMenuGraphic>().color = new Color(gold.r, gold.g, gold.b, (hovered ? .5f : .18f) + .22f * breathe);
+    }
+
+    // Built at runtime (the room menu itself may be saved in the scene), next to the room controls.
+    private void BuildTitleStage()
+    {
+        if (titleStage || !offline || !offlineControls) return;
+        titleStage = Group("Title start", offline.transform, new Vector2(0, -HeaderShift));
+        Vector2 startSize = new Vector2(menuWidth - 120, 72), startCenter = new Vector2(60 + startSize.x / 2, -80 - startSize.y / 2);
+        startGlow = Graphic("Start glow", titleStage.transform, Vector2.zero, startSize + new Vector2(18, 18), new Color(gold.r, gold.g, gold.b, .3f));
+        startGlow.pivot = new Vector2(.5f, .5f);
+        startGlow.anchoredPosition = startCenter;
+        startGlow.GetComponent<MouseMenuGraphic>().Radius = cornerRadius + 8;
+        startButton = ButtonAt("Start game", titleStage.transform, "게임 시작", new Vector2(60, -80), startSize, gold, dark, 29);
+        var startRect = (RectTransform)startButton.transform;
+        startRect.pivot = new Vector2(.5f, .5f);
+        startRect.anchoredPosition = startCenter; // scale around the centre
+        Vector2 small = new Vector2(menuWidth - 120, 50);
+        Color muted = new Color(cream.r, cream.g, cream.b, .9f);
+        controlsButton = ButtonAt("Controls", titleStage.transform, "조작법", new Vector2(60, -172), small, dark, muted, 21, true);
+        settingsButton = ButtonAt("Settings", titleStage.transform, "설정", new Vector2(60, -234), small, dark, muted, 21, true);
+        quitButton = ButtonAt("Quit", titleStage.transform, "게임 종료", new Vector2(60, -296), small, dark, muted, 21, true);
+
+        versionText = Label("Version", menuCanvas.transform, "v" + Application.version, 14, Vector2.zero, new Vector2(200, 24),
+            new Color(cream.r, cream.g, cream.b, .45f));
+        var versionRect = versionText.rectTransform;
+        versionRect.anchorMin = versionRect.anchorMax = versionRect.pivot = new Vector2(1, 0);
+        versionRect.anchoredPosition = new Vector2(-18, 12);
+        versionText.alignment = TextAnchor.LowerRight;
+
+        BuildControlsPanel();
+        backButton = ButtonAt("Back to title", offlineControls, "‹  처음으로", new Vector2(0, -22), new Vector2(130, 30),
+            Color.clear, new Color(cream.r, cream.g, cream.b, .75f), 15);
+        backButton.GetComponentInChildren<Text>().alignment = TextAnchor.MiddleLeft;
+        titleStage.SetActive(false);
+    }
+
+    private static readonly string[,] ControlRows =
+    {
+        { "W A S D", "이동" },
+        { "Shift", "달리기" },
+        { "Space", "점프" },
+        { "마우스", "시점 회전  ·  휠: 확대/축소" },
+        { "좌클릭", "공격  ·  맨손일 때 누르고 있으면 물건 잡기" },
+        { "우클릭", "검: 방패 막기  ·  망치: 강타  ·  활: 조준 (좌클릭 발사)" },
+        { "E", "상호작용 · 무기 거치대에서 장비 들기" },
+        { "Q", "무기 꺼내기 / 넣기" },
+        { "Tab", "방 코드 보기" },
+        { "Esc", "설정 · 방 나가기" },
+    };
+
+    private void BuildControlsPanel()
+    {
+        int rows = ControlRows.GetLength(0);
+        float width = 760, rowHeight = 42, height = 120 + rows * rowHeight + 70;
+        controlsPanel = new GameObject("Controls panel", typeof(RectTransform));
+        controlsPanel.transform.SetParent(menuCanvas.transform, false);
+        var dim = Graphic("Dim", controlsPanel.transform, Vector2.zero, Vector2.zero, new Color(0, 0, 0, .55f), MouseMenuGraphic.Shape.Backdrop);
+        dim.anchorMin = Vector2.zero; dim.anchorMax = Vector2.one; dim.offsetMin = dim.offsetMax = Vector2.zero;
+        dim.GetComponent<MouseMenuGraphic>().raycastTarget = true; // block the title buttons behind it
+        var panelRect = (RectTransform)controlsPanel.transform;
+        panelRect.anchorMin = Vector2.zero; panelRect.anchorMax = Vector2.one; panelRect.offsetMin = panelRect.offsetMax = Vector2.zero;
+        var box = Surface("Controls card", controlsPanel.transform, Vector2.zero, new Vector2(width, height), new Color(dark.r, dark.g, dark.b, .97f), true);
+        box.anchorMin = box.anchorMax = new Vector2(.5f, .5f);
+        box.anchoredPosition = new Vector2(-width / 2, height / 2);
+        Label("Controls title", box, "조작법", 30, new Vector2(0, -26), new Vector2(width, 44), gold, FontStyle.Bold);
+        for (int i = 0; i < rows; i++)
+        {
+            float y = -96 - i * rowHeight;
+            var key = Label("Key " + i, box, ControlRows[i, 0], 19, new Vector2(40, y), new Vector2(170, 34), gold, FontStyle.Bold);
+            key.alignment = TextAnchor.MiddleRight;
+            var action = Label("Action " + i, box, ControlRows[i, 1], 19, new Vector2(240, y), new Vector2(width - 280, 34), cream);
+            action.alignment = TextAnchor.MiddleLeft;
+        }
+        controlsClose = ButtonAt("Close controls", box, "닫기", new Vector2((width - 180) / 2, -(height - 64)), new Vector2(180, 46), gold, dark, 21);
+        controlsPanel.SetActive(false);
     }
 
     private bool UpdateTitleCinematic(bool visible)

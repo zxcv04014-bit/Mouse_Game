@@ -3,8 +3,9 @@ using Unity.Netcode;
 using UnityEngine;
 
 // Scene-owned puzzle. Hammer contacts and arrow collisions are already evaluated on the server.
-// Zone 1 order puzzle: pads must be solved Red -> Blue -> Yellow -> Purple. The hint ("해가 뜨면 하늘이 열리고, 꿀이 흐른 뒤 밤이 온다")
-// is carved on a stone tablet this component builds on the plaza rim (Resources/ForestQ1_HintTablet).
+// Zone 1 order puzzle: the server rolls a random colour order each session. The order is carved as a riddle on a stone
+// tablet this component builds on the plaza rim: one line per colour ("붉은 해", "푸른 하늘", "노란 꿀", "보랏빛 밤"),
+// composed at runtime from Resources/ForestQ1_HintTablet (blank face) and Resources/ForestQ1_HintLines (carved lines).
 // Any player's hits count; hammering a different (unsolved) colour mid-sequence resets all progress on every client.
 [DisallowMultipleComponent, RequireComponent(typeof(NetworkObject))]
 public sealed class ForestFlowerRelay : NetworkBehaviour
@@ -33,8 +34,11 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
     [Header("Colour order puzzle (hint tablet: sun -> sky -> honey -> night)")]
     [SerializeField, Tooltip("Pads must be hammered in Colour Sequence order. A wrong colour mid-sequence resets every colour.")]
     private bool orderedSequence = true;
-    [SerializeField, Tooltip("Channel colorName values, in the order they must be solved.")]
+    [SerializeField, Tooltip("Channel colorName values, in the order of the riddle words in ForestQ1_HintLines (sun, sky, honey, night). "
+        + "Also the solve order when Random Order is off.")]
     private string[] colorSequence = { "Red", "Blue", "Yellow", "Purple" };
+    [SerializeField, Tooltip("The server picks a new colour order every session; the tablet riddle follows it.")]
+    private bool randomOrder = true;
     [SerializeField, Tooltip("Optional. A short synthesized buzz is used when empty.")] private AudioClip wrongOrderSound;
     [SerializeField, Range(0f, 1f)] private float wrongOrderVolume = .8f;
     [SerializeField, Min(.1f)] private float wrongFlashSeconds = 1.4f;
@@ -45,8 +49,10 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
     [SerializeField, Tooltip("Y rotation. The carved face looks along the tablet's forward (default: toward the plaza centre).")]
     private float hintTabletYaw = -154.4f;
     [SerializeField, Min(.2f)] private float hintTabletScale = 1f;
-    [SerializeField, Tooltip("Resources texture with the carved hint text and four gem sockets.")]
+    [SerializeField, Tooltip("Resources texture: the tablet face without text, with four gem sockets (readable).")]
     private string hintTabletTexture = "ForestQ1_HintTablet";
+    [SerializeField, Tooltip("Resources atlas of carved riddle lines: 2 columns x 8 rows of 880x150, index = slot * 4 + word (readable).")]
+    private string hintLinesTexture = "ForestQ1_HintLines";
     [SerializeField] private Color hintTabletStone = new Color(.84f, .79f, .66f);
     [SerializeField, Tooltip("Optional: the bow user must be different from the player who opened the flower.")]
     private bool requireDifferentPlayers;
@@ -70,6 +76,11 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
     private readonly NetworkVariable<double> openUntil = new NetworkVariable<double>();
     private readonly NetworkVariable<int> currentHits = new NetworkVariable<int>();
     private readonly NetworkVariable<ulong> openedBy = new NetworkVariable<ulong>();
+    private readonly NetworkVariable<int> orderCode = new NetworkVariable<int>(-1);   // permutation index, -1 = colorSequence
+    private static int lastOrderCode = -1;
+    private int[] riddleWord;          // channel -> word index in the line atlas
+    private Texture2D tabletFace, tabletBase, tabletLines;
+    private GUIStyle wrongStyle;
     [SerializeField] private ForestFlowerBee[] flowerBees;
     [SerializeField, Range(0, 3)] private int beesPerBloom = 3;
     private double nextPadHit;
@@ -106,8 +117,67 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
         rightSwing = new ForestGateSwing(rightDoor, leftDoor);
     }
 
-    public override void OnNetworkSpawn() => completed.OnValueChanged += CompletedChanged;
-    public override void OnNetworkDespawn() => completed.OnValueChanged -= CompletedChanged;
+    public override void OnNetworkSpawn()
+    {
+        completed.OnValueChanged += CompletedChanged;
+        orderCode.OnValueChanged += OrderChanged;
+        if (IsServer && randomOrder && channels.Length > 1)
+        {
+            int count = Factorial(channels.Length), code;
+            do code = UnityEngine.Random.Range(0, count); while (count > 1 && code == lastOrderCode);
+            lastOrderCode = code;
+            orderCode.Value = code;
+        }
+        ApplyOrder(orderCode.Value);
+    }
+    public override void OnNetworkDespawn()
+    {
+        completed.OnValueChanged -= CompletedChanged;
+        orderCode.OnValueChanged -= OrderChanged;
+    }
+
+    private void OrderChanged(int previous, int current) => ApplyOrder(current);
+
+    private static int Factorial(int n) { int f = 1; for (int i = 2; i <= n; i++) f *= i; return f; }
+
+    // Permutation index -> solve order (channel indices); -1 keeps the colorSequence order. Recarves the tablet.
+    private void ApplyOrder(int code)
+    {
+        if (code >= 0 && code < Factorial(channels.Length))
+        {
+            var left = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < channels.Length; i++) left.Add(i);
+            for (int s = 0; s < order.Length; s++)
+            {
+                int f = Factorial(channels.Length - 1 - s);
+                order[s] = left[code / f]; left.RemoveAt(code / f); code %= f;
+            }
+        }
+        ComposeTablet();
+    }
+
+    // Writes the riddle lines for the current order onto the tablet face (one texture shared by the stone and the E view).
+    private void ComposeTablet()
+    {
+        if (!tabletFace || !tabletBase || !tabletLines || riddleWord == null) return;
+        try
+        {
+            tabletFace.SetPixels32(tabletBase.GetPixels32());
+            const int stripW = 880, stripH = 150, stripX = 72;
+            int[] slotY = { 335, 515, 695, 875 };   // line centres, pixels from the top of the 1024x1500 face
+            for (int s = 0; s < order.Length && s < slotY.Length; s++)
+            {
+                int word = riddleWord[order[s]];
+                if (word < 0) continue;
+                int index = s * 4 + word;
+                int ax = index % 2 * stripW, ay = tabletLines.height - (index / 2 + 1) * stripH;
+                var pixels = tabletLines.GetPixels(ax, ay, stripW, stripH);
+                tabletFace.SetPixels(stripX, tabletFace.height - (slotY[s] + stripH / 2), stripW, stripH, pixels);
+            }
+            tabletFace.Apply();
+        }
+        catch (Exception e) { Debug.LogWarning($"{name}: could not carve the tablet riddle ({e.Message}). Are the hint textures readable?", this); }
+    }
 
     // Runs on every client from the synced mask: chime at the flower whose colour was just completed.
     private void CompletedChanged(int previous, int current)
@@ -183,6 +253,14 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
             }
             order = built;
         }
+        riddleWord = new int[channels.Length];
+        for (int i = 0; i < channels.Length; i++)
+        {
+            riddleWord[i] = -1;
+            if (colorSequence == null || channels[i] == null) continue;
+            for (int s = 0; s < colorSequence.Length; s++)
+                if (string.Equals(channels[i].colorName?.Trim(), colorSequence[s]?.Trim(), StringComparison.OrdinalIgnoreCase)) { riddleWord[i] = s; break; }
+        }
         if (order == null)
         {
             if (orderedSequence) Debug.LogWarning($"{name}: colorSequence does not match the channel colour names; using channel order.", this);
@@ -208,7 +286,7 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
     }
 
     // Two low descending notes, made once at runtime so the scene needs no new audio asset.
-    private static AudioClip WrongBuzz()
+    internal static AudioClip WrongBuzz()
     {
         if (synthesizedBuzz) return synthesizedBuzz;
         const int rate = 44100;
@@ -296,35 +374,96 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
         leftSwing.Apply(doorOpenAngle * smooth);
         rightSwing.Apply(doorOpenAngle * smooth);
     }
-    // Stone tablet (비석) with the carved hint. Gems below the text light up in solve order and flash red on a wrong colour.
+    // Stone tablet (비석) with the carved riddle. Gems below the text light up in solve order and flash red on a wrong colour.
     private void BuildHintTablet()
     {
         var shader = Shader.Find("Universal Render Pipeline/Lit");
         if (!shader) shader = Shader.Find("Standard");
-        var stone = new Material(shader) { name = "Q1 Hint Tablet Stone" };
-        stone.SetColor("_BaseColor", hintTabletStone); stone.SetColor("_Color", hintTabletStone);
-        stone.SetFloat("_Smoothness", .12f); stone.SetFloat("_Glossiness", .12f);
+        Material Mat(string matName, Color color, float smooth = .12f)
+        {
+            var m = new Material(shader) { name = matName };
+            m.SetColor("_BaseColor", color); m.SetColor("_Color", color);
+            m.SetFloat("_Smoothness", smooth); m.SetFloat("_Glossiness", smooth);
+            return m;
+        }
+        var stone = Mat("Q1 Hint Tablet Stone", hintTabletStone);
+        var darkStone = Mat("Q1 Hint Tablet Trim", hintTabletStone * new Color(.78f, .76f, .72f, 1f));
+        var moss = Mat("Q1 Hint Tablet Moss", new Color(.33f, .47f, .2f), .05f);
+        var bronze = Mat("Q1 Hint Tablet Bronze", new Color(.62f, .45f, .22f), .45f);
         var root = new GameObject("Q1 Hint Tablet (비석)").transform;
         root.SetParent(transform, false);
         root.SetPositionAndRotation(hintTabletPosition, Quaternion.Euler(0f, hintTabletYaw, 0f));
         root.localScale = Vector3.one * hintTabletScale;
 
         const float slabW = 1.2f, slabH = 1.75f, slabD = .26f, plinthH = .3f;
-        Part(PrimitiveType.Cube, root, "Plinth", new Vector3(0f, plinthH * .5f, 0f), Vector3.zero, new Vector3(1.6f, plinthH, .75f), stone, true);
+        // Two-step base with a moulding, so the tablet stands on a little dais.
+        Part(PrimitiveType.Cube, root, "Base step", new Vector3(0f, .07f, 0f), Vector3.zero, new Vector3(1.95f, .14f, .98f), darkStone, true);
+        Part(PrimitiveType.Cube, root, "Plinth", new Vector3(0f, .14f + (plinthH - .14f) * .5f, 0f), Vector3.zero, new Vector3(1.6f, plinthH - .14f, .75f), stone, true);
+        Part(PrimitiveType.Cube, root, "Plinth moulding", new Vector3(0f, plinthH - .02f, 0f), Vector3.zero, new Vector3(1.48f, .05f, .5f), darkStone, false);
         Part(PrimitiveType.Cube, root, "Slab", new Vector3(0f, plinthH + slabH * .5f, 0f), Vector3.zero, new Vector3(slabW, slabH, slabD), stone, true);
         Part(PrimitiveType.Cylinder, root, "Rounded top", new Vector3(0f, plinthH + slabH, 0f), new Vector3(90f, 0f, 0f), new Vector3(slabW, slabD * .5f, slabW * .32f), stone, false);
+        // Raised frame around the carved face and a thin arch band over the top.
+        float frameZ = slabD * .5f + .012f, faceTop = plinthH + slabH - .03f, faceBottom = plinthH + .03f;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            Part(PrimitiveType.Cube, root, "Frame side", new Vector3(side * (slabW * .5f - .025f), plinthH + slabH * .5f, frameZ), Vector3.zero, new Vector3(.05f, slabH - .02f, .03f), darkStone, false);
+            // Side columns with a capital and a foot.
+            float colX = side * (slabW * .5f + .09f);
+            Part(PrimitiveType.Cylinder, root, "Column", new Vector3(colX, plinthH + slabH * .45f, .02f), Vector3.zero, new Vector3(.13f, slabH * .45f, .13f), stone, false);
+            Part(PrimitiveType.Cube, root, "Column foot", new Vector3(colX, plinthH + .05f, .02f), Vector3.zero, new Vector3(.2f, .1f, .2f), darkStone, false);
+            Part(PrimitiveType.Cube, root, "Column capital", new Vector3(colX, plinthH + slabH * .9f + .04f, .02f), Vector3.zero, new Vector3(.21f, .08f, .21f), darkStone, false);
+            Part(PrimitiveType.Sphere, root, "Column knob", new Vector3(colX, plinthH + slabH * .9f + .13f, .02f), Vector3.zero, new Vector3(.13f, .11f, .13f), bronze, false);
+        }
+        Part(PrimitiveType.Cube, root, "Frame bottom", new Vector3(0f, faceBottom, frameZ), Vector3.zero, new Vector3(slabW - .02f, .05f, .03f), darkStone, false);
+        Part(PrimitiveType.Cube, root, "Frame top", new Vector3(0f, faceTop, frameZ), Vector3.zero, new Vector3(slabW - .02f, .05f, .03f), darkStone, false);
+        Part(PrimitiveType.Cylinder, root, "Arch band", new Vector3(0f, plinthH + slabH, .012f), new Vector3(90f, 0f, 0f), new Vector3(slabW + .05f, slabD * .5f - .02f, slabW * .34f), darkStone, false);
+        // Bronze flower crest on top: four petals around a gem, the four flowers of this zone.
+        Vector3 crest = new Vector3(0f, plinthH + slabH + slabW * .16f + .1f, 0f);
+        Part(PrimitiveType.Cylinder, root, "Crest stem", crest - new Vector3(0f, .07f, 0f), Vector3.zero, new Vector3(.08f, .06f, .08f), bronze, false);
+        for (int k = 0; k < channels.Length; k++)
+        {
+            float ang = (k + .5f) * 360f / Mathf.Max(1, channels.Length);
+            Vector3 dir = Quaternion.Euler(0f, 0f, ang) * Vector3.up;
+            var petalMat = Mat("Q1 Hint Tablet Petal", channels[k] != null ? Color.Lerp(channels[k].color, new Color(.62f, .45f, .22f), .55f) : new Color(.62f, .45f, .22f), .35f);
+            Part(PrimitiveType.Sphere, root, "Crest petal", crest + dir * .11f, new Vector3(0f, 0f, ang), new Vector3(.1f, .19f, .06f), petalMat, false);
+        }
+        Part(PrimitiveType.Sphere, root, "Crest heart", crest + new Vector3(0f, 0f, .02f), Vector3.zero, new Vector3(.09f, .09f, .07f), bronze, false);
+        // Moss clumps and a few small flowers in the four colours around the foot.
+        (Vector3 pos, Vector3 size)[] mossClumps =
+        {
+            (new Vector3(-.78f, .15f, .36f), new Vector3(.4f, .12f, .3f)), (new Vector3(.86f, .15f, -.3f), new Vector3(.3f, .1f, .35f)),
+            (new Vector3(-.42f, plinthH + slabH + .1f, .02f), new Vector3(.3f, .08f, .2f)), (new Vector3(.62f, plinthH + .05f, .3f), new Vector3(.22f, .07f, .14f)),
+            (new Vector3(-.62f, plinthH + .6f, .14f), new Vector3(.05f, .3f, .1f)),
+        };
+        foreach (var (pos, size) in mossClumps) Part(PrimitiveType.Sphere, root, "Moss", pos, Vector3.zero, size, moss, false);
+        for (int k = 0; k < channels.Length; k++)
+        {
+            if (channels[k] == null) continue;
+            float x = -.75f + k * .5f + (k % 2 == 0 ? .06f : -.04f), z = .58f + (k % 2) * .09f;
+            Part(PrimitiveType.Cylinder, root, "Flower stem", new Vector3(x, .08f, z), Vector3.zero, new Vector3(.02f, .08f, .02f), moss, false);
+            var flowerMat = Mat("Q1 Hint Tablet Flower", channels[k].color, .3f);
+            Part(PrimitiveType.Sphere, root, "Little flower", new Vector3(x, .17f, z), Vector3.zero, new Vector3(.11f, .05f, .11f), flowerMat, false);
+        }
 
-        var texture = string.IsNullOrEmpty(hintTabletTexture) ? null : Resources.Load<Texture2D>(hintTabletTexture);
+        tabletBase = string.IsNullOrEmpty(hintTabletTexture) ? null : Resources.Load<Texture2D>(hintTabletTexture);
+        tabletLines = string.IsNullOrEmpty(hintLinesTexture) ? null : Resources.Load<Texture2D>(hintLinesTexture);
+        if (tabletBase)
+        {
+            tabletFace = new Texture2D(tabletBase.width, tabletBase.height, TextureFormat.RGBA32, true) { name = "Q1 Hint Tablet Face (carved)", wrapMode = TextureWrapMode.Clamp };
+            ComposeTablet();
+        }
+        Texture2D face = tabletFace && tabletLines ? tabletFace : tabletBase;
         const float faceW = slabW - .1f, faceH = slabH - .12f;
         float faceY = plinthH + slabH * .5f;
-        if (texture)
+        if (face)
         {
             var faceMat = new Material(shader) { name = "Q1 Hint Tablet Face" };
-            faceMat.SetTexture("_BaseMap", texture); faceMat.SetTexture("_MainTex", texture);
+            faceMat.SetTexture("_BaseMap", face); faceMat.SetTexture("_MainTex", face);
             faceMat.SetColor("_BaseColor", Color.white); faceMat.SetColor("_Color", Color.white);
             faceMat.SetFloat("_Smoothness", .1f); faceMat.SetFloat("_Glossiness", .1f);
             // Quads face -Z; turn it so the carving looks out of the tablet's front (+Z).
             Part(PrimitiveType.Quad, root, "Carved hint", new Vector3(0f, faceY, slabD * .5f + .004f), new Vector3(0f, 180f, 0f), new Vector3(faceW, faceH, 1f), faceMat, false);
+            root.gameObject.AddComponent<ForestTemple.ForestZoneSign>().Setup(face, "비석", 2.6f * Mathf.Max(1f, hintTabletScale), "비석 보기", ForestTemple.ForestZoneSign.PanelStyle.Stone);
         }
         else Debug.LogWarning($"{name}: hint tablet texture Resources/{hintTabletTexture} not found; the tablet is blank.", this);
 
@@ -337,8 +476,26 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
         {
             float u = (512f + (s - (order.Length - 1) * .5f) * 190f) / 1024f, v = 1250f / 1500f;
             var local = new Vector3(-(u - .5f) * faceW, faceY + (.5f - v) * faceH, slabD * .5f + .02f); // quad is turned 180 degrees, so texture +u is local -x
+            Part(PrimitiveType.Cylinder, root, "Gem setting", local - new Vector3(0f, 0f, .012f), new Vector3(90f, 0f, 0f), new Vector3(.15f, .012f, .15f), bronze, false);
             tabletGems[s] = Part(PrimitiveType.Sphere, root, "Order gem " + (s + 1), local, Vector3.zero, new Vector3(.12f, .12f, .07f), gemMat, false);
         }
+    }
+
+    // A wrong colour: tell the players where the order is written.
+    private void OnGUI()
+    {
+        if (Event.current.type != EventType.Repaint || Time.time > wrongFlashUntil + 1.6f || !IsSpawned) return;
+        var me = MouseNetworkSession.LocalPlayer;
+        if (!me || (me.transform.position - zoneCenter).sqrMagnitude > 30f * 30f) return;
+        if (MouseSceneTransition.IsTransitioning || MouseRoomMenuView.CapturesGameplayInput) return;
+        wrongStyle ??= new GUIStyle { font = MouseUiFont.Shared, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, fontSize = 22 };
+        float fade = Mathf.Clamp01((wrongFlashUntil + 1.6f - Time.time) / .5f);
+        var r = new Rect(0f, Screen.height * .2f, Screen.width, 34f);
+        string text = "순서가 틀렸어요! 비석에 새겨진 글귀 순서대로 꽃을 깨우세요";
+        wrongStyle.normal.textColor = new Color(0f, 0f, 0f, .7f * fade);
+        GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, wrongStyle);
+        wrongStyle.normal.textColor = new Color(1f, .55f, .45f, fade);
+        GUI.Label(r, text, wrongStyle);
     }
 
     private static Renderer Part(PrimitiveType type, Transform parent, string partName, Vector3 localPosition, Vector3 euler, Vector3 scale, Material material, bool keepCollider)

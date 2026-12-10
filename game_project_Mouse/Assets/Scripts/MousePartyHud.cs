@@ -59,6 +59,7 @@ public sealed class MousePartyHud : MonoBehaviour
     private void Update()
     {
         if (!partyRoot || rows == null || !artwork) return;
+        if (hudCanvas && Application.isPlaying) hudCanvas.enabled = !CutsceneUi.Hidden;
         partyRoot.anchoredPosition = offset;
         if (Application.isPlaying) RefreshEquipmentControls();
         if (Application.isPlaying && Time.unscaledTime < nextRefresh) return;

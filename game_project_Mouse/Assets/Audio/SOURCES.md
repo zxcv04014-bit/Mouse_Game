@@ -36,6 +36,7 @@ Same notes: all CC0 Freesound, HQ previews.
 | SFX/SFX_MedusaDeath.wav | https://freesound.org/people/gpag1/sounds/391552/ + https://freesound.org/people/craigsmith/sounds/437957/ + https://freesound.org/people/iwanPlays/sounds/567249/ | gpag1, craigsmith, iwanPlays | preview | first scream + long hiss + rock fall |
 | SFX/SFX_StoneDoorOpen.wav | https://freesound.org/people/PostProdDog/sounds/578490/ | PostProdDog | preview | 2.25 s of the door motion |
 | SFX/SFX_TempleDoorOpen.wav | https://freesound.org/people/Schlaudio/sounds/581371/ | Schlaudio | preview | 0.2-5.0 s, fade-out, normalized (ForestTempleDoor, Medusa temple grand door) |
+| SFX/SFX_HammerSwing.wav | https://freesound.org/people/Sadiquecat/sounds/855705/ | Sadiquecat | preview | "Whoosh - Big stick", 0.08-0.75 s, high-pass, normalized (NetworkMousePlayer hammer swings) |
 | SFX/SFX_Victory.wav | https://freesound.org/people/el_boss/sounds/677858/ | el_boss | preview | leading silence trimmed |
 
 ## Lobby and menus

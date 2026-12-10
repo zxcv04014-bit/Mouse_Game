@@ -4200,6 +4200,9 @@ MonoBehaviour:
   swordSwingSound: {fileID: 8300000, guid: 57a23e4f47905470992a788b2a6639f1, type: 3}
   swordSwingVolume: 0.7
   swordSwingPitch: {x: 0.95, y: 1.08}
+  hammerSwingSound: {fileID: 8300000, guid: 165163f7948d4d4497b4bc4c8e25737e, type: 3}
+  hammerSwingVolume: 0.75
+  hammerSwingPitch: {x: 0.95, y: 1.05}
   hammerSlashEffect: {fileID: 2621086307623374857, guid: 872cf4e53187ab24887de51cda6c7323, type: 3}
   hammerTrailStart: {fileID: 4659748211858891484}
   hammerTrailEnd: {fileID: 7709365336268226540}

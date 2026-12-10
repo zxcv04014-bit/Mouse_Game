@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ForestTemple
 {
     [RequireComponent(typeof(MouseHealth), typeof(NetworkObject))]
-    public sealed class MedusaGazeEncounter : NetworkBehaviour
+    public sealed partial class MedusaGazeEncounter : NetworkBehaviour
     {
         private enum Phase : byte { Waiting, Bind, Tail, MassGaze, Recovery, Defeated, Roam }
         [SerializeField] private Transform eye;
@@ -17,6 +17,24 @@ namespace ForestTemple
         [SerializeField] private float tailRadius = 5.5f;
         [Tooltip("근접 할퀴기 (가까이 붙은 플레이어에게 ClawStrike). 끄면 머리카락 묶기만 사용")]
         [SerializeField] private bool clawAttackEnabled = true;
+
+        [Header("Team lives")]
+        [Tooltip("파티 전체가 공유하는 목숨 수. 누가 쓰러지든 하나씩 줄고, 다 쓰면 전멸: 메두사와 파티가 처음 상태로 돌아가 다시 도전. 0 = 무제한")]
+        [SerializeField, Min(0)] private int teamLives = 5;
+        private readonly NetworkVariable<byte> livesUsed = new NetworkVariable<byte>();
+        private readonly NetworkVariable<double> wipeStarted = new NetworkVariable<double>(-1);
+        private readonly System.Collections.Generic.HashSet<ulong> downed = new System.Collections.Generic.HashSet<ulong>();
+        private const double WipeResetAt = 2.2, WipeEndAt = 4.2;
+        private bool wipeResetDone;
+        private Vector3 homePosition;
+        private Quaternion homeFacing;
+        private string faintText;
+        private float faintShownAt = -10f;
+        private GUIStyle faintStyle;
+        // MouseHealth's own respawn (full hearts, spawn point, unpetrify); private in the team's script.
+        private static readonly System.Reflection.MethodInfo RespawnNow = typeof(MouseHealth).GetMethod("Respawn",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, System.Type.EmptyTypes, null);
+        public int LivesLeft => teamLives <= 0 ? -1 : Mathf.Max(0, teamLives - livesUsed.Value);
 
         [Header("Phase 2 - Rage")]
         [Tooltip("체력이 이 값 이하로 떨어지면 분노(2페이즈)")]
@@ -47,6 +65,11 @@ namespace ForestTemple
         private readonly NetworkVariable<Vector3> serpentPosition = new NetworkVariable<Vector3>();
         private readonly NetworkVariable<Vector3> serpentHeading = new NetworkVariable<Vector3>();
         private readonly NetworkVariable<bool> serpentCaught = new NetworkVariable<bool>();
+        // The mouse the serpent grabbed: it is dragged to Medusa, so the serpent follows it while the bind holds.
+        private readonly NetworkVariable<ulong> serpentTarget = new NetworkVariable<ulong>(ulong.MaxValue);
+        private double serpentReleasedAt = -1;
+        private double serpentShownFor = -2;
+        private Vector3? lastSerpentFollow;
         private readonly NetworkVariable<int> charges = new NetworkVariable<int>();
         private readonly NetworkVariable<Vector3> attackPoint = new NetworkVariable<Vector3>();
         [SerializeField] private MedusaArenaLayout arena;
@@ -189,12 +212,18 @@ namespace ForestTemple
                 }
             }
             if (serpentVisual) serpentRenderer = serpentVisual.GetComponent<MeshRenderer>();
+            if (!GetComponent<MedusaHitboxes>()) gameObject.AddComponent<MedusaHitboxes>();
+            if (!GetComponent<CameraPassThrough>()) gameObject.AddComponent<CameraPassThrough>();
+            Instance = this;
             CreateAttackFill();
             if (!clawSlashEffect) clawSlashEffect = Resources.Load<GameObject>("MedusaFx/MedusaClawSlash");
             // Compile the slash's VFX shaders before the fight so the first strike is not skipped.
             if (clawSlashEffect && IsClient) StartCoroutine(WeaponSlashWarmup.Prepare(transform, clawSlashEffect));
             floorHeight = transform.position.y - .53f;
             if (escapeExit) escapeExit.enabled = false;
+            homePosition = transform.position;
+            homeFacing = facing ? facing.rotation : transform.rotation;
+            SetupOutro();
             if (IsServer)
             {
                 bossPosition.Value = transform.position;
@@ -208,7 +237,9 @@ namespace ForestTemple
             if (!IsSpawned) return;
             if (IsServer) Tick(NetworkManager.ServerTime.Time);
             UpdateDamageTrail();
-            if (!IsServer)
+            UpdatePlayerPassThrough();
+            if (OutroStarted) UpdateOutro();
+            else if (!IsServer)
                 transform.position = Vector3.MoveTowards(transform.position, bossPosition.Value, Time.deltaTime * 5f);
             Phase active = (Phase)phase.Value;
             if (active != lastVisualPhase)
@@ -222,7 +253,7 @@ namespace ForestTemple
                     : active == Phase.Bind ? "HairBind"
                     : active == Phase.Roam ? "Move"
                     : active == Phase.Tail ? "Strike"
-                    : active == Phase.Defeated ? "Death" : "Idle";
+                    : active == Phase.Defeated ? "Hit" : "Idle";
                 // Attacks start from the time already elapsed on the server, so a late phase update on a client
                 // still lands the swipe on the moment the circle fills.
                 float offset = 0f;
@@ -230,6 +261,7 @@ namespace ForestTemple
                     offset = Mathf.Max(0f, (float)(NetworkManager.ServerTime.Time - (attackEnds.Value - ClawImpactTime)));
                 if (active != Phase.Recovery && animator && animator.HasState(0, Animator.StringToHash("Base Layer." + state)))
                     animator.CrossFadeInFixedTime("Base Layer." + state, .08f, 0, offset);
+                if (active == Phase.Defeated) hitClipUntil = Time.time + .6f;
             }
             UpdateSerpentVisual();
             UpdateClawSlash();
@@ -265,8 +297,8 @@ namespace ForestTemple
                 introEyeRenderer.SetPropertyBlock(introEyeGlow, introEyeMaterialIndex);
             }
             UpdateEyeLight(active);
-            if (escapeExit) escapeExit.enabled = active == Phase.Defeated;
-            if (facing && heading.Value.sqrMagnitude > .1f)
+            if (escapeExit) escapeExit.enabled = active == Phase.Defeated && !IsOutroPlaying;
+            if (facing && heading.Value.sqrMagnitude > .1f && !OutroStarted)
                 facing.rotation = Quaternion.RotateTowards(facing.rotation, Quaternion.LookRotation(heading.Value), 150f * Time.deltaTime);
             if (!targeted) return;
 
@@ -505,12 +537,14 @@ namespace ForestTemple
                 endsAt = now + 2f;
             }
             Phase active = (Phase)phase.Value;
-            if (active == Phase.Defeated) return;
+            if (active == Phase.Defeated) { ServerKeepDefeated(); return; }
             if (health.IsDead)
             {
                 phase.Value = (byte)Phase.Defeated;
+                ServerBeginOutro(now);
                 return;
             }
+            if (ServerTeamLives(now)) return;
             // Phase 2: she only takes damage while recovering, so the threshold is crossed there. Interrupt it with an
             // invulnerable roar, then keep the current eye charges (the gaze needs fewer from now on).
             if (!Enraged && health.CurrentHearts <= rageHearts && active != Phase.MassGaze)
@@ -573,6 +607,7 @@ namespace ForestTemple
                     serpentPosition.Value = bindPosition;
                     serpentHeading.Value = heading.Value;
                     serpentCaught.Value = landed;
+                    serpentTarget.Value = caught.Count > 0 ? caught[0].NetworkObjectId : ulong.MaxValue;
                     serpentStarted.Value = now;
                 }
                 if (landed) charges.Value = Mathf.Min(GazeCharges, charges.Value + 1);
@@ -759,8 +794,37 @@ namespace ForestTemple
             }
             stuckTime = 0f;
             if (roaming) heading.Value = bestStep.normalized;
-            transform.position = position + bestStep;
+            Vector3 next = position + bestStep;
+            next.y = GroundedHeight(next, position.y);
+            transform.position = next;
+            floorHeight = next.y - .53f;
             bossPosition.Value = transform.position;
+        }
+
+        // She walks on the floor: keeps the spawn's height above the ground under her (the dais and the arena floor
+        // differ by ~0.6 m), eased so stepping off the dais is a short slide, not a pop.
+        private float groundOffset = float.NaN;
+        private readonly RaycastHit[] groundHits = new RaycastHit[8];
+
+        private float GroundBelow(Vector3 at, float fallback)
+        {
+            int count = Physics.RaycastNonAlloc(at + Vector3.up * 2.5f, Vector3.down, groundHits, 8f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = groundHits[i];
+                if (hit.transform.IsChildOf(transform) || hit.collider.GetComponentInParent<NetworkMousePlayer>()) continue;
+                if (hit.point.y > at.y + 1.2f) continue; // ceilings, overhangs, mirrors' tops
+                if (hit.point.y > best) best = hit.point.y;
+            }
+            return float.IsNegativeInfinity(best) ? fallback : best;
+        }
+
+        private float GroundedHeight(Vector3 at, float currentY)
+        {
+            if (float.IsNaN(groundOffset)) groundOffset = Mathf.Clamp(currentY - GroundBelow(at, currentY), -.2f, .2f);
+            float target = GroundBelow(at, currentY - groundOffset) + groundOffset;
+            return Mathf.MoveTowards(currentY, target, Time.deltaTime * 2.5f);
         }
 
         private Vector3 BodyAxis()
@@ -802,7 +866,7 @@ namespace ForestTemple
             if (active == Phase.Defeated)
             {
                 GameSfx.PlayAt(deathSound, transform.position + Vector3.up, deathVolume, 1f, 6f, 50f);
-                victoryAt = Time.time + victoryDelay;
+                victoryAt = Time.time + Mathf.Max(victoryDelay, OutroLength - OutroTime + .3f);
             }
         }
 
@@ -859,19 +923,110 @@ namespace ForestTemple
         {
             if (!serpentRenderer || serpentFrames == null || serpentFrames.Length == 0) return;
             double elapsed = NetworkManager.ServerTime.Time - serpentStarted.Value;
-            double hold = serpentCaught.Value ? 1.25 : 0d;
+            if (serpentShownFor != serpentStarted.Value) { serpentShownFor = serpentStarted.Value; serpentReleasedAt = -1; lastSerpentFollow = null; }
+            // Caught: hold the grab pose on the mouse for as long as the hair holds it (pull + claw, or until a
+            // teammate breaks it), then let go. The old fixed 1.25 s hold remains as the fallback.
+            NetworkMousePlayer held = null;
+            if (serpentCaught.Value && serpentTarget.Value != ulong.MaxValue &&
+                NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(serpentTarget.Value, out var heldObject))
+                heldObject.TryGetComponent(out held);
+            double hold = 0d;
+            if (serpentCaught.Value)
+            {
+                bool holding = held ? held.IsMedusaBoundNow || elapsed < .38 : elapsed < .38 + 1.25;
+                if (!holding && serpentReleasedAt < 0) serpentReleasedAt = Mathf.Max(.38f, (float)elapsed);
+                hold = serpentReleasedAt < 0 ? double.MaxValue / 4 : serpentReleasedAt - .38;
+            }
             bool visible = phase.Value != (byte)Phase.Defeated && serpentStarted.Value >= 0 && elapsed >= 0 && elapsed < 1.6 + hold;
             serpentRenderer.enabled = visible;
             if (!visible) return;
             double clipTime = elapsed <= .38 ? elapsed : elapsed < .38 + hold ? .38 : elapsed - hold;
+            Vector3 serpentAt = serpentPosition.Value;
+            if (held && (serpentReleasedAt < 0 || elapsed < serpentReleasedAt + .05)) lastSerpentFollow = held.transform.position;
+            if (held && lastSerpentFollow.HasValue) serpentAt = new Vector3(lastSerpentFollow.Value.x, serpentAt.y, lastSerpentFollow.Value.z);
             int frame = Mathf.Clamp(Mathf.FloorToInt((float)clipTime * 15f), 0, serpentFrames.Length - 1);
             if (serpentVisual.sharedMesh != serpentFrames[frame]) serpentVisual.sharedMesh = serpentFrames[frame];
             Vector3 direction = serpentHeading.Value.sqrMagnitude > .1f ? serpentHeading.Value : Vector3.back;
-            serpentVisual.transform.SetPositionAndRotation(serpentPosition.Value, Quaternion.LookRotation(direction) * Quaternion.Euler(-90f, 0f, 0f));
+            serpentVisual.transform.SetPositionAndRotation(serpentAt, Quaternion.LookRotation(direction) * Quaternion.Euler(-90f, 0f, 0f));
         }
 
         private float HealthFraction() => (Phase)phase.Value == Phase.Defeated ? 0f
             : Mathf.Clamp01((float)health.CurrentHearts / Mathf.Max(1, health.MaximumHearts));
+
+        // ---------- Hit reaction (every client) ----------
+        // Always: a short flinch of the whole model (lean back and a small twist) and a red flash on her body.
+        // When she is not in the middle of an attack (idle, recovering), the Hit clip also plays, then the phase's own
+        // clip comes back.
+        private float flinchStart = -1f, hitClipUntil = -1f;
+        private float flinchSide = 1f;
+        private Quaternion modelRest;
+        private bool modelRestKnown;
+        private MaterialPropertyBlock bodyFlash;
+        private int bodyMaterialIndex = -1;
+        private SkinnedMeshRenderer bodySkin;
+
+        private void PlayHitReaction()
+        {
+            flinchStart = Time.time;
+            flinchSide = Random.value < .5f ? -1f : 1f;
+            Phase active = (Phase)phase.Value;
+            bool busy = active == Phase.Bind || active == Phase.Tail || active == Phase.MassGaze || active == Phase.Defeated
+                || introPosePlaying;
+            if (!busy && animator && animator.HasState(0, Animator.StringToHash("Base Layer.Hit")))
+            {
+                animator.CrossFadeInFixedTime("Base Layer.Hit", .05f, 0, 0f);
+                hitClipUntil = Time.time + .5f;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!IsSpawned || !animator) return;
+            if (hitClipUntil > 0f && Time.time >= hitClipUntil)
+            {
+                // Back to the clip of whatever phase she is in now.
+                hitClipUntil = -1f;
+                Phase active = (Phase)phase.Value;
+                string state = active == Phase.Roam || active == Phase.Defeated ? "Move" : "Idle";
+                if (active != Phase.Bind && active != Phase.Tail && active != Phase.MassGaze
+                    && animator.HasState(0, Animator.StringToHash("Base Layer." + state)))
+                    animator.CrossFadeInFixedTime("Base Layer." + state, .2f);
+            }
+            var model = animator.transform;
+            if (!modelRestKnown) { modelRest = model.localRotation; modelRestKnown = true; }
+            float t = flinchStart < 0f ? 1f : (Time.time - flinchStart) / .45f;
+            if (t < 1f)
+            {
+                // Quick snap back (first 15%), then a damped settle.
+                float k = t < .15f ? t / .15f : Mathf.Exp(-(t - .15f) * 6f) * Mathf.Cos((t - .15f) * 14f);
+                model.localRotation = modelRest * Quaternion.Euler(-9f * k, 6f * flinchSide * k, 3f * flinchSide * k);
+            }
+            else if (flinchStart >= 0f) { model.localRotation = modelRest; flinchStart = -1f; }
+            UpdateBodyFlash(t);
+            UpdateCameraFade();
+            UpdateTailWave();
+        }
+
+        private void UpdateBodyFlash(float t)
+        {
+            if (bodyMaterialIndex == -2) return;
+            if (bodyMaterialIndex == -1)
+            {
+                bodySkin = animator.GetComponentInChildren<SkinnedMeshRenderer>();
+                var materials = bodySkin ? bodySkin.sharedMaterials : null;
+                bodyMaterialIndex = -2;
+                if (materials != null)
+                    for (int i = 0; i < materials.Length; i++)
+                        if (materials[i] && materials[i].name.StartsWith("MedusaBoss_Body")) { bodyMaterialIndex = i; break; }
+                if (bodyMaterialIndex < 0) return;
+                bodyFlash = new MaterialPropertyBlock();
+                bodySkin.sharedMaterials[bodyMaterialIndex].EnableKeyword("_EMISSION");
+            }
+            float flash = t < 1f ? Mathf.Pow(1f - t, 2f) : 0f;
+            bodySkin.GetPropertyBlock(bodyFlash, bodyMaterialIndex);
+            bodyFlash.SetColor(EyeEmission, new Color(1f, .25f, .18f) * (1.6f * flash));
+            bodySkin.SetPropertyBlock(bodyFlash, bodyMaterialIndex);
+        }
 
         // White "delayed damage" layer: holds after each hit, then drains toward current HP.
         private void UpdateDamageTrail()
@@ -886,8 +1041,10 @@ namespace ForestTemple
             }
             else if (current < lastHealthFraction)
             {
-                // New hit (also during the delay): restart the delay.
+                // New hit (also during the delay): restart the delay, flinch, and shake the HP plate.
                 trailDrainAt = now + damageTrailDelay;
+                hudHitUntil = now + .35f;
+                if (current > 0f) PlayHitReaction();
                 if (current > 0f && now >= nextHurtSound && hurtSounds != null && hurtSounds.Length > 0)
                 {
                     nextHurtSound = now + .3f;
@@ -937,6 +1094,127 @@ namespace ForestTemple
             caught.Clear();
         }
 
+        // ---------- Team lives and wipe (server counts, every client shows) ----------
+        // Returns true while a wipe is running (the fight is paused under the black screen).
+        private bool ServerTeamLives(double now)
+        {
+            if (wipeStarted.Value >= 0)
+            {
+                double since = now - wipeStarted.Value;
+                if (!wipeResetDone && since >= WipeResetAt) { wipeResetDone = true; ServerResetAfterWipe(now); }
+                if (since >= WipeEndAt)
+                {
+                    wipeStarted.Value = -1;
+                    endsAt = now + 2.5;   // a moment to get ready before her first attack
+                }
+                return true;
+            }
+            if (teamLives <= 0) return false;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (!client.PlayerObject || !client.PlayerObject.TryGetComponent(out MouseHealth hp)) continue;
+                if (!hp.IsDead) { downed.Remove(client.ClientId); continue; }
+                if (!downed.Add(client.ClientId)) continue;
+                if (livesUsed.Value < 255) livesUsed.Value++;
+                if (livesUsed.Value < teamLives) FaintRpc(client.ClientId, (byte)LivesLeft);
+            }
+            if (livesUsed.Value < teamLives) return false;
+            // Out of lives: the party is wiped. Stop everything; the reset happens once the screen is black.
+            wipeStarted.Value = now;
+            wipeResetDone = false;
+            if (pulledClaw.Value) CancelPulledClaw();
+            secondBind.Value = false;
+            phase.Value = (byte)Phase.Waiting;
+            health.Invulnerable = true;
+            return true;
+        }
+
+        private void ServerResetAfterWipe(double now)
+        {
+            if (RespawnNow != null) RespawnNow.Invoke(health, null);   // Medusa back to full hearts
+            health.Invulnerable = true;
+            rageStarted.Value = -1;
+            charges.Value = 0;
+            secondBind.Value = false;
+            pulledClaw.Value = false;
+            caught.Clear();
+            target = target2 = null;
+            attackKind.Value = (byte)Phase.Waiting;
+            transform.position = homePosition;
+            bossPosition.Value = homePosition;
+            heading.Value = Vector3.ProjectOnPlane(homeFacing * Vector3.forward, Vector3.up).normalized;
+            waypoint = 0;
+            floorHeight = homePosition.y - .53f;
+            // Every mouse stands up healed (and un-petrified) at the arena entrance.
+            foreach (var client in NetworkManager.ConnectedClientsList)
+                if (client.PlayerObject && client.PlayerObject.TryGetComponent(out MouseHealth hp) && RespawnNow != null)
+                    RespawnNow.Invoke(hp, null);
+            livesUsed.Value = 0;
+            downed.Clear();
+            phase.Value = (byte)Phase.Waiting;
+            endsAt = now + 10;
+        }
+
+        [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+        private void FaintRpc(ulong who, byte left)
+        {
+            faintText = (who == NetworkManager.LocalClientId ? "쓰러졌어요!" : "동료가 쓰러졌어요!")
+                + (left == 1 ? "   남은 목숨 1 · 한 번 더 쓰러지면 전멸" : "   남은 목숨 " + left);
+            faintShownAt = Time.unscaledTime;
+        }
+
+        // Lives row under the HP plate, the faint callout, and the wipe fade (black screen while everything resets).
+        private void DrawTeamLives(System.Func<float, float, float, float, Rect> place, float scale)
+        {
+            faintStyle ??= new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+            if (teamLives > 0)
+            {
+                int left = LivesLeft;
+                faintStyle.alignment = TextAnchor.MiddleLeft;
+                faintStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(26 * scale));
+                var label = place(900, 172, 120, 46);
+                OutlinedLabel(label, "목숨", faintStyle, new Color(.98f, .94f, .8f), new Color(0f, 0f, 0f, .85f), Mathf.Max(1f, 1.6f * scale));
+                faintStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(38 * scale));
+                float pop = Mathf.Clamp01(1f - (Time.unscaledTime - faintShownAt) / .6f);
+                for (int i = 0; i < teamLives; i++)
+                {
+                    bool alive = i < left;
+                    bool justLost = i == left && pop > 0f;
+                    var r = place(970 + i * 46, 170, 46, 50);
+                    if (justLost) r.y -= pop * 10f * scale * 2f;
+                    Color fill = alive ? new Color(1f, .34f, .34f) : justLost ? Color.Lerp(new Color(.25f, .25f, .25f), Color.white, pop) : new Color(.22f, .24f, .22f, .9f);
+                    OutlinedLabel(r, "♥", faintStyle, fill, new Color(.06f, .05f, .04f, .9f), Mathf.Max(1f, 1.6f * scale));
+                }
+            }
+            float age = Time.unscaledTime - faintShownAt;
+            if (!string.IsNullOrEmpty(faintText) && age < 2.8f)
+            {
+                float a = Mathf.Clamp01(age / .15f) * Mathf.Clamp01((2.8f - age) / .5f);
+                faintStyle.alignment = TextAnchor.MiddleCenter;
+                faintStyle.fontSize = Mathf.Max(14, Mathf.RoundToInt(30 * scale));
+                OutlinedLabel(new Rect(0f, Screen.height * .33f, Screen.width, 40f), faintText, faintStyle,
+                    new Color(1f, .5f, .45f, a), new Color(0f, 0f, 0f, .85f * a), 2f);
+            }
+        }
+
+        private void DrawWipe()
+        {
+            if (wipeStarted.Value < 0 || !IsSpawned) return;
+            float since = (float)(NetworkManager.ServerTime.Time - wipeStarted.Value);
+            float black = since < 1.6f ? since / 1.6f : since < (float)WipeEndAt - .8f ? 1f : Mathf.Clamp01(((float)WipeEndAt - since) / .8f);
+            DrawRect(new Rect(0, 0, Screen.width, Screen.height), new Color(0f, 0f, 0f, black * .96f));
+            faintStyle ??= new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
+            faintStyle.alignment = TextAnchor.MiddleCenter;
+            float ui = Mathf.Clamp(Screen.height / 900f, .7f, 1.6f);
+            float text = Mathf.Clamp01((since - .3f) / .6f) * Mathf.Clamp01(((float)WipeEndAt - .3f - since) / .6f);
+            faintStyle.fontSize = Mathf.RoundToInt(48 * ui);
+            OutlinedLabel(new Rect(0f, Screen.height * .42f, Screen.width, 60f * ui), "전멸", faintStyle,
+                new Color(1f, .35f, .28f, text), new Color(0f, 0f, 0f, text), 2f);
+            faintStyle.fontSize = Mathf.RoundToInt(22 * ui);
+            OutlinedLabel(new Rect(0f, Screen.height * .42f + 64f * ui, Screen.width, 34f * ui), "목숨을 모두 잃었어요 · 메두사와 다시 맞서요", faintStyle,
+                new Color(.95f, .9f, .8f, text), new Color(0f, 0f, 0f, text), 1.5f);
+        }
+
         private void BeginRecovery(double now, double duration)
         {
             phase.Value = (byte)Phase.Recovery;
@@ -970,13 +1248,15 @@ namespace ForestTemple
             return true;
         }
 
-        private Texture2D hudFrame;
+        private Texture2D hudFrame, hudPlate, hudGradient, hudGlow, hudIcon, hudIconEyes;
+        private float hudHitUntil;
         private Texture2D hudEyeOn;
         private Texture2D hudEyeOff;
 
         private void OnGUI()
         {
             var player = MouseNetworkSession.LocalPlayer;
+            if (CutsceneActive) return;
             if (Event.current.type != EventType.Repaint || !IsSpawned || !player ||
                 (approach && (!approach.EncounterStarted || !approach.IsInArena(player.transform.position)))) return;
             Phase active = (Phase)phase.Value;
@@ -986,47 +1266,94 @@ namespace ForestTemple
                 bossNameStyle.normal.textColor = new Color(.98f, .94f, .80f);
                 hintStyle = new GUIStyle(GUI.skin.label) { font = MouseUiFont.Shared, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
                 hudFrame = Resources.Load<Texture2D>("MedusaHud/MedusaHudFrame");
+                hudPlate = Resources.Load<Texture2D>("MedusaHud/MedusaHudPlate");
+                hudIcon = Resources.Load<Texture2D>("MedusaHud/MedusaHudIcon");
+                hudIconEyes = Resources.Load<Texture2D>("MedusaHud/MedusaHudIconEyes");
                 hudEyeOn = Resources.Load<Texture2D>("MedusaHud/MedusaEyeOn");
                 hudEyeOff = Resources.Load<Texture2D>("MedusaHud/MedusaEyeOff");
             }
 
             DrawGazeWarning(active);
 
-            float width = Mathf.Min(470f, Screen.width * .42f);
-            float scale = width / 640f;
-            float left = (Screen.width - width) * .5f;
-            const float top = 12f;
+            // Carved temple stone plate (Resources/MedusaHud/MedusaHudPlate, 1280x220): gaze-eye medallion on the left,
+            // name cartouche on top, HP groove x 238..1212 / y 98..138. Shakes and flashes on each hit.
+            float width = Mathf.Min(540f, Screen.width * .42f);
+            float scale = width / 1280f;
+            float hitT = Mathf.Clamp01((hudHitUntil - Time.unscaledTime) / .35f);
+            float shake = hitT * hitT * 5f;
+            float left = (Screen.width - width) * .5f + Mathf.Sin(Time.unscaledTime * 70f) * shake;
+            float top = 8f + Mathf.Cos(Time.unscaledTime * 55f) * shake * .5f;
             Rect Place(float x, float y, float w, float h) =>
                 new Rect(left + x * scale, top + y * scale, w * scale, h * scale);
 
-            if (hudFrame) GUI.DrawTexture(Place(0, 0, 640, 100), hudFrame);
-            bossNameStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(22 * scale));
-            GUI.Label(Place(120, 19, 400, 29), $"메두사{(Enraged ? " (분노)" : "")}  {health.CurrentHearts}/{health.MaximumHearts}", bossNameStyle);
+            if (hudPlate) GUI.DrawTexture(Place(0, 0, 1280, 220), hudPlate);
+            else if (hudFrame) GUI.DrawTexture(Place(0, 30, 1280, 200), hudFrame);
+            bossNameStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(34 * scale));
+            string bossName = Enraged ? "메두사 · 분노" : "메두사";
+            OutlinedLabel(Place(560, 16, 360, 40), bossName, bossNameStyle,
+                Enraged ? new Color(1f, .62f, .52f) : new Color(.98f, .94f, .80f), new Color(.08f, .1f, .07f, .95f), Mathf.Max(1f, 2.4f * scale));
 
             float fraction = HealthFraction();
-            const int segments = 10;
-            const float segmentWidth = 49.8f;
-            // Delayed white layer first, so the colored bar is drawn on top of it.
             float trail = Mathf.Max(fraction, trailFraction);
-            for (int i = 0; i < segments; i++)
+            const float barX = 238f, barY = 98f, barW = 974f, barH = 40f;
+            // Delayed damage: a pale gold layer that holds, then drains toward the real HP.
+            if (trail > 0f) DrawRect(Place(barX, barY, barW * trail, barH), new Color(1f, .93f, .72f, .9f));
+            if (fraction > 0f)
             {
-                float fill = Mathf.Clamp01(trail * segments - i) * (segmentWidth - 2f);
-                if (fill <= 0f) break;
-                DrawRect(Place(72f + i * segmentWidth, 55, fill, 16), damageTrailColor);
+                var fill = Place(barX, barY, barW * fraction, barH);
+                if (!hudGradient) hudGradient = MakeGradient();
+                GUI.color = Enraged ? new Color(1f, .42f, .32f) : new Color(.55f, 1f, .7f);
+                GUI.DrawTexture(fill, hudGradient);
+                // A slow sheen running along the bar.
+                float sweep = Mathf.Repeat(Time.unscaledTime * .35f, 1.6f) - .3f;
+                var sheenRect = Place(barX + barW * sweep, barY, 90f, barH);
+                if (sheenRect.x < fill.xMax && sheenRect.xMax > fill.x)
+                {
+                    float x0 = Mathf.Max(sheenRect.x, fill.x), x1 = Mathf.Min(sheenRect.xMax, fill.xMax);
+                    GUI.color = new Color(1f, 1f, 1f, .18f);
+                    GUI.DrawTexture(new Rect(x0, fill.y, x1 - x0, fill.height * .55f), Texture2D.whiteTexture);
+                }
+                GUI.color = new Color(1f, 1f, 1f, .5f * hitT);   // white flash on hit
+                GUI.DrawTexture(fill, Texture2D.whiteTexture);
+                GUI.color = Color.white;
             }
-            for (int i = 0; i < segments; i++)
-            {
-                float fill = Mathf.Clamp01(fraction * segments - i) * (segmentWidth - 2f);
-                if (fill <= 0f) break;
-                float x = 72f + i * segmentWidth;
-                DrawRect(Place(x, 55, fill, 16), new Color(.14f, .54f, .37f));
-                DrawRect(Place(x, 55, fill, 4), new Color(.44f, .83f, .62f));
-            }
+            // Carved segment notches over the bar (every 10%).
+            for (int i = 1; i < 10; i++) DrawRect(Place(barX + barW * i / 10f - 1.5f, barY, 3f, barH), new Color(.05f, .07f, .05f, .55f));
+            bossNameStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(24 * scale));
+            var hearts = Place(barX, barY, barW - 14f, barH);
+            var prevAlign = bossNameStyle.alignment;
+            bossNameStyle.alignment = TextAnchor.MiddleRight;
+            OutlinedLabel(hearts, $"{health.CurrentHearts} / {health.MaximumHearts}", bossNameStyle, new Color(1f, .97f, .88f), new Color(0f, 0f, 0f, .85f), Mathf.Max(1f, 1.6f * scale));
+            bossNameStyle.alignment = prevAlign;
 
+            // Medallion eye: glows brighter with each gaze charge, pulses green when the petrifying gaze is ready.
+            float charge = GazeCharges > 0 ? Mathf.Clamp01((float)charges.Value / GazeCharges) : 0f;
+            bool ready = charges.Value >= GazeCharges || active == Phase.MassGaze;
+            float glowPulse = ready ? .65f + .35f * Mathf.Sin(Time.unscaledTime * 8f) : 1f;
+            Color eyeColor = Enraged ? rageEyeColor : GazeColor;
+            if (hudIcon)
+            {
+                // Bronze Medusa medallion (Resources/MedusaHud/MedusaHudIcon); her eyes light up with the gaze charge.
+                var iconRect = Place(114 - 61, 110 - 61, 122, 122);
+                GUI.DrawTexture(iconRect, hudIcon);
+                if (hudIconEyes)
+                {
+                    GUI.color = new Color(eyeColor.r, eyeColor.g, eyeColor.b, (.12f + .88f * charge) * glowPulse);
+                    GUI.DrawTexture(iconRect, hudIconEyes);
+                }
+            }
+            else
+            {
+                if (!hudGlow) hudGlow = MakeGlow();
+                GUI.color = new Color(eyeColor.r, eyeColor.g, eyeColor.b, (.15f + .75f * charge) * glowPulse);
+                GUI.DrawTexture(Place(114 - 60, 110 - 46, 120, 92), hudGlow);
+            }
+            GUI.color = Color.white;
             for (int i = 0; i < GazeCharges; i++)
             {
                 var eyeTexture = i < charges.Value ? hudEyeOn : hudEyeOff;
-                if (eyeTexture) GUI.DrawTexture(Place(248 + i * 50, 85, 44, 23), eyeTexture);
+                float ex = 640f - GazeCharges * 50f + i * 100f;
+                if (eyeTexture) GUI.DrawTexture(Place(ex + 6f, 174, 88, 46), eyeTexture);
             }
 
             bool rageIntro = Enraged && NetworkManager.ServerTime.Time - rageStarted.Value < rageTransitionSeconds + .5;
@@ -1037,7 +1364,9 @@ namespace ForestTemple
                 : active == Phase.Tail ? "할퀴기 · 메두사에게서 떨어지세요"
                 : active == Phase.Recovery && charges.Value < GazeCharges ? "공격 기회"
                 : active == Phase.Defeated ? "메두사를 쓰러뜨렸습니다" : "";
-            DrawHint(hint, active, rageIntro, Place(0, 112, 640, 34), scale);
+            DrawHint(hint, active, rageIntro, Place(0, 226, 1280, 68), scale * 2f);
+            DrawTeamLives(Place, scale);
+            DrawWipe();
         }
 
         // Boss hint under the HP bar: big bold text on a dark plate, colored by what is coming (pulsing for dangers).
@@ -1090,6 +1419,49 @@ namespace ForestTemple
             var bar = new Rect((Screen.width - barWidth) * .5f, Screen.height * .3f, barWidth, 12f * s);
             DrawRect(bar, new Color(0f, 0f, 0f, .55f));
             DrawRect(new Rect(bar.x, bar.y, bar.width * progress, bar.height), new Color(edge.r, edge.g, edge.b, .95f));
+        }
+
+        private static void OutlinedLabel(Rect r, string text, GUIStyle style, Color fill, Color outline, float width)
+        {
+            var previous = style.normal.textColor;
+            style.normal.textColor = outline;
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI * .25f;
+                GUI.Label(new Rect(r.x + Mathf.Cos(a) * width, r.y + Mathf.Sin(a) * width, r.width, r.height), text, style);
+            }
+            style.normal.textColor = fill;
+            GUI.Label(r, text, style);
+            style.normal.textColor = previous;
+        }
+
+        // Vertical bar shading (white, tinted by GUI.color): bright top lip, body, darker bottom.
+        private static Texture2D MakeGradient()
+        {
+            var tex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < 64; y++)
+            {
+                float t = y / 63f; // 0 = bottom
+                float v = t > .82f ? 1f : Mathf.Lerp(.42f, .78f, t / .82f);
+                tex.SetPixel(0, y, new Color(v, v, v, 1f));
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D MakeGlow()
+        {
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + .5f) / size * 2f - 1f, dy = (y + .5f) / size * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+                }
+            tex.Apply();
+            return tex;
         }
 
         private static void DrawRect(Rect rect, Color color)

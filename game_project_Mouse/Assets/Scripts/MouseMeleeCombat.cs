@@ -31,6 +31,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
     private readonly HashSet<ForestTemple.ForestGuardianTarget> struckGuardianArmor = new HashSet<ForestTemple.ForestGuardianTarget>(); // bridge plaza: hammer chips guardian armour
     private readonly HashSet<ForestTemple.MedusaMirror> struckMirrors = new HashSet<ForestTemple.MedusaMirror>(); // Medusa room: any weapon turns a mirror
     private readonly HashSet<NetworkMousePlayer> struckStoneMice = new HashSet<NetworkMousePlayer>(); // gaze bridge: hammer frees stone mice
+    private bool struckShapeButton;
     private readonly Collider[] overlaps = new Collider[64];
     private readonly RaycastHit[] walls = new RaycastHit[32];
     private double Now => NetworkManager.ServerTime.Time;
@@ -46,7 +47,7 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
         opensAt = Now + seconds * (contactOverride >= 0f ? Mathf.Clamp01(contactOverride) : hammer ? hammerContact : swordContact);
         closesAt = opensAt + Mathf.Max(.10f, seconds * .12f);
         endsAt = Now + seconds; sampled = false;
-        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); struckMirrors.Clear(); pending = true;
+        struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); struckMirrors.Clear(); struckShapeButton = false; pending = true;
     }
     public void CancelStrike() { pending = false; struck.Clear(); struckPuzzleTargets.Clear(); struckCerberusWalls.Clear(); struckGazeTargets.Clear(); struckStoneMice.Clear(); struckGuardianArmor.Clear(); struckMirrors.Clear(); }
     public override void OnNetworkDespawn() => CancelStrike();
@@ -120,6 +121,19 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
             }
             if (weapon == MouseWeaponKind.Hammer)
             {
+                // Battle bridge plaza: hammering the stone button rolls a new laser shape.
+                var shapeButton = hit.GetComponentInParent<ForestTemple.ForestShapeButton>();
+                if (shapeButton && !struckShapeButton)
+                {
+                    Vector3 buttonPoint = hit.ClosestPoint(origin);
+                    Vector3 buttonDirection = Vector3.ProjectOnPlane(buttonPoint - origin, Vector3.up);
+                    if ((buttonDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, buttonDirection) <= halfAngle)
+                        && shapeButton.TryHammer(player))
+                    {
+                        struckShapeButton = true;
+                        HitEffectRpc(default, Vector3.zero, Vector3.zero, buttonPoint, -transform.forward);
+                    }
+                }
                 // Gaze bridge: hammer breaks rubble and knocks stone teammates free.
                 var gazeTarget = hit.GetComponentInParent<ForestTemple.ForestGazeTarget>();
                 if (gazeTarget && !struckGazeTargets.Contains(gazeTarget))
