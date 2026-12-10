@@ -1258,7 +1258,7 @@ MonoBehaviour:
   fightCenter: {x: 0, y: 0.24, z: -8}
   fightRadius: 32
   moveSpawnPointsInside: 1
-  baseHealth: 450
+  baseHealth: 540
   playerHealthScale:
   - 0.45
   - 0.7
@@ -1270,9 +1270,9 @@ MonoBehaviour:
   hammerFinisherDamage: {x: 6, y: 14}
   arrowDamage: {x: 2, y: 6}
   flinchDamage: 40
-  walkSpeed: 3
+  walkSpeed: 3.6
   lockedChainDrag: 0.5
-  turnSpeed: 95
+  turnSpeed: 125
   biteRange: 6.5
   biteRadius: 2.6
   biteDamage: 1
@@ -1282,12 +1282,12 @@ MonoBehaviour:
   - {x: 0.86, y: 0, z: 4.63}
   - {x: 3.71, y: 0, z: 3.17}
   comboStepSeconds: 1.45
-  comboCooldown: 12
-  roarCooldown: 18
+  comboCooldown: 8
+  roarCooldown: 11
   roarRadius: 9
   roarHitTime: 1
-  recoverSeconds: {x: 1, y: 1.6}
-  enragedRecover: 0.65
+  recoverSeconds: {x: 0.7, y: 1.2}
+  enragedRecover: 0.55
   windSeconds: 2
   winchReach: 2.6
   struggleSeconds: 8

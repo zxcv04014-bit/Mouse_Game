@@ -29,7 +29,7 @@ namespace CerberusBoss
     ///   camera shake and dust on bites, steps and the shockwave, objective line and weak-point markers.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CerberusChainEncounter : NetworkBehaviour
+    public sealed partial class CerberusChainEncounter : NetworkBehaviour
     {
         [System.Serializable]
         public class Winch
@@ -68,7 +68,7 @@ namespace CerberusBoss
         private bool moveSpawnPointsInside = true;
 
         [Header("Health (3 players; fewer players scale it down like co-op games do)")]
-        [SerializeField, Min(1)] private int baseHealth = 450;
+        [SerializeField, Min(1)] private int baseHealth = 540;
         [SerializeField] private float[] playerHealthScale = { .45f, .7f, 1f };
         [SerializeField, Range(.1f, .95f), Tooltip("Collapse once when HP falls to this fraction.")] private float collapseAt = 2f / 3f;
         [SerializeField, Min(1f)] private float downSeconds = 10f;
@@ -81,9 +81,9 @@ namespace CerberusBoss
         [SerializeField, Min(0f), Tooltip("Head damage that makes that head flinch (3 players; scaled like HP).")] private float flinchDamage = 40f;
 
         [Header("AI")]
-        [SerializeField, Min(.5f)] private float walkSpeed = 3f;
+        [SerializeField, Min(.5f)] private float walkSpeed = 3.6f;
         [SerializeField, Range(.1f, 1f), Tooltip("Speed while dragging a chain whose winch is already locked.")] private float lockedChainDrag = .5f;
-        [SerializeField, Min(10f)] private float turnSpeed = 95f;
+        [SerializeField, Min(10f)] private float turnSpeed = 125f;
         [SerializeField, Min(2f)] private float biteRange = 6.5f;
         [SerializeField, Min(.5f)] private float biteRadius = 2.6f;
         [SerializeField, Min(0)] private int biteDamage = 1;
@@ -91,26 +91,32 @@ namespace CerberusBoss
         [SerializeField, Tooltip("Bite impact points in boss space (left, middle, right head), from the bite animations.")]
         private Vector3[] biteOffsets = { new Vector3(-1.74f, 0f, 3.27f), new Vector3(.86f, 0f, 4.63f), new Vector3(3.71f, 0f, 3.17f) };
         [SerializeField, Min(.5f)] private float comboStepSeconds = 1.45f;
-        [SerializeField, Min(1f)] private float comboCooldown = 12f;
-        [SerializeField, Min(1f)] private float roarCooldown = 18f;
+        [SerializeField, Min(1f)] private float comboCooldown = 8f;
+        [SerializeField, Min(1f)] private float roarCooldown = 11f;
         [SerializeField, Min(2f)] private float roarRadius = 9f;
         [SerializeField] private float roarHitTime = 1f;
-        [SerializeField] private Vector2 recoverSeconds = new Vector2(1f, 1.6f);
-        [SerializeField, Range(.3f, 1f), Tooltip("Recovery time multiplier after the boss gets up (enraged).")] private float enragedRecover = .65f;
+        [SerializeField, Min(0), Tooltip("Hearts the roar takes (it also blasts mice away). Enraged: enragedRoarDamage.")] private int roarDamage = 1;
+        [SerializeField, Range(0f, 1f), Tooltip("Chance it roars (when the roar is ready) at mice hiding beside or behind it instead of turning round.")]
+        private float flankRoarChance = .75f;
+        [SerializeField] private Vector2 recoverSeconds = new Vector2(.7f, 1.2f);
+        [SerializeField, Range(.3f, 1f), Tooltip("Recovery time multiplier after the boss gets up (enraged).")] private float enragedRecover = .55f;
 
         [Header("Enraged (after it gets up from the collapse)")]
         [SerializeField, Range(1f, 1.6f), Tooltip("Animation and attack speed while enraged and fighting (wind-ups get shorter too).")]
-        private float enragedTempo = 1.25f;
+        private float enragedTempo = 1.35f;
         [SerializeField, Min(0)] private int enragedBiteDamage = 2;
         [SerializeField, Range(3, 7), Tooltip("Bites in one combo while enraged (sweeps back and forth over the heads).")] private int enragedComboBites = 5;
-        [SerializeField, Min(1f)] private float enragedComboCooldown = 7f;
-        [SerializeField, Min(1f)] private float enragedRoarCooldown = 10f;
-        [SerializeField, Min(0), Tooltip("The roar hurts too while enraged (and reaches 25% farther).")] private int enragedRoarDamage = 1;
+        [SerializeField, Min(1f)] private float enragedComboCooldown = 5f;
+        [SerializeField, Min(1f)] private float enragedRoarCooldown = 7f;
+        [SerializeField, Min(0), Tooltip("Roar damage while enraged (it also reaches 25% farther).")] private int enragedRoarDamage = 2;
         [SerializeField, Range(1f, 2.5f), Tooltip("Glowing eyes and boss lights brighter by this factor while enraged.")] private float enragedGlow = 1.9f;
         [SerializeField, Min(2f), Tooltip("Hellfire: every this many seconds a fire burst erupts under every mouse (after a ground warning).")]
-        private float hellfireEvery = 9f;
-        [SerializeField, Min(.3f)] private float hellfireWarn = 1.3f;
-        [SerializeField, Min(.5f)] private float hellfireRadius = 2.3f;
+        private float hellfireEvery = 6f;
+        [SerializeField, Min(.3f)] private float hellfireWarn = 1.1f;
+        [SerializeField, Min(.5f)] private float hellfireRadius = 2.5f;
+        [SerializeField, Tooltip("A second burst where each running mouse is heading (so running straight on is not enough).")]
+        private bool hellfireLead = true;
+        [SerializeField, Range(1f, 2f), Tooltip("Walking speed multiplier while enraged.")] private float enragedWalk = 1.5f;
         [SerializeField, Min(0)] private int hellfireDamage = 1;
 
         [Header("Winch tuning")]
@@ -176,7 +182,7 @@ namespace CerberusBoss
         public bool HasResults { get; private set; }
 
         // ---- server ----
-        private enum Act { None, Recover, Chase, Turn, Bite, Combo, Roar, Flinch }
+        private enum Act { None, Recover, Chase, Turn, Bite, Combo, Roar, Flinch, Breath, Fireball, Charge }
         private Act act; private float actT, actLen; private bool actHit;
         private int biteHead, comboStep, comboDir; private Act lastAct; private int repeat;
         private float nextComboAt, nextRoarAt, retargetAt;
@@ -330,6 +336,7 @@ namespace CerberusBoss
                 var head = B(headNames[h]); if (!head) continue;
                 headBones[h] = head;
                 var jaw = B(jawNames[h]);
+                jawBones[h] = jaw ? jaw : head;
                 Vector3 center = (jaw ? Vector3.Lerp(head.position, jaw.position, .5f) : head.position) + fwd * .35f;
                 var go = Zone("Hitbox_" + headNames[h], head, center, Quaternion.identity, true, h);
                 var s = go.AddComponent<SphereCollider>(); s.radius = .85f / Mathf.Max(.01f, head.lossyScale.x);
@@ -452,6 +459,9 @@ namespace CerberusBoss
             UpdateWinchSounds(p);
             UpdateHitFeel();
             UpdateHud(p, since);
+            UpdateHealPacks(p);
+            UpdateSkillsLocal(p);
+            UpdateStatusLocal(p);
             UpdateLocalInput(p);
             if (IsServer) ServerTick(p, since);
         }
@@ -1035,6 +1045,7 @@ namespace CerberusBoss
             if (queuedAt >= 0f && Time.time >= queuedAt) ServerPlay(queuedAnim);
             DecayAggro();
             if (Active(p) && ServerFaints()) return;
+            if (Active(p)) { ServerFireballImpacts(); ServerSafeSpawns(p); }
             switch (p)
             {
                 case CerberusPhase.Waiting:
@@ -1090,6 +1101,7 @@ namespace CerberusBoss
             if (recordStart < 0f) recordStart = Time.time;
             System.Array.Clear(introDone, 0, introDone.Length); System.Array.Clear(headDamage, 0, 3);
             aggro.Clear(); act = Act.None;
+            ResetHealPacks(); ResetSkills(); ResetStatus();
             SetPhase(CerberusPhase.Intro);
         }
 
@@ -1126,10 +1138,11 @@ namespace CerberusBoss
         private void ServerHellfire()
         {
             if (!enraged.Value || hellfireEvery <= 0f) return;
+            TrackPlayerMotion();
             if (hellfireBurstAt >= 0f && Time.time >= hellfireBurstAt)
             {
                 hellfireBurstAt = -1f;
-                foreach (var spot in hellfireSpots) if (hellfireDamage > 0) DamagePlayers(spot, hellfireRadius, hellfireDamage);
+                foreach (var spot in hellfireSpots) if (hellfireDamage > 0) DamagePlayers(spot, hellfireRadius, hellfireDamage, 3f, Status.Burn, hellfireBurnSeconds);
                 SendHellfire(true);
                 hellfireSpots.Clear();
             }
@@ -1139,72 +1152,135 @@ namespace CerberusBoss
             hellfireSpots.Clear();
             foreach (var c in NetworkManager.ConnectedClientsList)
             {
-                if (hellfireSpots.Count >= 3 || !TargetValid(c.ClientId)) continue;
-                Vector3 p = c.PlayerObject.transform.position;
-                if (Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore)) p.y = hit.point.y;
-                hellfireSpots.Add(p);
+                if (hellfireSpots.Count >= 6 || !TargetValid(c.ClientId)) continue;
+                Vector3 here = FloorUnder(c.PlayerObject.transform.position);
+                hellfireSpots.Add(here);
+                // where it will be when the fire comes up if it keeps running (a dodge has to change direction)
+                if (hellfireLead && playerMotion.TryGetValue(c.ClientId, out var m))
+                {
+                    Vector3 v = m.vel; v.y = 0f;
+                    Vector3 ahead = here + Vector3.ClampMagnitude(v * (hellfireWarn + .15f), 6f);
+                    if (CerberusPuzzleUtil.FlatDistance(ahead, here) > hellfireRadius * 1.2f &&
+                        CerberusPuzzleUtil.FlatDistance(ahead, fightCenter) < fightRadius - 2f)
+                        hellfireSpots.Add(FloorUnder(ahead));
+                }
             }
             if (hellfireSpots.Count == 0) return;
             hellfireBurstAt = Time.time + hellfireWarn;
             SendHellfire(false);
         }
 
-        private void SendHellfire(bool burst)
+        // Server: smoothed ground velocity of every mouse, from its position (remote mice are moved by their owners,
+        // so their Rigidbody velocity on the server says nothing).
+        private readonly Dictionary<ulong, (Vector3 pos, Vector3 vel)> playerMotion = new Dictionary<ulong, (Vector3, Vector3)>();
+        private void TrackPlayerMotion()
         {
-            int n = hellfireSpots.Count;
-            HellfireRpc(n > 0 ? hellfireSpots[0] : Vector3.zero, n > 1 ? hellfireSpots[1] : Vector3.zero, n > 2 ? hellfireSpots[2] : Vector3.zero, (byte)n, burst);
+            float dt = Mathf.Max(Time.deltaTime, .001f);
+            foreach (var c in NetworkManager.ConnectedClientsList)
+            {
+                if (!c.PlayerObject) continue;
+                Vector3 pos = c.PlayerObject.transform.position;
+                if (!playerMotion.TryGetValue(c.ClientId, out var m)) { playerMotion[c.ClientId] = (pos, Vector3.zero); continue; }
+                Vector3 v = (pos - m.pos) / dt;
+                if (v.magnitude > 25f) v = Vector3.zero;   // respawn / teleport
+                playerMotion[c.ClientId] = (pos, Vector3.Lerp(m.vel, v, Mathf.Clamp01(dt * 8f)));
+            }
         }
 
+        private void SendHellfire(bool burst) => HellfireRpc(hellfireSpots.ToArray(), hellfireRadius, hellfireWarn, burst);
+
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
-        private void HellfireRpc(Vector3 a, Vector3 b, Vector3 c, byte count, bool burst)
+        private void HellfireRpc(Vector3[] spots, float radius, float seconds, bool burst)
         {
             var mat = fireRing ? fireRing.FireMaterial : null;
-            for (int i = 0; i < count && i < 3; i++)
+            for (int i = 0; spots != null && i < spots.Length && i < 6; i++)
             {
-                Vector3 p = i == 0 ? a : i == 1 ? b : c;
+                Vector3 p = spots[i];
                 if (!burst)
                 {
-                    CerberusTelegraph.Show(null, p + Vector3.up * .06f, hellfireRadius, hellfireWarn, mat, new Color(1f, .25f, .03f));
+                    CerberusTelegraph.Show(null, p + Vector3.up * .06f, radius, seconds, mat, new Color(1f, .25f, .03f));
                     continue;
                 }
-                FireBurst(p, mat);
-                CerberusFeedback.Sparks(p + Vector3.up * .4f, new Color(1f, .55f, .15f), 26, 9f);
-                CerberusFeedback.Dust(p + Vector3.up * .2f, hellfireRadius * .6f, 14, 1.6f);
+                FireBurst(p, mat, radius);
+                CerberusFeedback.Sparks(p + Vector3.up * .25f, new Color(1f, .55f, .15f), 26, 9f);
+                CerberusFeedback.Dust(p + Vector3.up * .2f, radius * .6f, 14, 1.6f);
                 CerberusFeedback.ShakeFrom(p, .35f, 12f);
                 if (sounds) CerberusFeedback.Sound(sounds.fireWhoosh, p + Vector3.up, sounds.fireVolume * 1.4f, 1.15f, .08f, 60f);
             }
         }
 
-        // A short column of fire (additive particles, removes itself).
-        private static void FireBurst(Vector3 at, Material mat)
+        // The floor under a mouse. The ray must skip the mice themselves (their capsule is ~1.9 m tall: hitting it put
+        // the burst at head height, so the fire seemed to explode in the air) and the boss.
+        private readonly RaycastHit[] floorHits = new RaycastHit[16];
+        private Vector3 FloorUnder(Vector3 p)
         {
-            var go = new GameObject("Cerberus hellfire");
-            go.transform.position = at;
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * 2.5f, Vector3.down, floorHits, 14f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue; bool found = false;
+            for (int i = 0; i < n; i++)
+            {
+                var h = floorHits[i];
+                if (h.distance >= best || !h.collider) continue;
+                if (h.collider.GetComponentInParent<NetworkMousePlayer>()) continue;
+                if (boss && h.collider.transform.IsChildOf(boss.transform)) continue;
+                if (h.collider.attachedRigidbody && !h.collider.attachedRigidbody.isKinematic) continue;   // loose props
+                best = h.distance; p.y = h.point.y; found = true;
+            }
+            if (!found) p.y = fightCenter.y;
+            return p;
+        }
+
+        // Hellfire eruption (additive particles, removes itself): flames rush out over the floor and a column bursts up
+        // out of it, fat at the floor and thin at the top, so it reads as fire coming out of the ground.
+        private static void FireBurst(Vector3 at, Material mat, float radius)
+        {
+            var root = new GameObject("Cerberus hellfire");
+            root.transform.position = at + Vector3.up * .05f;
+            // 1) floor flare: a ring of flames sliding outwards over the floor
+            FireParticles(root.transform, mat, ParticleSystemShapeType.Circle, radius * .45f, 0f,
+                new Vector2(.3f, .55f), new Vector2(2.5f, 4.5f), new Vector2(.7f, 1.3f), -.5f, 0f, 46, .08f);
+            // 2) the column: born at the floor for a quarter second, so it grows up out of the ground
+            FireParticles(root.transform, mat, ParticleSystemShapeType.Cone, radius * .4f, 9f,
+                new Vector2(.35f, .6f), new Vector2(3f, 6.5f), new Vector2(.6f, 1.25f), -.25f, 240f, 0, .25f);
+            // 3) embers that linger above the scorched spot
+            FireParticles(root.transform, mat, ParticleSystemShapeType.Circle, radius * .6f, 0f,
+                new Vector2(.6f, 1.1f), new Vector2(.3f, 1.2f), new Vector2(.12f, .3f), -.35f, 0f, 22, .05f);
+            Object.Destroy(root, 2.5f);
+        }
+
+        private static void FireParticles(Transform parent, Material mat, ParticleSystemShapeType kind, float radius, float coneAngle,
+            Vector2 life, Vector2 speed, Vector2 size, float gravity, float rate, int burst, float duration)
+        {
+            var go = new GameObject(kind == ParticleSystemShapeType.Cone ? "Column" : "Floor");
+            go.transform.SetParent(parent, false);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.duration = .3f; main.loop = false; main.playOnAwake = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, .8f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 9f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.6f, 1.5f);
+            main.duration = duration; main.loop = false; main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life.x, life.y);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, .75f, .3f), new Color(1f, .3f, .05f));
-            main.gravityModifier = -.3f;
+            main.gravityModifier = gravity;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.stopAction = ParticleSystemStopAction.Destroy;
             var emission = ps.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 70) });
+            emission.rateOverTime = rate;
+            if (burst > 0) emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)burst) });
             var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 12f; shape.radius = .9f;
-            shape.rotation = new Vector3(-90f, 0f, 0f);
+            shape.shapeType = kind; shape.radius = Mathf.Max(.05f, radius);
+            if (kind == ParticleSystemShapeType.Cone) shape.angle = coneAngle;
+            shape.rotation = new Vector3(-90f, 0f, 0f);   // cone points up / circle lies flat on the floor
             var col = ps.colorOverLifetime;
             col.enabled = true;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(new Color(1f, .85f, .5f), 0f), new GradientColorKey(new Color(1f, .3f, .05f), .5f), new GradientColorKey(new Color(.4f, .05f, .02f), 1f) },
                       new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(.8f, .5f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
-            var size = ps.sizeOverLifetime;
-            size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, .6f, 1f, 1.4f));
+            var sz = ps.sizeOverLifetime;
+            sz.enabled = true;
+            // column tongues shrink as they rise (fat base on the floor); floor flames swell a little
+            sz.size = new ParticleSystem.MinMaxCurve(1f, kind == ParticleSystemShapeType.Cone
+                ? AnimationCurve.EaseInOut(0f, 1.15f, 1f, .35f) : AnimationCurve.EaseInOut(0f, .7f, 1f, 1.2f));
             var r = go.GetComponent<ParticleSystemRenderer>();
             if (mat) r.sharedMaterial = mat;
             ps.Play();
@@ -1273,6 +1349,7 @@ namespace CerberusBoss
             var p = Phase;
             if (p is CerberusPhase.Waiting or CerberusPhase.Intro or CerberusPhase.Defeated || health.Value <= 0) return false;
             ulong id = attacker.OwnerClientId;
+            if (StunnedNow(id)) return false;   // a dazed mouse's swings do not count
             Vector2Int table = kind switch { HitKind.Hammer => hammerDamage, HitKind.HammerFinisher => hammerFinisherDamage, HitKind.Arrow => arrowDamage, _ => swordDamage };
             int dmg = box.isHead ? table.y : table.x;
             if (kind != HitKind.Arrow)
@@ -1317,14 +1394,15 @@ namespace CerberusBoss
 
         private float HealthScale => baseHealth > 0 ? maxHealth.Value / (float)baseHealth : 1f;
 
-        private void DamagePlayers(Vector3 center, float radius, int dmg, float maxHeight = 3f)
+        private void DamagePlayers(Vector3 center, float radius, int dmg, float maxHeight = 3f, Status effect = Status.None, float effectSeconds = 0f, float effectDelay = 0f)
         {
             foreach (var c in NetworkManager.ConnectedClients.Values)
             {
-                if (!c.PlayerObject) continue;
+                if (!c.PlayerObject || Graced(c.ClientId)) continue;
                 Vector3 pos = c.PlayerObject.transform.position;
                 if (CerberusPuzzleUtil.FlatDistance(pos, center) > radius || Mathf.Abs(pos.y - center.y) > maxHeight) continue;
-                if (c.PlayerObject.TryGetComponent(out MouseHealth hp)) hp.TakeDamage(dmg, center);
+                if (c.PlayerObject.TryGetComponent(out MouseHealth hp) && hp.TakeDamage(dmg, center) && !hp.IsDead)
+                    ServerStatus(c.ClientId, effect, effectSeconds, effectDelay);
             }
         }
 
@@ -1339,7 +1417,7 @@ namespace CerberusBoss
         private void ServerAI(float dt)
         {
             // attacks (and their hit times) run at the animation tempo; walking, turning and pauses in real time
-            actT += act is Act.Bite or Act.Combo or Act.Roar or Act.Flinch ? dt * Tempo : dt;
+            actT += act is Act.Bite or Act.Combo or Act.Roar or Act.Flinch or Act.Breath or Act.Fireball or Act.Charge ? dt * Tempo : dt;
             if (target == ulong.MaxValue || Time.time >= retargetAt || !TargetValid(target)) PickTarget();
             bool hasTarget = TryTarget(out Vector3 tp);
             Transform b = BossTransform;
@@ -1359,12 +1437,14 @@ namespace CerberusBoss
                     Face(to, dt);
                     if (Mathf.Abs(angle) < 45f)
                     {
-                        float want = walkSpeed * (enraged.Value ? 1.35f : 1f) * dt;
+                        float want = walkSpeed * (enraged.Value ? enragedWalk : 1f) * dt;
                         float moved = Step(b, Flat(b.forward) * want);
                         stuckT = moved < want * .25f ? stuckT + dt : 0f;
                     }
                     else stuckT = 0f;
                     if (stuckT > .8f) { stuckT = 0f; Unreachable(dist, angle); break; }
+                    // a mouse that keeps its distance gets fireballs or a charge instead of a long walk
+                    if (actT > 1.5f && dist > fireballMinDistance && (FireballReady || ChargeReady) && Random.value < dt * .8f) { Decide(hasTarget, dist, angle); break; }
                     if (dist <= biteRange || actT > 6f) Decide(hasTarget, dist, angle);
                     break;
                 case Act.Turn:
@@ -1396,12 +1476,18 @@ namespace CerberusBoss
                         actHit = true;
                         Vector3 at = b.position + Flat(b.forward) * 1f;
                         BlastRpc(at, RoarRadius, enraged.Value ? 14f : 11f, false);
-                        if (enraged.Value && enragedRoarDamage > 0) DamagePlayers(at, RoarRadius, enragedRoarDamage);
+                        int roarHurt = enraged.Value ? enragedRoarDamage : roarDamage;
+                        if (roarHurt > 0) DamagePlayers(at, RoarRadius, roarHurt, 3f, Status.Stun, enraged.Value ? enragedRoarStunSeconds : roarStunSeconds, .35f);
                     }
                     if (actT >= actLen) StartRecover();
                     break;
+                case Act.Breath:
+                case Act.Fireball:
+                case Act.Charge:
+                    SkillTick(dt, hasTarget, to, dist);
+                    break;
             }
-            if (act != Act.Chase && act != Act.Turn && serverAnim == A.Walk) ServerPlay(A.Idle, .25f);
+            if (act != Act.Chase && act != Act.Turn && act != Act.Charge && serverAnim == A.Walk) ServerPlay(A.Idle, .25f);
         }
 
         private void Decide(bool hasTarget, float dist, float angle)
@@ -1410,7 +1496,13 @@ namespace CerberusBoss
             bool roarReady = Time.time >= nextRoarAt;
             int crowd = PlayersNear(BossTransform.position, 8f);
             Act choice;
-            if (dist > biteRange + .5f)
+            Act skill = PickSkill(dist, angle);
+            // mice hugging its sides or back are not safe: it roars them away (and the roar hurts)
+            if (roarReady && PlayersFlanking(RoarRadius * .9f) > 0 && Random.value < flankRoarChance)
+                choice = Act.Roar;
+            else if (skill != Act.None)
+                choice = skill;
+            else if (dist > biteRange + .5f)
                 choice = roarReady && dist > 16f && Random.value < .25f ? Act.Roar : Act.Chase;
             else if (Mathf.Abs(angle) > 70f)
                 choice = roarReady && (crowd >= 2 || Mathf.Abs(angle) > 120f) && Random.value < .5f ? Act.Roar : Act.Turn;
@@ -1435,6 +1527,11 @@ namespace CerberusBoss
                     nextComboAt = Time.time + (enraged.Value ? enragedComboCooldown : comboCooldown);
                     comboStep = 0; comboDir = Random.value < .5f ? 1 : -1;
                     BeginBite(comboDir > 0 ? 0 : 2, comboStepSeconds, Act.Combo);
+                    break;
+                case Act.Breath:
+                case Act.Fireball:
+                case Act.Charge:
+                    BeginSkill(choice, dist);
                     break;
                 default:
                     BeginBite(NearestHead(), Len(A.BiteM), Act.Bite);
@@ -1552,6 +1649,7 @@ namespace CerberusBoss
         {
             if (!NetworkManager.ConnectedClients.TryGetValue(id, out var c) || !c.PlayerObject) return false;
             if (c.PlayerObject.TryGetComponent(out MouseHealth hp) && hp.IsDead) return false;
+            if (Graced(id)) return false;   // just came back: left alone for a moment
             return CerberusPuzzleUtil.FlatDistance(c.PlayerObject.transform.position, fightCenter) <= fightRadius + 1f;
         }
 
@@ -1561,6 +1659,21 @@ namespace CerberusBoss
             if (target == ulong.MaxValue || !NetworkManager.ConnectedClients.TryGetValue(target, out var c) || !c.PlayerObject) return false;
             position = c.PlayerObject.transform.position;
             return true;
+        }
+
+        /// <summary>Living mice close to the boss and beside or behind it (more than 75 degrees off its nose).</summary>
+        private int PlayersFlanking(float radius)
+        {
+            var b = BossTransform; if (!b) return 0;
+            int n = 0;
+            foreach (var c in NetworkManager.ConnectedClientsList)
+            {
+                if (!TargetValid(c.ClientId)) continue;
+                Vector3 to = c.PlayerObject.transform.position - b.position; to.y = 0f;
+                if (to.magnitude > radius || to.sqrMagnitude < .01f) continue;
+                if (Vector3.Angle(Flat(b.forward), to) > 75f) n++;
+            }
+            return n;
         }
 
         private int PlayersNear(Vector3 center, float radius)
@@ -1705,6 +1818,7 @@ namespace CerberusBoss
             else if (p == CerberusPhase.Fighting) { DrawWinchMarkers(); DrawWinchPrompt(); }
             if (p is CerberusPhase.Fighting or CerberusPhase.Bound or CerberusPhase.Breaking or CerberusPhase.Down or CerberusPhase.Defeated)
                 DrawPopups();
+            if (Active(p)) DrawStatusHud();
         }
 
         private void DrawWinchPrompt()
@@ -1738,7 +1852,7 @@ namespace CerberusBoss
                 var c = head ? new Color(1f, .62f, .12f) : Color.white; c.a = 1f - age / .9f;
                 popupStyle.normal.textColor = c;
                 popupStyle.fontSize = head ? 26 : 19;
-                GUI.Label(new Rect(s.x - 40f, Screen.height - s.y - 15f, 80f, 30f), text, popupStyle);
+                GUI.Label(new Rect(s.x - 100f, Screen.height - s.y - 15f, 200f, 30f), text, popupStyle);
             }
         }
 
@@ -1778,7 +1892,7 @@ namespace CerberusBoss
             foreach (var c in NetworkManager.ConnectedClientsList)
             {
                 if (!c.PlayerObject || !c.PlayerObject.TryGetComponent(out MouseHealth hp)) continue;
-                if (!hp.IsDead) { fainted.Remove(c.ClientId); continue; }
+                if (!hp.IsDead) { if (fainted.Remove(c.ClientId)) ServerRevived(c.ClientId); continue; }
                 if (!fainted.Add(c.ClientId)) continue;
                 { var r = Rec(c.ClientId); r.faints++; record[c.ClientId] = r; }
                 if (faints.Value < 255) faints.Value++;
@@ -1810,6 +1924,7 @@ namespace CerberusBoss
             enraged.Value = false; collapseDone = false; pendingCollapse = false; act = Act.None; aggro.Clear();
             nextHellfireAt = -1f; hellfireBurstAt = -1f; hellfireSpots.Clear();
             health.Value = maxHealth.Value;
+            ResetHealPacks(); ResetSkills(); ResetStatus();
             RestoreSpawnPoints();
             if (RespawnNow == null) Debug.LogWarning("[Cerberus] MouseHealth.Respawn not found: mice keep their hearts after a wipe.", this);
             Vector3 toEntrance = EntranceDirection, side = Vector3.Cross(Vector3.up, toEntrance);
@@ -2056,7 +2171,7 @@ namespace CerberusBoss
         {
             if (!boss) return;
             float now = Time.unscaledTime;
-            float tempo = Tempo;   // faster while enraged
+            float tempo = Tempo * SkillAnimBoost;   // faster while enraged (and while charging)
             if (now < hitStopUntil) boss.speed = 0f;
             else if (animDebt > 0f) { animDebt = Mathf.Max(0f, animDebt - Time.unscaledDeltaTime * .6f); boss.speed = animDebt > 0f ? 1.6f * tempo : tempo; }
             else if (!Mathf.Approximately(boss.speed, tempo)) boss.speed = tempo;
