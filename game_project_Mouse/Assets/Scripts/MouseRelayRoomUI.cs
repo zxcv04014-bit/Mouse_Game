@@ -157,6 +157,7 @@ public sealed class MouseRelayRoomUI : MonoBehaviour
     private void OnConnected(ulong clientId)
     {
         if (clientId != networkManager.LocalClientId) return;
+        LobbyIntroVideo.Play();
         joining = busy = false;
         if (!networkManager.IsHost) status = "방에 참가했습니다.";
     }

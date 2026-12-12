@@ -74,7 +74,7 @@ public sealed class MouseRoomMenuView : MonoBehaviour
     private Text versionText;
     private float LogoHeight => roomLogo ? logoWidth * roomLogo.height / roomLogo.width : 0;
     private float HeaderShift => roomLogo ? LogoHeight + logoButtonGap + Mathf.Max(0, -logoOffset.y) - 80 : 0;
-    public static bool CapturesGameplayInput => modalInput || GameSettingsWindow.IsOpen
+    public static bool CapturesGameplayInput => modalInput || GameSettingsWindow.IsOpen || LobbyIntroVideo.IsPlaying
         || (Cursor.lockState != CursorLockMode.Locked && EventSystem.current && EventSystem.current.IsPointerOverGameObject());
 
     private void Awake()
