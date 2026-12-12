@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 
 namespace CerberusBoss
 {
@@ -18,6 +19,8 @@ namespace CerberusBoss
     /// - Then the credits scroll next to the photo over a slow orbit shot (hold [Space] to skip). The credits come
     ///   from Resources/CerberusCredits.txt if it exists (so names can be fixed without the scene) and list the
     ///   mice of this game with the title each one earned. A short epilogue follows.
+    /// - If Resources/CerberusCreditsVideo (mp4) exists it plays full screen instead of the credits and epilogue;
+    ///   without it the scrolling credits above are used.
     /// - The end card stays on screen with the photo, the rescue record (fight time, one card per mouse) and
     ///   two buttons: back to the waiting room (everyone, server loads the lobby) or leave the room.
     /// The server only decides when the ending starts (one NetworkVariable); every client plays the same timeline
@@ -115,7 +118,7 @@ namespace CerberusBoss
         private float TCredits => TCover2 + 1f;
         private float TPhoto => Mathf.Max(TShotB + 1.5f, TCover2 - 2f);   // last story line, side two-shot
         private float TCreditsEnd => TCredits + CreditsLength;
-        private float EpilogueLength => epilogueLines != null && epilogueLines.Length > 0 ? epilogueLines.Length * epilogueLineSeconds + 2.2f : 0f;
+        private float EpilogueLength => !video && epilogueLines != null && epilogueLines.Length > 0 ? epilogueLines.Length * epilogueLineSeconds + 2.2f : 0f;
         private float TEnd => TCreditsEnd + EpilogueLength;
 
         // ---- synced ----
@@ -139,6 +142,7 @@ namespace CerberusBoss
         private CerberusPlayerRecord[] recordPlayers; private string[] recordTitles, recordReasons;
         private readonly List<Behaviour> pausedCameras = new List<Behaviour>();
         private GUIStyle textStyle;
+        private VideoClip video; private VideoPlayer player; private bool videoStarted;
 
         private double Now => NetworkManager ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
         private bool Started => IsSpawned && endingStart.Value >= 0d;
@@ -156,6 +160,7 @@ namespace CerberusBoss
             fwd = Quaternion.Euler(0f, cageYaw, 0f) * Vector3.forward;
             right = Vector3.Cross(Vector3.up, fwd);
             cage = cagePosition;
+            video = Resources.Load<VideoClip>("CerberusCreditsVideo");
         }
 
         // Start: every scene collider is registered by now, so the floor check is reliable.
@@ -290,7 +295,7 @@ namespace CerberusBoss
         // Client timeline
         private void ClientTimeline(float t)
         {
-            if (!step[0]) { step[0] = true; MouseSceneTransition.Cover(); Lock(true); FadeOutSceneMusic(); }
+            if (!step[0]) { step[0] = true; MouseSceneTransition.Cover(); Lock(true); FadeOutSceneMusic(); PrepareVideo(); }
             if (!step[1] && t >= TCamOn) { step[1] = true; SetCamera(true); HidePartyHud(true); MouseSceneTransition.Reveal(); StartMusic(); }
             if (!step[2] && t >= TCageUp) { step[2] = true; if (cageSound) GameSfx.PlayAt(cageSound, cage + Vector3.up * 2f, 1f, .8f); }
             if (!step[3] && t >= TCover2 && t < TCredits) { step[3] = true; MouseSceneTransition.Cover(); }
@@ -309,9 +314,20 @@ namespace CerberusBoss
                 }
             }
 
+            // Ending video: starts with the credits slot (a late join seeks to the same moment), stops with it.
+            if (player && !videoStarted && player.isPrepared && t >= TCredits && t < TCreditsEnd)
+            {
+                videoStarted = true;
+                player.time = t - TCredits;
+                player.Play();
+            }
+            if (videoStarted && t >= TCreditsEnd && player.isPlaying) player.Stop();
+
             KeepLocked();
-            if (musicSource && musicSource.volume < musicVolume)
-                musicSource.volume = Mathf.MoveTowards(musicSource.volume, musicVolume, Time.unscaledDeltaTime * musicVolume / 2.5f);
+            // The video has its own soundtrack: the ending music is silent while it plays.
+            float target = video && t >= TCredits && t < TCreditsEnd ? 0f : musicVolume;
+            if (musicSource)
+                musicSource.volume = Mathf.MoveTowards(musicSource.volume, target, Time.unscaledDeltaTime * musicVolume / 2.5f);
             foreach (var s in fadedMusic) if (s) s.volume = Mathf.MoveTowards(s.volume, 0f, Time.unscaledDeltaTime * .5f);
 
             // Hold to skip: the credits jump to the epilogue, the epilogue to the end card (each needs a new hold).
@@ -379,8 +395,28 @@ namespace CerberusBoss
             }
         }
 
+        // Prepared when the ending starts, so the video begins without a hitch when the cutscene is over.
+        private void PrepareVideo()
+        {
+            if (!video || player) return;
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false; source.spatialBlend = 0f; source.priority = 0;
+            GameAudioSettings.RouteMusic(source);
+
+            player = gameObject.AddComponent<VideoPlayer>();
+            player.playOnAwake = false;
+            player.renderMode = VideoRenderMode.APIOnly;
+            player.audioOutputMode = VideoAudioOutputMode.AudioSource;
+            player.controlledAudioTrackCount = 1;
+            player.EnableAudioTrack(0, true);
+            player.SetTargetAudioSource(0, source);
+            player.clip = video;
+            player.Prepare();
+        }
+
         private void RestoreLocal()
         {
+            if (player) player.Stop();
             HidePartyHud(false);
             Lock(false);
             if (cam) { cam.enabled = false; Destroy(cam.gameObject); cam = null; }
@@ -585,6 +621,14 @@ namespace CerberusBoss
 
             if (t < TCreditsEnd)
             {
+                if (video)
+                {
+                    var screen = new Rect(0, 0, w, h);
+                    Fill(screen, Color.black);
+                    if (player && player.texture) GUI.DrawTexture(screen, player.texture, ScaleMode.ScaleToFit);
+                    DrawSkipHint(w, h);
+                    return;
+                }
                 float a = Mathf.InverseLerp(TCredits, TCredits + 1f, t);
                 Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, .58f * a));
                 Rect column = new Rect(0, 0, w, h);
@@ -713,6 +757,7 @@ namespace CerberusBoss
         {
             get
             {
+                if (video) return (float)video.length;
                 float total = 0f;
                 foreach (var c in CreditLines()) total += CreditHeight(c, 1f);
                 return Mathf.Max(creditsSeconds, (1f + total) * secondsPerScreen + 1.5f);
