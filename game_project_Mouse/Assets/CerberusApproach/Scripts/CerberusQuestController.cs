@@ -86,12 +86,14 @@ namespace CerberusApproach
         {
             targetMask.OnValueChanged += OnTargets;
             wallHits.OnValueChanged += OnWallHits;
+            gateOpen.OnValueChanged += OnGate;
             ApplyAll(true);
         }
         public override void OnNetworkDespawn()
         {
             targetMask.OnValueChanged -= OnTargets;
             wallHits.OnValueChanged -= OnWallHits;
+            gateOpen.OnValueChanged -= OnGate;
         }
 
         // ---------- server entry points (called from the team's combat code) ----------
@@ -113,7 +115,30 @@ namespace CerberusApproach
         // ---------- visuals ----------
         private void OnTargets(int previous, int current)
         {
-            for (int i = 0; i < TargetCount; i++) if ((current & (1 << i)) != 0 && (previous & (1 << i)) == 0) targetSwingStart[i] = Time.time;
+            for (int i = 0; i < TargetCount; i++)
+                if ((current & (1 << i)) != 0 && (previous & (1 << i)) == 0)
+                {
+                    targetSwingStart[i] = Time.time;
+                    if (targetPivots[i]) GameSfx.Play("SFX_TargetHit", Center(targetPivots[i]), .9f, Random.Range(.95f, 1.08f), 3f, 35f);
+                }
+            // Last target: the portcullis sinks into the floor.
+            int all = (1 << TargetCount) - 1;
+            if (TargetCount > 0 && current == all && previous != all && portcullisPivot)
+                GameSfx.Play("SFX_PortcullisLower", Center(portcullisPivot), 1f, 1f, 6f, 60f);
+        }
+
+        // Gate leaves swing open.
+        private void OnGate(bool previous, bool current)
+        {
+            if (!current || previous) return;
+            Vector3 at = gateLeft && gateRight ? (Center(gateLeft) + Center(gateRight)) * .5f : gateBlocker ? gateBlocker.bounds.center : transform.position;
+            GameSfx.Play("SFX_CastleGateOpen", at, 1f, 1f, 8f, 80f);
+        }
+
+        private static Vector3 Center(Transform t)
+        {
+            var r = t.GetComponentInChildren<Renderer>(true);
+            return r ? r.bounds.center : t.position;
         }
         private void OnWallHits(int previous, int current) { if (current > previous) wallShakeUntil = Time.time + .25f; }
 
@@ -133,6 +158,7 @@ namespace CerberusApproach
             foreach (var g in wallIntact) if (g) g.SetActive(!broken);
             foreach (var g in wallBroken) if (g) g.SetActive(broken);
             if (wallBlocker) wallBlocker.enabled = !broken;
+            if (launch) GameSfx.Play("SFX_WallBreak", wallBlocker ? wallBlocker.bounds.center : transform.position, 1f, Random.Range(.95f, 1.03f), 6f, 60f);
             if (broken) { if (launch) LaunchChunks(); else foreach (var t in wallChunks) if (t) t.gameObject.SetActive(false); }
         }
 

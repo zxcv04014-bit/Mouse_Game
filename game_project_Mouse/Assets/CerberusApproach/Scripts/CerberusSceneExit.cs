@@ -38,6 +38,16 @@ namespace CerberusApproach
         [SerializeField, Tooltip("If set, the exit stays locked until this corridor's Cerberus gate has opened.")]
         private CerberusQuestController requireGateOpen;
 
+        [Header("Burrow: enter by dropping into a hole (Medusa's burrow)")]
+        [SerializeField, Tooltip("Players must drop into the hole at this object's position: walking onto it makes the mouse hop in "
+            + "and sink out of sight. The scene changes once everyone is down there, not while they stand on top.")]
+        private bool enterByBurrow;
+        [SerializeField, Min(.3f), Tooltip("Radius of the hole opening (stepping inside it starts the drop).")]
+        private float burrowRadius = 1.5f;
+        [SerializeField, Min(.8f)] private float burrowDepth = 2.6f;
+        [SerializeField] private AudioClip burrowDropSound;
+        [SerializeField, Range(0f, 1f)] private float burrowDropVolume = .8f;
+
         [Header("Feedback")]
         [SerializeField] private GameObject[] showWhenLocked = new GameObject[0];
         [SerializeField] private GameObject[] showWhenUnlocked = new GameObject[0];
@@ -47,6 +57,8 @@ namespace CerberusApproach
         private bool started, warnedScene, forceUnlocked, lastShown, shownInit;
         private readonly HashSet<MouseHealth> seen = new HashSet<MouseHealth>();
         private readonly HashSet<MouseHealth> spawnedOnce = new HashSet<MouseHealth>();
+        private Vector3 floorMeasuredAt = new Vector3(float.NaN, 0f, 0f);
+        private float floorY;
 
         public bool Armed => armed;
         public bool Unlocked { get; private set; }
@@ -91,6 +103,7 @@ namespace CerberusApproach
             ApplyFeedback(Unlocked);                      // runs on every client (boss health is networked)
 
             var nm = NetworkManager.Singleton;
+            if (enterByBurrow && armed && Unlocked) UpdateLocalBurrowDrop(nm);
             if (started || !armed || !Unlocked || nm == null || !nm.IsServer || !nm.IsListening || nm.SceneManager == null)
             { insideSince = -1f; return; }
 
@@ -100,7 +113,7 @@ namespace CerberusApproach
                 var player = client.PlayerObject;
                 if (!player) continue;
                 total++;
-                if (Contains(Feet(player))) inside++;
+                if (enterByBurrow ? InBurrow(player) : Contains(Feet(player))) inside++;
             }
             bool ready = total > 0 && (requireEveryone ? inside == total : inside > 0);
             if (!ready) { insideSince = -1f; return; }
@@ -121,6 +134,57 @@ namespace CerberusApproach
             Vector3 local = transform.InverseTransformPoint(feet + Vector3.up * .35f) - zone.center;
             Vector3 half = zone.size * .5f;
             return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y && Mathf.Abs(local.z) <= half.z;
+        }
+
+        // ---- burrow mode ----
+        // The floor around the hole: the highest hit of a ring of rays just outside it (what's under the hole itself
+        // may be broken scenery), re-measured whenever the exit moves (Medusa's outro moves it onto her hole).
+        private float BurrowFloor()
+        {
+            if (floorMeasuredAt == transform.position) return floorY;
+            floorMeasuredAt = transform.position;
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i / 12f * Mathf.PI * 2f;
+                Vector3 at = transform.position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (burrowRadius + 1.2f) + Vector3.up * 2.5f;
+                foreach (var hit in Physics.RaycastAll(at, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!hit.collider.GetComponentInParent<NetworkMousePlayer>() && hit.point.y > best) best = hit.point.y;
+            }
+            floorY = float.IsInfinity(best) ? transform.position.y : best;
+            return floorY;
+        }
+
+        private bool OverHole(Vector3 feet, float extra)
+        {
+            Vector3 d = feet - transform.position; d.y = 0f;
+            return d.magnitude <= burrowRadius + extra;
+        }
+
+        // Server: a mouse counts once it is down in the hole, not while it stands on the rim.
+        private bool InBurrow(NetworkObject player)
+        {
+            var travel = player.GetComponent<MouseBurrowTravel>();
+            if (travel && travel.IsDown) return true;     // host's own mouse (and the owner's view)
+            Vector3 feet = player.transform.position;
+            return OverHole(feet, .8f) && feet.y < BurrowFloor() - burrowDepth * .6f;
+        }
+
+        // Every client: its own mouse hops in when it steps onto the hole.
+        private void UpdateLocalBurrowDrop(NetworkManager nm)
+        {
+            if (nm == null || !nm.IsClient || !nm.IsListening) return;
+            var local = nm.LocalClient?.PlayerObject;
+            if (!local) return;
+            var mouse = local.GetComponent<NetworkMousePlayer>();
+            if (mouse && (!mouse.IsAlive || mouse.IsPetrified)) return;
+            var existing = local.GetComponent<MouseBurrowTravel>();
+            if (existing && existing.IsBusy) return;
+            Vector3 feet = Feet(local);
+            float floor = BurrowFloor();
+            if (!OverHole(feet, -.25f) || feet.y < floor - .6f || feet.y > floor + 1.2f) return;
+            MouseBurrowTravel.For(local.gameObject).BeginDrop(new Vector3(transform.position.x, floor, transform.position.z),
+                burrowDepth, burrowRadius, burrowDropSound, burrowDropVolume);
         }
 
         private static Vector3 Feet(NetworkObject player)

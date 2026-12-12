@@ -33,6 +33,26 @@ public static class GameSfx
         return source;
     }
 
+    private static readonly System.Collections.Generic.Dictionary<string, AudioClip> named =
+        new System.Collections.Generic.Dictionary<string, AudioClip>();
+
+    /// <summary>A clip from Assets/Audio/Resources/GameSfx by file name (e.g. "SFX_Jump"), loaded once.</summary>
+    public static AudioClip Clip(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        if (!named.TryGetValue(name, out var clip) || !clip)
+        {
+            clip = Resources.Load<AudioClip>("GameSfx/" + name);
+            if (!clip) Debug.LogWarning("[GameSfx] missing Resources/GameSfx/" + name);
+            named[name] = clip;
+        }
+        return clip;
+    }
+
+    /// <summary>One-shot 3D sound by name from Resources/GameSfx.</summary>
+    public static AudioSource Play(string name, Vector3 position, float volume, float pitch = 1f,
+        float minDistance = 2f, float maxDistance = 25f) => PlayAt(Clip(name), position, volume, pitch, minDistance, maxDistance);
+
     private static AudioClip uiClick;
     /// <summary>Soft menu button click (Resources/SFX_UIClick).</summary>
     public static void UIClick()

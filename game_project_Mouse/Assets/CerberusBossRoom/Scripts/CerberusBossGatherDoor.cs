@@ -54,7 +54,16 @@ namespace CerberusBossRoom
             return plus >= minus ? 1f : -1f;
         }
 
-        public override void OnNetworkSpawn() { t = open.Value ? 1f : 0f; }
+        public override void OnNetworkSpawn() { t = open.Value ? 1f : 0f; open.OnValueChanged += OnOpenChanged; }
+        public override void OnNetworkDespawn() { open.OnValueChanged -= OnOpenChanged; }
+
+        // The boss door grinds open (same stone door sound as Medusa's).
+        private void OnOpenChanged(bool previous, bool current)
+        {
+            if (!current || previous) return;
+            Vector3 at = doorBlocker ? doorBlocker.bounds.center : transform.position;
+            GameSfx.Play("SFX_StoneDoorOpen", at, 1f, .92f, 6f, 60f);
+        }
 
         private void Update()
         {

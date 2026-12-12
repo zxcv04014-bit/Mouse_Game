@@ -16,8 +16,9 @@ public sealed class ForestCuttableBrush : NetworkBehaviour
     private void Changed(int previous, int current)
     {
         Apply();
-        if (cutSound && previous < swordHitsToCut && current >= swordHitsToCut)
-            GameSfx.PlayAt(cutSound, blocker ? blocker.bounds.center : transform.position, cutVolume, Random.Range(.92f, 1.08f));
+        // No clip set (e.g. the Cerberus corridor vines): the forest's bush cut.
+        if (previous < swordHitsToCut && current >= swordHitsToCut)
+            GameSfx.PlayAt(cutSound ? cutSound : GameSfx.Clip("SFX_BushCut"), blocker ? blocker.bounds.center : transform.position, cutVolume, Random.Range(.92f, 1.08f));
     }
     private void Apply() { if (foliage) foliage.SetActive(!IsCut); if (blocker) blocker.enabled = !IsCut; }
     public bool TryCut(NetworkMousePlayer player)

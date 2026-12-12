@@ -78,6 +78,10 @@ public sealed class MouseHealth : NetworkBehaviour
         if (after < before)
         {
             RegisterHitFeedback();
+            // A mouse squeaks when it gets hurt (bosses and monsters have their own hurt sounds).
+            // Going down gets a longer, falling squeak instead.
+            if (player && after <= 0) GameSfx.Play("SFX_PlayerFaint", transform.position + Vector3.up * .5f, .8f, 1f, 3f, 35f);
+            else if (player) GameSfx.Play("SFX_PlayerHurt", transform.position + Vector3.up * .5f, .7f, Random.Range(.95f, 1.12f), 2f, 25f);
         }
         else if (after > before) EndModelFlash();
         if (player) player.ApplyCombatLifeState();
@@ -194,7 +198,11 @@ public sealed class MouseHealth : NetworkBehaviour
     }
     [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
     private void BlockFeedbackRpc()
-    { LastHitTime = Time.time; LastHitBlocked = true; flashUntil = Time.unscaledTime + .18f; }
+    {
+        LastHitTime = Time.time; LastHitBlocked = true; flashUntil = Time.unscaledTime + .18f;
+        // A mouse's shield takes the hit (armoured monsters ignoring damage are not shields).
+        if (player) GameSfx.Play("SFX_ShieldBlock", transform.position + Vector3.up * .6f, .8f, Random.Range(.95f, 1.05f), 2f, 25f);
+    }
     private void Update()
     {
         if (!IsSpawned) return;

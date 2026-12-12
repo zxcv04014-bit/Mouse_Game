@@ -38,7 +38,11 @@ namespace CerberusBossRoom
 
         public override void OnNetworkSpawn()
         {
-            pulls.OnValueChanged += (a, b) => { lastPullTime = Time.time; if (!Matches(steps.Value)) failUntil = Time.time + 3f; };
+            pulls.OnValueChanged += (a, b) =>
+            {
+                lastPullTime = Time.time; if (!Matches(steps.Value)) failUntil = Time.time + 3f;
+                if (lever) GameSfx.Play("SFX_Lever", lever.position, .9f, Random.Range(.95f, 1.05f), 2f, 25f);
+            };
         }
 
         private bool Matches(int v)

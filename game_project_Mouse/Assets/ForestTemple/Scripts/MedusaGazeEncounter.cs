@@ -264,6 +264,8 @@ namespace ForestTemple
             homePosition = transform.position;
             homeFacing = facing ? facing.rotation : transform.rotation;
             SetupOutro();
+            wipeStarted.OnValueChanged += OnWipeChanged;
+            if (!GetComponent<MedusaSlitherSound>()) gameObject.AddComponent<MedusaSlitherSound>();
             if (IsServer)
             {
                 bossPosition.Value = transform.position;
@@ -589,6 +591,7 @@ namespace ForestTemple
             if (areaFill2) Destroy(areaFill2.gameObject);
             if (chargeFill2) Destroy(chargeFill2.gameObject);
             if (warning2) Destroy(warning2.gameObject);
+            wipeStarted.OnValueChanged -= OnWipeChanged;
             base.OnNetworkDespawn();
         }
 
@@ -1241,6 +1244,12 @@ namespace ForestTemple
             downed.Clear();
             phase.Value = (byte)Phase.Waiting;
             endsAt = now + 10;
+        }
+
+        // Out of lives: a short horror sting for everyone as the screen goes black.
+        private void OnWipeChanged(double previous, double current)
+        {
+            if (previous < 0 && current >= 0) GameSfx.Play2D(GameSfx.Clip("SFX_TeamWipe"), .8f);
         }
 
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]

@@ -72,6 +72,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     private bool stopMovementDuringHammerAttack = true;
     [SerializeField, Range(.1f, 1f), Tooltip("Portion of each strike during which movement and new jumps are blocked.")]
     private float hammerMovementLockFraction = .9f;
+    private MouseBurrowTravel burrowTravel;
     public bool IsMedusaIntroLocked
     {
         get
@@ -79,6 +80,9 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
             // Also true while Medusa's hair holds this mouse: a bound mouse cannot attack, block or aim
             // (only a teammate can break the follow-up claw by hitting her).
             if (IsMedusaBound) return true;
+            // Dropping into a burrow or climbing out of one: no attacks either.
+            if (!burrowTravel) burrowTravel = GetComponent<MouseBurrowTravel>();
+            if (burrowTravel && burrowTravel.IsBusy) return true;
             var intro = ForestTemple.MedusaApproach.Active;
             if (intro && intro.gameObject.scene == gameObject.scene && intro.IsIntroPlaying) return true;
             // Medusa's escape cutscene (door opens, she slithers into the burrow): everyone watches.
@@ -419,6 +423,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
         unlockedState.OnValueChanged += OnWeaponChanged; // returning the weapon also hides the quiver
         unlockedState.OnValueChanged += OnEquipmentUnlockedSound;
         if (IsServer) InitializeServerPlayer();
+        if (!GetComponent<MouseFootsteps>()) gameObject.AddComponent<MouseFootsteps>(); // steps, jump, landing sounds
         ApplyColor(); ApplyEquipment();
         if (IsOwner)
         {

@@ -12,7 +12,7 @@ namespace CerberusBoss.EditorTools
     {
         const string IronMat = "Assets/CerberusBossRoom/Models/Materials/Aged forged iron.mat";
         const string MusicPath = "Assets/Audio/Music/BGM_Forest.mp3";
-        const string CageSoundPath = "Assets/Audio/SFX/SFX_Lever.wav";
+        const string CageSoundPath = "Assets/Audio/Resources/GameSfx/SFX_Lever.wav";
         // The cage stands on the boss dais, this far behind where the boss waits (in front of the sealed royal gate).
         const float BehindBoss = 29f;
 

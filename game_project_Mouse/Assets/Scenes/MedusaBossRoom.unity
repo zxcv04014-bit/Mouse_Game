@@ -24797,6 +24797,11 @@ MonoBehaviour:
   guardians: []
   guardianGroup: Medusa
   requireGateOpen: {fileID: 0}
+  enterByBurrow: 1
+  burrowRadius: 1.6
+  burrowDepth: 2.6
+  burrowDropSound: {fileID: 8300000, guid: 1c319456244d46f4d9614b10a2310010, type: 3}
+  burrowDropVolume: 0.8
   showWhenLocked:
   - {fileID: 1006190284}
   showWhenUnlocked:

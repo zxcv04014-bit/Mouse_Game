@@ -321,6 +321,7 @@ public sealed class MouseGrabber : MonoBehaviour
         if (item.Body.isKinematic || !item.TryAcquire(this)) return false;
         heldObject = item;
         HoldRevision++;
+        GameSfx.Play("SFX_Grab", item.Body.worldCenterOfMass, .55f, Random.Range(.95f, 1.08f), 1.5f, 15f);
         Vector3 shoulder = arms && arms.HasRig ? arms.ShoulderCenter : transform.position + Vector3.up * holdOffset.y;
         // Select the near surface at shoulder height, not the camera-facing click
         // or center of mass, so the object stays on the outside of the hands.
@@ -525,6 +526,10 @@ public sealed class MouseGrabber : MonoBehaviour
         heldSupportTime = 0f;
         if (heldObject)
         {
+            // Let go while it is flying (swung or flung): a throw whoosh.
+            var thrown = heldObject.Body;
+            if (thrown && !thrown.isKinematic && thrown.linearVelocity.sqrMagnitude > 3.5f * 3.5f)
+                GameSfx.Play("SFX_Throw", thrown.worldCenterOfMass, .6f, Random.Range(.95f, 1.1f), 1.5f, 18f);
             heldObject.Release(this);
             var networkItem = heldObject.GetComponent<NetworkGrabbable>();
             if (networkItem) networkItem.ReturnControl();
