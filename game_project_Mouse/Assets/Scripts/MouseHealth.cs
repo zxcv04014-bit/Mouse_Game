@@ -160,6 +160,14 @@ public sealed class MouseHealth : NetworkBehaviour
         current.Value = maximum.Value;
     }
 
+    /// <summary>Server only: drops straight to zero hearts, ignoring invulnerability (test cheat).</summary>
+    public void ServerKill()
+    {
+        if (!IsSpawned || !IsServer || IsDead) return;
+        current.Value = 0;
+        respawnAt = Now + respawnSeconds;
+    }
+
     public bool TakeDamage(int amount, Vector3 source)
     {
         if (!IsSpawned || !IsServer || amount <= 0 || IsDead || Now < nextDamageAt) return false;

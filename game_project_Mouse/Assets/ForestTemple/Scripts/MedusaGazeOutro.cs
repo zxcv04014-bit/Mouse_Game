@@ -5,14 +5,13 @@ using UnityEngine.Rendering;
 namespace ForestTemple
 {
     /// <summary>
-    /// Medusa's defeat, played as a cutscene instead of a death fall: she reels (close-up on her face), slithers onto
-    /// her dais, rears up and smashes it to rubble, and dives down the burrow she tore open underneath. The hole stays:
-    /// the exit to Cerberus (MedusaSecretExit_ToCerberus) moves onto it, so the party follows her down. Every client
-    /// plays it from one synced start time and start position, so no transforms are streamed while it runs.
+    /// Medusa's defeat, played as a cutscene instead of a death fall: she slithers beside her dais, rears up and
+    /// smashes it, and dives head first into the ground it broke open. The hole stays: the exit to Cerberus
+    /// (MedusaSecretExit_ToCerberus) moves onto it, so the party follows her down. Every client plays it from one synced
+    /// start time and start position, so no transforms are streamed while it runs.
     ///
-    /// Also here: the follow camera passes through her (CameraPassThrough), mice walk through her body instead of
-    /// being shoved, she fades while the camera is inside her or she hides the local mouse, and her tail sways in an
-    /// S while she moves.
+    /// Also here: the follow camera passes through her (CameraPassThrough), mice cannot walk into her body, and her tail
+    /// sways in an S while she moves.
     /// </summary>
     public sealed partial class MedusaGazeEncounter
     {
@@ -21,10 +20,10 @@ namespace ForestTemple
         private readonly NetworkVariable<double> defeatedAt = new NetworkVariable<double>(-1);
         private readonly NetworkVariable<Vector3> outroStart = new NetworkVariable<Vector3>();
 
-        // Timeline (seconds after the killing blow): a short coil, a leap onto the dais, a head-first plunge straight
-        // into it, the dais bursting into a dust cloud, and the burrow showing once the dust clears.
-        private const float CoilSeconds = .55f, DiveSeconds = .5f, SmashLag = .18f, RevealAfterSmash = 1.15f,
-            HoldAfterSmash = 3.9f, BodyCenterHeight = 1.9f, HoleRadius = 1.75f;
+        // Timeline (seconds after the killing blow): she slithers to the side of her dais, rears up and smashes it,
+        // then dives head first into the broken ground, her tail curving after her, while the dust hides the hole.
+        private const float SlitherAt = .35f, SlitherSpeed = 3.4f, RearSeconds = .75f, DiveDelay = .4f, DiveSeconds = 1.7f,
+            RevealAfterSmash = .3f, HoldAfterSmash = 3.9f, HipHeight = 1f, DiveDepth = 5.5f, HoleRadius = 1.75f;
 
         private Transform dais, outroHead;
         private Vector3 daisCenter, backDirection = Vector3.back;
@@ -34,7 +33,8 @@ namespace ForestTemple
         private GameObject burrow;
         private Transform[] rubble;
         private Vector3[] rubbleVelocity, rubbleSpin;
-        private bool smashed, jumpPlayed, revealed, vanished, exitMoved;
+        private bool smashed, rearPlayed, divePlayed, revealed, vanished, exitMoved;
+        private float groundY, tailCurl;
         private Vector3 facingOffset;
         private ParticleSystem smashDust;
         private Renderer[] bodyRenderers;
@@ -43,19 +43,21 @@ namespace ForestTemple
 
         private bool OutroStarted => IsSpawned && defeatedAt.Value >= 0;
         private float OutroTime => OutroStarted ? (float)(NetworkManager.ServerTime.Time - defeatedAt.Value) : -1f;
-        private float JumpSeconds
-        {
-            get
-            {
-                float distance = Vector3.ProjectOnPlane(daisCenter - outroStart.Value, Vector3.up).magnitude;
-                return Mathf.Clamp(distance / 8f, .65f, 1.25f);
-            }
-        }
-        private float JumpAt => CoilSeconds;
-        private float DiveAt => JumpAt + JumpSeconds;
-        private float SmashAt => DiveAt + SmashLag;
+        private float SlitherSeconds => Mathf.Clamp(Vector3.ProjectOnPlane(ApproachPoint() - outroStart.Value, Vector3.up).magnitude / SlitherSpeed, .5f, 3f);
+        private float ArriveAt => SlitherAt + SlitherSeconds;
+        private float SmashAt => ArriveAt + RearSeconds;
+        private float DiveAt => SmashAt + DiveDelay;
         private float RevealAt => SmashAt + RevealAfterSmash;
         private float OutroLength => SmashAt + HoldAfterSmash;
+        // Across from the camera's side of the dais, so the dais stays in view in front of her.
+        private float ShotSide => Vector3.Dot(outroStart.Value - daisCenter, Vector3.Cross(Vector3.up, backDirection)) > 0f ? 1f : -1f;
+        private Vector3 ApproachPoint()
+        {
+            Vector3 across = Vector3.Cross(Vector3.up, backDirection);
+            Vector3 p = daisCenter - across * (ShotSide * 3.3f) + backDirection * .6f;
+            p.y = groundY;
+            return p;
+        }
         public bool IsOutroPlaying => OutroStarted && OutroTime < OutroLength;
         /// <summary>Her entrance or escape cutscene is on screen (HUDs hide).</summary>
         public static bool CutsceneActive => Instance && Instance.IsSpawned
@@ -90,6 +92,7 @@ namespace ForestTemple
                 if (back.sqrMagnitude > 1f) backDirection = back.normalized;
             }
             if (facing) facingOffset = facing.position - transform.position;
+            groundY = MeasureGround();
             if (IsClient) BuildBurrow();
             InitTailWave();
         }
@@ -99,7 +102,7 @@ namespace ForestTemple
         private void BuildBurrow()
         {
             burrow = new GameObject("Medusa Burrow (runtime)");
-            burrow.transform.position = daisCenter + Vector3.up * .015f;
+            burrow.transform.position = new Vector3(daisCenter.x, groundY, daisCenter.z);
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var unlit = Shader.Find("Universal Render Pipeline/Unlit");
             var dark = new Material(unlit ? unlit : lit) { name = "Burrow Dark" };
@@ -107,9 +110,10 @@ namespace ForestTemple
             var earth = new Material(lit) { name = "Burrow Earth" };
             earth.SetColor("_BaseColor", new Color(.21f, .15f, .1f));
             earth.SetFloat("_Smoothness", .05f);
-            AddDisc("Burrow Earth Ring", HoleRadius + .55f, .0f, earth);
-            AddDisc("Burrow Hole", HoleRadius, .01f, dark);
-            AddDisc("Burrow Throat", HoleRadius * .7f, .015f, dark);
+            // Stacked a few centimetres apart so they never fight each other or the floor for the same pixels.
+            AddDisc("Burrow Earth Ring", HoleRadius + .55f, .03f, earth);
+            AddDisc("Burrow Hole", HoleRadius, .06f, dark);
+            AddDisc("Burrow Throat", HoleRadius * .7f, .09f, dark);
             var random = new System.Random(11);
             for (int i = 0; i < 16; i++)
             {
@@ -152,6 +156,24 @@ namespace ForestTemple
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        // The floor around the dais: the highest hit of a ring of rays just outside it (the dais' own bottom can sit
+        // below the floor tiles, which hid half of the hole).
+        private float MeasureGround()
+        {
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i / 12f * Mathf.PI * 2f;
+                Vector3 at = daisCenter + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f + Vector3.up * 2f;
+                if (Physics.Raycast(at, Vector3.down, out var hit, 5f, ~0, QueryTriggerInteraction.Ignore)
+                    && !hit.collider.transform.IsChildOf(transform) && !hit.collider.GetComponentInParent<NetworkMousePlayer>()
+                    && (!dais || !hit.collider.transform.IsChildOf(dais)))
+                    best = Mathf.Max(best, hit.point.y);
+            }
+            return float.IsInfinity(best) ? floorY : best;
         }
 
         private static ParticleSystem MakeDust(Transform parent)
@@ -239,55 +261,78 @@ namespace ForestTemple
         {
             float t = OutroTime;
             Vector3 start = outroStart.Value;
-            Vector3 flat = Vector3.ProjectOnPlane(daisCenter - start, Vector3.up);
-            Vector3 dir = flat.sqrMagnitude > .01f ? flat.normalized : -backDirection;
-            Vector3 topCenter = new Vector3(daisCenter.x, daisTop, daisCenter.z);
-            // Her body's middle follows the path; she pitches over it (0 = upright, 180 = head straight down).
-            Vector3 center;
-            float pitch;
-            if (t < JumpAt)
+            Vector3 approach = ApproachPoint();
+            Vector3 toDais = Vector3.ProjectOnPlane(daisCenter - approach, Vector3.up).normalized;
+            Vector3 hip;            // her hip (where the tail starts) follows the path
+            Vector3 look;
+            float pitch = 0f;       // forward lean around the hip: 0 upright, 80 diving head first
+            tailCurl = 0f;
+            if (t < SlitherAt) { hip = start; look = approach - start; }
+            else if (t < ArriveAt)
             {
-                // Coils: sinks a little and leans back, turning toward the dais.
-                float k = Mathf.SmoothStep(0f, 1f, t / CoilSeconds);
-                center = start + Vector3.up * (BodyCenterHeight - .35f * k);
-                pitch = -14f * k;
+                // Slithers to the side of the dais, swaying.
+                float k = Mathf.SmoothStep(0f, 1f, (t - SlitherAt) / SlitherSeconds);
+                hip = Vector3.Lerp(start, approach, k);
+                hip.y = Mathf.Lerp(start.y, groundY, k);
+                Vector3 path = Vector3.ProjectOnPlane(approach - start, Vector3.up);
+                Vector3 side = Vector3.Cross(Vector3.up, path.sqrMagnitude > .01f ? path.normalized : toDais);
+                hip += side * Mathf.Sin(t * 5.5f) * .3f * Mathf.Sin(k * Mathf.PI);
+                look = Vector3.Lerp(path.sqrMagnitude > .01f ? path.normalized : toDais, toDais, Mathf.Clamp01((k - .6f) / .4f));
             }
             else if (t < DiveAt)
             {
-                // Leap: an arc up and over, flipping forward until she points head-down above the dais.
-                float k = (t - JumpAt) / JumpSeconds;
-                Vector3 from = start + Vector3.up * (BodyCenterHeight - .35f);
-                Vector3 to = topCenter + Vector3.up * (BodyCenterHeight + .4f);
-                float apex = 2.4f + flat.magnitude * .12f;
-                center = Vector3.Lerp(from, to, k) + Vector3.up * (4f * apex * k * (1f - k));
-                pitch = Mathf.Lerp(-14f, 180f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - .1f) / .9f)));
+                // Rears up (the Strike clip) and slams the dais; a small hop back as it gives way.
+                hip = approach;
+                look = toDais;
+                float k = Mathf.Clamp01((t - SmashAt) / DiveDelay);
+                if (t >= SmashAt) hip.y += .25f * Mathf.Sin(k * Mathf.PI);
             }
             else
             {
-                // Plunge: straight down into the dais, head first, fast; the tail follows her in.
+                // Dives into the broken ground head first: leans over, glides onto the hole and sinks, the tail
+                // bending to follow her in instead of standing up stiff behind her.
                 float k = Mathf.Clamp01((t - DiveAt) / DiveSeconds);
-                center = topCenter + Vector3.up * Mathf.Lerp(BodyCenterHeight + .4f, -BodyCenterHeight - 2.6f, k * k * (1.6f - .6f * k));
-                pitch = 180f;
+                float glide = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / .55f));
+                hip = Vector3.Lerp(approach, daisCenter, glide);
+                float sink = Mathf.Clamp01((k - .18f) / .82f);
+                hip.y = groundY + .35f * Mathf.Sin(Mathf.Clamp01(k / .3f) * Mathf.PI) - DiveDepth * Mathf.Pow(sink, 1.6f);
+                look = toDais;
+                pitch = 80f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / .4f));
+                tailCurl = pitch * .95f;
             }
-            Quaternion yaw = Quaternion.LookRotation(t < JumpAt * .5f && facing
-                ? Vector3.Slerp(Vector3.ProjectOnPlane(facing.forward, Vector3.up).normalized, dir, t / (JumpAt * .5f))
-                : dir, Vector3.up);
-            Quaternion q = yaw * Quaternion.Euler(pitch, 0f, 0f);
-            if (facing) facing.rotation = q;
-            transform.position = center - q * (Vector3.up * BodyCenterHeight) - facingOffset;
-
-            if (IsClient && animator && !jumpPlayed && t >= JumpAt)
+            Vector3 flat = Vector3.ProjectOnPlane(look, Vector3.up);
+            Quaternion yaw = flat.sqrMagnitude > .001f ? Quaternion.LookRotation(flat.normalized) : (facing ? facing.rotation : transform.rotation);
+            if (facing)
             {
-                jumpPlayed = true;
-                hitClipUntil = -1f;
-                if (animator.HasState(0, Animator.StringToHash("Base Layer.Move")))
-                    animator.CrossFadeInFixedTime("Base Layer.Move", .1f);
-                GameSfx.PlayAt(clawSwipeSound, transform.position + Vector3.up * 2f, 1f, .8f, 5f, 45f);
+                Quaternion target = yaw * Quaternion.Euler(pitch, 0f, 0f);
+                facing.rotation = t < SlitherAt ? Quaternion.RotateTowards(facing.rotation, target, 300f * Time.deltaTime) : target;
+            }
+            Quaternion q = facing ? facing.rotation : Quaternion.identity;
+            // Lean around the hip, not her feet.
+            transform.position = hip + Vector3.up * HipHeight - q * (Vector3.up * HipHeight) - facingOffset;
+
+            if (IsClient && animator)
+            {
+                if (!rearPlayed && t >= ArriveAt)
+                {
+                    rearPlayed = true;
+                    hitClipUntil = -1f;
+                    if (animator.HasState(0, Animator.StringToHash("Base Layer.Strike")))
+                        animator.CrossFadeInFixedTime("Base Layer.Strike", .12f, 0, 0f);
+                    GameSfx.PlayAt(roarSound, eye ? eye.position : transform.position, roarVolume, Random.Range(.92f, .98f), 5f, 45f);
+                }
+                if (!divePlayed && t >= DiveAt)
+                {
+                    divePlayed = true;
+                    if (animator.HasState(0, Animator.StringToHash("Base Layer.Move")))
+                        animator.CrossFadeInFixedTime("Base Layer.Move", .2f);
+                    GameSfx.PlayAt(clawSwipeSound, daisCenter + Vector3.up, 1f, .75f, 5f, 45f);
+                }
             }
             if (!smashed && t >= SmashAt) Smash(t - SmashAt);
             if (!revealed && t >= RevealAt)
             {
-                // The dust is at its thickest now: the burrow is simply there when it clears.
+                // Under the thick of the dust: the ground is torn open by the time she dives into it.
                 revealed = true;
                 if (burrow) burrow.SetActive(true);
             }
@@ -361,7 +406,7 @@ namespace ForestTemple
                 if (v.sqrMagnitude < .0004f) continue;
                 v.y -= 14f * dt;
                 Vector3 p = chunk.position + v * dt;
-                float rest = floorY + chunk.localScale.y * .35f;
+                float rest = groundY + chunk.localScale.y * .35f;
                 if (p.y < rest)
                 {
                     p.y = rest;
@@ -391,12 +436,12 @@ namespace ForestTemple
             if (!IsOutroPlaying) return false;
             float t = OutroTime;
             Vector3 across = Vector3.Cross(Vector3.up, backDirection);
-            float sideSign = Vector3.Dot(outroStart.Value - daisCenter, across) > 0f ? 1f : -1f;
+            float sideSign = ShotSide;
             Vector3 far = daisCenter + backDirection * 10.5f + across * (3.2f * sideSign) + Vector3.up * 4.6f;
             Vector3 near = daisCenter + backDirection * 7.4f + across * (2.2f * sideSign) + Vector3.up * 3.6f;
             float push = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / OutroLength));
             position = Vector3.Lerp(far, near, push);
-            Vector3 medusa = vanished ? daisCenter : transform.position + facingOffset + (facing ? facing.rotation : Quaternion.identity) * (Vector3.up * BodyCenterHeight);
+            Vector3 medusa = vanished ? daisCenter : transform.position + facingOffset + Vector3.up * 1.6f;
             float onHole = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - DiveAt) / 1.2f));
             Vector3 focus = Vector3.Lerp(Vector3.Lerp(medusa, daisCenter + Vector3.up * 1.2f, .3f), daisCenter + Vector3.up * .4f, onHole);
             if (Time.time < smashShakeUntil)
@@ -447,133 +492,54 @@ namespace ForestTemple
             float target = Mathf.Clamp01(speed / 2.2f);
             tailWeight = Mathf.MoveTowards(tailWeight, target, dt * (target > tailWeight ? 3f : 1.5f));
             tailPhase += dt * Mathf.Lerp(3.2f, 7.5f, tailWeight);
-            if (tailWeight < .01f) return;
+            if (tailWeight < .01f && tailCurl < .5f) return;
+            // While she dives, each joint bends back against her lean (spread along the tail), so it arcs after her.
+            Vector3 bendAxis = facing ? facing.right : transform.right;
+            float curlEach = -tailCurl / tailBones.Length;
             for (int i = 0; i < tailBones.Length; i++)
             {
                 if (!tailBones[i]) continue;
                 float along = (i + 1f) / tailBones.Length;
                 float angle = Mathf.Sin(tailPhase - i * .95f) * Mathf.Lerp(9f, 20f, along) * tailWeight;
-                tailBones[i].rotation = Quaternion.AngleAxis(angle, Vector3.up) * tailBones[i].rotation;
+                tailBones[i].rotation = Quaternion.AngleAxis(curlEach, bendAxis) * Quaternion.AngleAxis(angle, Vector3.up) * tailBones[i].rotation;
             }
         }
 
-        // ---------------- fade when the camera is inside her or she blocks the view ----------------
-        private Material[][] fadeOriginal, fadeClone;
-        private float fadeAlpha = 1f;
-        private readonly Collider[] fadeHits = new Collider[16];
-        private readonly RaycastHit[] fadeCasts = new RaycastHit[16];
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        // ---------------- solid body: mice cannot walk into or through her ----------------
+        // Her body is a static capsule moved by script, so physics alone lets her slide over a mouse (and a mouse
+        // squeeze into her). Every client pushes its own mouse out of her capsule, sideways, each physics step.
+        private CapsuleCollider bodyCapsule;
 
-        private void UpdateCameraFade()
+        private void FixedUpdate()
         {
-            if (!IsClient || vanished) return;
-            var cam = Camera.main;
-            if (!cam) return;
-            bool cutscene = (approach && approach.IsIntroPlaying) || IsOutroPlaying;
-            float target = 1f;
-            if (!cutscene)
-            {
-                Vector3 eye = cam.transform.position;
-                int n = Physics.OverlapSphereNonAlloc(eye, .5f, fadeHits, ~0, QueryTriggerInteraction.Collide);
-                for (int i = 0; i < n; i++)
-                    if (fadeHits[i] && fadeHits[i].transform.IsChildOf(transform)) { target = .16f; break; }
-                var local = MouseNetworkSession.LocalPlayer;
-                if (target > .5f && local)
-                {
-                    Vector3 from = local.transform.position + Vector3.up * 1.1f;
-                    Vector3 ray = eye - from;
-                    float length = ray.magnitude;
-                    if (length > .3f)
-                    {
-                        int m = Physics.SphereCastNonAlloc(from, .25f, ray / length, fadeCasts, length, ~0, QueryTriggerInteraction.Collide);
-                        for (int i = 0; i < m; i++)
-                            if (fadeCasts[i].collider && fadeCasts[i].collider.transform.IsChildOf(transform)) { target = .32f; break; }
-                    }
-                }
-            }
-            // Hold the faded look for a moment once it starts: grazing her outline must not make her blink.
-            if (target < 1f) { fadeTarget = Mathf.Min(fadeTarget, target); fadeHoldUntil = Time.time + .6f; }
-            else if (Time.time >= fadeHoldUntil) fadeTarget = 1f;
-            fadeAlpha = Mathf.MoveTowards(fadeAlpha, fadeTarget, Time.deltaTime * (fadeTarget < fadeAlpha ? 3.5f : 1.6f));
-            ApplyFade(fadeAlpha);
-        }
+            if (!IsSpawned || vanished) return;
+            var local = MouseNetworkSession.LocalPlayer;
+            if (!local || local.gameObject.scene != gameObject.scene) return;
+            if (!bodyCapsule) bodyCapsule = GetComponent<CapsuleCollider>();
+            if (!bodyCapsule || !bodyCapsule.enabled) return;
 
-        private float fadeTarget = 1f, fadeHoldUntil, nextPassThrough;
-        private readonly System.Collections.Generic.HashSet<Collider> passThroughDone = new System.Collections.Generic.HashSet<Collider>();
-
-        // Mice walk through her instead of being shoved by her solid body every frame while she slides into them
-        // (that shove is what made the view, and her, shake). Her attacks never relied on touching.
-        private void UpdatePlayerPassThrough()
-        {
-            if (Time.time < nextPassThrough) return;
-            nextPassThrough = Time.time + .5f;
-            var own = GetComponentsInChildren<Collider>(true);
-            foreach (var mouse in FindObjectsByType<NetworkMousePlayer>(FindObjectsSortMode.None))
-                foreach (var theirs in mouse.GetComponentsInChildren<Collider>(true))
-                {
-                    if (!theirs || theirs.isTrigger || !passThroughDone.Add(theirs)) continue;
-                    foreach (var mine in own) if (mine && !mine.isTrigger) Physics.IgnoreCollision(mine, theirs, true);
-                }
-        }
-
-        private void ApplyFade(float alpha)
-        {
-            var renderers = BodyRenderers();
-            if (fadeOriginal == null)
+            var mouse = local.transform;
+            var mouseCollider = local.GetComponent<Collider>();
+            float mouseRadius = mouseCollider ? Mathf.Min(mouseCollider.bounds.extents.x, mouseCollider.bounds.extents.z) : .3f;
+            Vector3 axis = bodyCapsule.transform.TransformPoint(bodyCapsule.center);
+            float halfHeight = bodyCapsule.height * .5f * bodyCapsule.transform.lossyScale.y;
+            if (mouse.position.y > axis.y + halfHeight || mouse.position.y + .6f < axis.y - halfHeight) return;
+            float radius = bodyCapsule.radius * Mathf.Max(bodyCapsule.transform.lossyScale.x, bodyCapsule.transform.lossyScale.z) + mouseRadius;
+            Vector3 away = Vector3.ProjectOnPlane(mouse.position - axis, Vector3.up);
+            float distance = away.magnitude;
+            if (distance >= radius) return;
+            Vector3 dir = distance > .01f ? away / distance : (facing ? -facing.forward : -transform.forward);
+            dir = Vector3.ProjectOnPlane(dir, Vector3.up).normalized;
+            Vector3 target = new Vector3(axis.x, mouse.position.y, axis.z) + dir * (radius + .02f);
+            var body = local.GetComponent<Rigidbody>();
+            if (body)
             {
-                if (alpha >= .999f) return;
-                fadeOriginal = new Material[renderers.Length][];
-                fadeClone = new Material[renderers.Length][];
-                var template = Resources.Load<Material>("MedusaFx/MedusaFadeTemplate");
-                for (int r = 0; r < renderers.Length; r++)
-                {
-                    if (!renderers[r] || renderers[r] is ParticleSystemRenderer || renderers[r] is LineRenderer) continue;
-                    var shared = renderers[r].sharedMaterials;
-                    fadeOriginal[r] = shared;
-                    fadeClone[r] = new Material[shared.Length];
-                    for (int i = 0; i < shared.Length; i++)
-                        if (shared[i]) fadeClone[r][i] = MakeFadeMaterial(shared[i], template);
-                }
+                body.position = target;
+                Vector3 v = body.linearVelocity;
+                float inward = Vector3.Dot(v, -dir);
+                if (inward > 0f && !body.isKinematic) body.linearVelocity = v + dir * inward;
             }
-            bool faded = alpha < .999f;
-            for (int r = 0; r < renderers.Length; r++)
-            {
-                if (!renderers[r] || fadeOriginal[r] == null) continue;
-                renderers[r].sharedMaterials = faded ? fadeClone[r] : fadeOriginal[r];
-                if (!faded) continue;
-                for (int i = 0; i < fadeClone[r].Length; i++)
-                {
-                    var m = fadeClone[r][i];
-                    if (!m || !m.HasProperty(BaseColorId)) continue;
-                    Color c = fadeOriginal[r][i].HasProperty(BaseColorId) ? fadeOriginal[r][i].GetColor(BaseColorId) : Color.white;
-                    c.a *= alpha;
-                    m.SetColor(BaseColorId, c);
-                }
-            }
-        }
-
-        private static Material MakeFadeMaterial(Material source, Material template)
-        {
-            Material m;
-            if (template && template.shader == source.shader)
-            {
-                m = new Material(template);
-                m.CopyPropertiesFromMaterial(source);
-            }
-            else m = new Material(source);
-            m.name = source.name + " (fade)";   // keeps the MedusaBoss_Body prefix the hit flash looks for
-            m.SetFloat("_Surface", 1f);
-            m.SetFloat("_Blend", 0f);
-            m.SetOverrideTag("RenderType", "Transparent");
-            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            m.SetInt("_SrcBlendAlpha", (int)BlendMode.One);
-            m.SetInt("_DstBlendAlpha", (int)BlendMode.OneMinusSrcAlpha);
-            m.SetInt("_ZWrite", 1);   // keeps her own back parts hidden behind her front parts
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            m.DisableKeyword("_ALPHATEST_ON");
-            m.renderQueue = (int)RenderQueue.Transparent;
-            return m;
+            mouse.position = target;
         }
     }
 }

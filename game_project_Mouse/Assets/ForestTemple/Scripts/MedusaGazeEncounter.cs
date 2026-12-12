@@ -55,6 +55,44 @@ namespace ForestTemple
         private MeshRenderer areaFill2, chargeFill2;
         private Mesh fillDisc;
         private Material fillMaterial;
+        // The hair bind lands on a mouse, often next to pillars or plants: its ring and fill draw on top of everything.
+        private Material bindOverlayFill, bindOverlayCharge, bindOverlayLine, normalLineMaterial;
+        private const int OverlayQueue = 2450, CharacterQueue = 2470;
+        private static readonly System.Collections.Generic.Dictionary<Material, Material> liftedMaterials = new System.Collections.Generic.Dictionary<Material, Material>();
+        private static readonly System.Collections.Generic.HashSet<Material> liftedClones = new System.Collections.Generic.HashSet<Material>();
+        private float nextLiftCheck;
+
+        // Mice and Medusa draw after the bind overlay, so the ring never covers them. Rechecked now and then because
+        // hit flashes and petrify swap their materials.
+        private void LiftCharacters()
+        {
+            if (!bindOverlayFill || Time.time < nextLiftCheck) return;
+            nextLiftCheck = Time.time + .4f;
+            foreach (var mouse in FindObjectsByType<NetworkMousePlayer>(FindObjectsSortMode.None))
+                foreach (var r in mouse.GetComponentsInChildren<Renderer>(true)) LiftRenderer(r);
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) LiftRenderer(r);
+        }
+
+        private static void LiftRenderer(Renderer renderer)
+        {
+            if (!renderer || renderer is LineRenderer || renderer is ParticleSystemRenderer || renderer is TrailRenderer) return;
+            var materials = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var m = materials[i];
+                if (!m || liftedClones.Contains(m) || m.renderQueue >= CharacterQueue || m.renderQueue > 2500) continue;
+                if (!liftedMaterials.TryGetValue(m, out var lifted) || !lifted)
+                {
+                    lifted = new Material(m) { name = m.name + " (drawn over bind ring)", renderQueue = CharacterQueue };
+                    liftedMaterials[m] = lifted;
+                    liftedClones.Add(lifted);
+                }
+                materials[i] = lifted;
+                changed = true;
+            }
+            if (changed) renderer.sharedMaterials = materials;
+        }
         private double rageSeen = -1;
         private bool Enraged => rageStarted.Value >= 0;
         private int GazeCharges => Enraged ? rageGazeCharges : 3;
@@ -214,6 +252,8 @@ namespace ForestTemple
             if (serpentVisual) serpentRenderer = serpentVisual.GetComponent<MeshRenderer>();
             if (!GetComponent<MedusaHitboxes>()) gameObject.AddComponent<MedusaHitboxes>();
             if (!GetComponent<CameraPassThrough>()) gameObject.AddComponent<CameraPassThrough>();
+            // The burrow exit (CerberusSceneExit, group "Medusa") opens once she is down; it finds her through this tag.
+            if (!GetComponent<CerberusApproach.CerberusExitGuardian>()) gameObject.AddComponent<CerberusApproach.CerberusExitGuardian>();
             Instance = this;
             CreateAttackFill();
             if (!clawSlashEffect) clawSlashEffect = Resources.Load<GameObject>("MedusaFx/MedusaClawSlash");
@@ -237,10 +277,10 @@ namespace ForestTemple
             if (!IsSpawned) return;
             if (IsServer) Tick(NetworkManager.ServerTime.Time);
             UpdateDamageTrail();
-            UpdatePlayerPassThrough();
+            if (IsClient) LiftCharacters();
             if (OutroStarted) UpdateOutro();
             else if (!IsServer)
-                transform.position = Vector3.MoveTowards(transform.position, bossPosition.Value, Time.deltaTime * 5f);
+                transform.position = Vector3.SmoothDamp(transform.position, bossPosition.Value, ref clientFollowVelocity, .09f, 12f);
             Phase active = (Phase)phase.Value;
             if (active != lastVisualPhase)
             {
@@ -303,8 +343,10 @@ namespace ForestTemple
             if (!targeted) return;
 
             Vector3 origin = active == Phase.Bind ? attackPoint.Value : active == Phase.MassGaze ? eye.position : transform.position;
-            origin.y = floorHeight;
+            origin.y = MarkerGround(origin, active == Phase.Bind ? origin.y : transform.position.y);
             float radius = active == Phase.Bind ? bindRadius : active == Phase.MassGaze ? reach : tailRadius;
+            Material ring = active == Phase.Bind && bindOverlayLine ? bindOverlayLine : normalLineMaterial;
+            if (ring && warning.sharedMaterial != ring) warning.sharedMaterial = ring;
             warning.startColor = warning.endColor = active == Phase.Bind ? new Color(.85f, .5f, 1f)
                 : active == Phase.MassGaze ? GazeColor : new Color(1f, .36f, .17f);
             for (int i = 0; i < warning.positionCount; i++)
@@ -334,8 +376,9 @@ namespace ForestTemple
             if (areaFill2) areaFill2.enabled = chargeFill2.enabled = show;
             if (!show) return;
             Vector3 origin = attackPoint2.Value;
-            origin.y = floorHeight;
+            origin.y = MarkerGround(origin, origin.y);
             Color color = new Color(.85f, .5f, 1f);
+            if (bindOverlayLine && warning2.sharedMaterial != bindOverlayLine) warning2.sharedMaterial = bindOverlayLine;
             warning2.startColor = warning2.endColor = color;
             for (int i = 0; i < warning2.positionCount; i++)
             {
@@ -381,6 +424,19 @@ namespace ForestTemple
         private void CreateAttackFill()
         {
             if (areaFill) return;
+            var overlay = Resources.Load<Shader>("MedusaFx/MedusaTelegraphOverlay");
+            if (overlay && overlay.isSupported)
+            {
+                bindOverlayFill = new Material(overlay) { name = "Medusa Bind Fill (overlay)" };
+                bindOverlayCharge = new Material(overlay) { name = "Medusa Bind Charge (overlay)" };
+                bindOverlayLine = new Material(overlay) { name = "Medusa Bind Ring (overlay)" };
+                // After the arena's solid props (2000) but before the characters (lifted to CharacterQueue): it shows
+                // over pillars, planters and plants, while mice and Medusa still draw on top of it.
+                bindOverlayFill.renderQueue = bindOverlayLine.renderQueue = OverlayQueue;
+                bindOverlayCharge.renderQueue = OverlayQueue + 1;
+                bindOverlayLine.renderQueue = OverlayQueue + 2;
+            }
+            if (warning) normalLineMaterial = warning.sharedMaterial;
             var material = Resources.Load<Material>("MedusaFx/MedusaAttackFill");
             if (!material && warning && warning.sharedMaterial)
             {
@@ -438,17 +494,25 @@ namespace ForestTemple
         private void UpdateAttackFill(MeshRenderer areaFill, MeshRenderer chargeFill, Phase active, Vector3 origin, float radius, Color color)
         {
             if (!areaFill) return;
+            // Bind: overlay materials ordered by render queue, all on sorting order 0 (a higher order would draw the
+            // charge disc after the characters too). Other attacks: the normal fill, charge disc on order 1.
+            bool overlay = active == Phase.Bind && bindOverlayFill;
+            Material material = overlay ? bindOverlayFill : fillMaterial;
+            Material charge = overlay ? bindOverlayCharge : fillMaterial;
+            if (material && areaFill.sharedMaterial != material) areaFill.sharedMaterial = material;
+            if (charge && chargeFill.sharedMaterial != charge) chargeFill.sharedMaterial = charge;
+            chargeFill.sortingOrder = overlay ? 0 : 1;
             double duration = active == Phase.Bind ? BindWindupTime : active == Phase.MassGaze ? MassGazeTime : ClawImpactTime;
             float progress = Mathf.Clamp01(1f - (float)((attackEnds.Value - NetworkManager.ServerTime.Time) / duration));
             float pulse = .85f + .15f * Mathf.Sin(Time.time * 18f);
 
-            areaFill.transform.SetPositionAndRotation(origin + Vector3.up * .03f, Quaternion.identity);
+            areaFill.transform.SetPositionAndRotation(origin + Vector3.up * .04f, Quaternion.identity);
             areaFill.transform.localScale = new Vector3(radius, 1f, radius);
             fillBlock.SetColor("_BaseColor", new Color(color.r, color.g, color.b, areaFillAlpha * pulse));
             areaFill.SetPropertyBlock(fillBlock);
 
             float inner = radius * Mathf.Lerp(.08f, 1f, progress);
-            chargeFill.transform.SetPositionAndRotation(origin + Vector3.up * .04f, Quaternion.identity);
+            chargeFill.transform.SetPositionAndRotation(origin + Vector3.up * .06f, Quaternion.identity);
             chargeFill.transform.localScale = new Vector3(inner, 1f, inner);
             fillBlock.SetColor("_BaseColor", new Color(color.r, color.g, color.b, Mathf.Lerp(chargeFillAlpha * .6f, chargeFillAlpha, progress)));
             chargeFill.SetPropertyBlock(fillBlock);
@@ -703,6 +767,8 @@ namespace ForestTemple
         private static readonly float[] SteerAngles = { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 105f, -105f };
         private readonly Collider[] probeHits = new Collider[16];
         private float stuckTime;
+        private float lastSteer;
+        private Vector3 clientFollowVelocity;   // keeps going round an obstacle on the same side instead of zigzagging
         private Vector3[] safeRoamPath;
 
         // The authored roam loop runs straight through the cover pillars and mirrors, and Medusa's body is ~4.7m long.
@@ -778,12 +844,20 @@ namespace ForestTemple
             int currentCost = BodyBlocked(position, roaming ? desired : BodyAxis());
             Vector3 bestStep = Vector3.zero;
             int bestCost = int.MaxValue;
-            foreach (float angle in SteerAngles)
+            float bestAngle = 0f;
+            // Try straight ahead, then the side she was already going round on, then the rest; flipping sides every
+            // frame against a pillar or mirror is what made her stutter.
+            for (int n = -1; n < SteerAngles.Length; n++)
             {
+                // Order: straight (SteerAngles[0]), then the side she last went round on, then the other angles.
+                int index = n < 0 ? 0 : n == 0 ? -1 : n;
+                float angle = index < 0 ? lastSteer : SteerAngles[index];
+                if (index < 0 && Mathf.Approximately(angle, 0f)) continue;
+                if (index > 0 && Mathf.Approximately(angle, lastSteer)) continue;
                 Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up) * desired;
                 Vector3 step = direction * Mathf.Min(distance, travel.magnitude);
                 int cost = BodyBlocked(position + step, roaming ? direction : BodyAxis());
-                if (cost < bestCost) { bestCost = cost; bestStep = step; }
+                if (cost < bestCost) { bestCost = cost; bestStep = step; bestAngle = angle; }
                 if (cost == 0) break;
             }
             // Only move if it does not push the body further into something (lets her slide out if already touching).
@@ -793,7 +867,12 @@ namespace ForestTemple
                 return;
             }
             stuckTime = 0f;
-            if (roaming) heading.Value = bestStep.normalized;
+            lastSteer = bestAngle;
+            if (roaming)
+            {
+                Vector3 turn = heading.Value.sqrMagnitude > .1f ? Vector3.Slerp(heading.Value, bestStep.normalized, Mathf.Clamp01(Time.deltaTime * 8f)) : bestStep.normalized;
+                heading.Value = Vector3.ProjectOnPlane(turn, Vector3.up).normalized;
+            }
             Vector3 next = position + bestStep;
             next.y = GroundedHeight(next, position.y);
             transform.position = next;
@@ -805,6 +884,16 @@ namespace ForestTemple
         // differ by ~0.6 m), eased so stepping off the dais is a short slide, not a pop.
         private float groundOffset = float.NaN;
         private readonly RaycastHit[] groundHits = new RaycastHit[8];
+
+        // Height of the real floor under an attack marker, measured on every client each frame. The old fixed
+        // floorHeight (her pivot minus a constant, only refreshed on the server) put the circles under the floor
+        // tiles or her dais, so they showed and vanished as she moved.
+        private float MarkerGround(Vector3 at, float fromY)
+        {
+            at.y = fromY;
+            float y = GroundBelow(at, float.NaN);
+            return (float.IsNaN(y) ? floorHeight : y) + .02f;
+        }
 
         private float GroundBelow(Vector3 at, float fallback)
         {
@@ -866,7 +955,7 @@ namespace ForestTemple
             if (active == Phase.Defeated)
             {
                 GameSfx.PlayAt(deathSound, transform.position + Vector3.up, deathVolume, 1f, 6f, 50f);
-                victoryAt = Time.time + Mathf.Max(victoryDelay, OutroLength - OutroTime + .3f);
+                // No victory stinger after her escape.
             }
         }
 
@@ -1003,7 +1092,6 @@ namespace ForestTemple
             }
             else if (flinchStart >= 0f) { model.localRotation = modelRest; flinchStart = -1f; }
             UpdateBodyFlash(t);
-            UpdateCameraFade();
             UpdateTailWave();
         }
 

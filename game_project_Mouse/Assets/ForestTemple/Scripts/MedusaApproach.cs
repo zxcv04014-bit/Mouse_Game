@@ -55,6 +55,8 @@ namespace ForestTemple
         private readonly HashSet<NetworkObject> playersSeenAtEntrance = new HashSet<NetworkObject>();
 
         public bool EncounterStarted => IsSpawned && encounterStarted.Value;
+        /// <summary>Server only: starts the fight without the corridor and entrance cutscene (test cheat).</summary>
+        public void ServerSkipToFight() { if (IsServer) encounterStarted.Value = true; }
 
         public bool IsInArena(Vector3 position)
         {
