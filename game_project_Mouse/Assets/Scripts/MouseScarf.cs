@@ -27,6 +27,24 @@ public sealed class MouseScarf : MonoBehaviour
     [SerializeField, Range(-0.12f, 0.12f)] private float tailOutset = -0.025f;
     [SerializeField] private bool hangBehind = true;
 
+    [Header("Muffler")]
+    [Tooltip("Wear the knitted muffler model instead of this thin scarf. Shown in Prefab Mode too, so it can be fitted there.")]
+    [SerializeField] private bool muffler = true;
+    [Tooltip("Overall size of the muffler (1 = default fit).")]
+    [SerializeField, Range(0.5f, 2f)] private float mufflerSize = 1.126f;
+    [Tooltip("Move the muffler: X = mouse's right, Y = up, Z = toward the face (metres).")]
+    [SerializeField] private Vector3 mufflerOffset = new Vector3(-0.02f, -0.02f, -0.02f);
+    [Tooltip("Tilt the muffler in degrees: X = nod forward/back, Y = turn, Z = lean sideways.")]
+    [SerializeField] private Vector3 mufflerRotation = new Vector3(-1f, 0f, -14f);
+    [Tooltip("Length of the hanging ends (1 = model's full length).")]
+    [SerializeField, Range(0.2f, 1f)] private float mufflerTailLength = 0.5f;
+    public Color CurrentTint => lastColor;
+    public float MufflerSize => mufflerSize;
+    public Vector3 MufflerOffset => mufflerOffset;
+    public Vector3 MufflerRotation => mufflerRotation;
+    public float MufflerTailLength => mufflerTailLength;
+    private MouseMuffler mufflerInstance;
+
     [Header("Cloth Motion (Play Mode)")]
     [SerializeField] private bool animateCloth = true;
     [SerializeField, Range(0f, 0.04f)] private float swayAmount = 0.012f;
@@ -60,6 +78,13 @@ public sealed class MouseScarf : MonoBehaviour
         motionRoot = characterBody != null ? characterBody.transform : transform.root;
         motionReady = false;
         Refresh();
+        SyncMuffler();
+    }
+
+    private void SyncMuffler()
+    {
+        if (muffler && !mufflerInstance) mufflerInstance = MouseMuffler.Attach(this);
+        else if (!muffler && mufflerInstance) { mufflerInstance.Remove(); mufflerInstance = null; }
     }
 
     private void OnValidate()
@@ -70,6 +95,7 @@ public sealed class MouseScarf : MonoBehaviour
     private void LateUpdate()
     {
         Refresh();
+        SyncMuffler();
         if (Application.isPlaying && filter) UpdateClothMotion();
     }
 
@@ -148,6 +174,7 @@ public sealed class MouseScarf : MonoBehaviour
 
     private void OnDisable()
     {
+        if (mufflerInstance) { mufflerInstance.Remove(); mufflerInstance = null; }
         motionReady = false;
         if (generatedMesh == null || restVertices == null) return;
         generatedMesh.vertices = restVertices;

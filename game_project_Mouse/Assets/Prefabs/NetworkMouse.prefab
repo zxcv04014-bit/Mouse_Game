@@ -1671,6 +1671,11 @@ MonoBehaviour:
   tailWidth: 0.1
   tailOutset: -0.025
   hangBehind: 1
+  muffler: 1
+  mufflerSize: 1.126
+  mufflerOffset: {x: -0.02, y: -0.02, z: -0.02}
+  mufflerRotation: {x: -1, y: 0, z: -14}
+  mufflerTailLength: 0.5
   animateCloth: 1
   swayAmount: 0.012
   swaySpeed: 2.2
@@ -4092,7 +4097,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1514912570
+  GlobalObjectIdHash: 2690366955
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
