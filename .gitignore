@@ -136,3 +136,12 @@ $RECYCLE.BIN/
 /ArtEdits/StoneGuardian/Anim_*.png
 /ArtEdits/StoneGuardian/*_parts_on_off.png
 /ArtEdits/CatCerberus/Game_Preview.png
+
+# Unity Asset Store packages: the EULA does not allow sharing the source files.
+# Each member imports them locally (see game_project_Mouse/ASSET_STORE_SETUP.md).
+/game_project_Mouse/Assets/Adjustable Slash VFX Pack/
+/game_project_Mouse/Assets/Adjustable Slash VFX Pack.meta
+/game_project_Mouse/Assets/Matthew Guz/
+/game_project_Mouse/Assets/Matthew Guz.meta
+/game_project_Mouse/Assets/Vefects/
+/game_project_Mouse/Assets/Vefects.meta
