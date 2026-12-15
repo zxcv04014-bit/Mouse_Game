@@ -1892,7 +1892,7 @@ public sealed partial class NetworkMousePlayer : NetworkBehaviour
     }
     private void OnGUI()
     {
-        if (MouseSceneTransition.IsTransitioning || MouseRoomMenuView.CapturesGameplayInput || IsMedusaIntroLocked) return;
+        if (MouseSceneTransition.IsTransitioning || MouseRoomMenuView.CapturesGameplayInput || IsMedusaIntroLocked || CutsceneUi.Hidden) return;
         if (!IsOwner || !localControl || !IsAlive || IsPetrified || !showEquipmentPrompt || !nearbyEquipmentRack
             || equipmentInteractKey == Key.None || !Application.isFocused || Time.timeScale <= 0f) return;
         if (equipmentPromptStyle == null)

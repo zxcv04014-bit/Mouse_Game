@@ -159,17 +159,18 @@ public sealed class MouseMeleeCombat : NetworkBehaviour
                         HitEffectRpc(default, Vector3.zero, Vector3.zero, armorPoint, -transform.forward);
                     }
                 }
-                var stone = hit.GetComponentInParent<NetworkMousePlayer>();
-                if (stone && stone != player && stone.IsPetrified && !struckStoneMice.Contains(stone))
+            }
+            // Any weapon cracks a stone teammate free (gaze bridge and Medusa's petrifying gaze).
+            var stone = hit.GetComponentInParent<NetworkMousePlayer>();
+            if (stone && stone != player && stone.IsPetrified && !struckStoneMice.Contains(stone))
+            {
+                Vector3 stonePoint = hit.ClosestPoint(origin);
+                Vector3 stoneDirection = Vector3.ProjectOnPlane(stonePoint - origin, Vector3.up);
+                if ((stoneDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, stoneDirection) <= halfAngle)
+                    && stone.ServerUnpetrify(false))
                 {
-                    Vector3 stonePoint = hit.ClosestPoint(origin);
-                    Vector3 stoneDirection = Vector3.ProjectOnPlane(stonePoint - origin, Vector3.up);
-                    if ((stoneDirection.sqrMagnitude < .001f || Vector3.Angle(transform.forward, stoneDirection) <= halfAngle)
-                        && stone.ServerUnpetrify(false))
-                    {
-                        struckStoneMice.Add(stone);
-                        HitEffectRpc(default, Vector3.zero, Vector3.zero, stonePoint, -transform.forward);
-                    }
+                    struckStoneMice.Add(stone);
+                    HitEffectRpc(default, Vector3.zero, Vector3.zero, stonePoint, -transform.forward);
                 }
             }
             // Cerberus boss room: head / body / leg zones take their own damage (added for the Cerberus boss).

@@ -35,6 +35,7 @@ namespace CerberusBoss
         public static void Slow(Transform player, float maxSpeed, float seconds)
         {
             if (!player) return;
+            if (player.TryGetComponent(out MouseMovement movement)) movement.RunBlockedUntil = seconds > 0f ? Time.time + seconds : -1f;
             var k = seconds > 0f ? For(player) : player.GetComponent<CerberusKnockback>();
             if (!k) return;
             k.slowSpeed = maxSpeed;

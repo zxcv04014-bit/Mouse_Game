@@ -5342,7 +5342,7 @@ MonoBehaviour:
   redrawArrowVisibleAt: 0.45
   stopMovementWhileAiming: 0
   arrowSpeed: 28
-  damage: 1
+  damage: 3
   arrowLifetime: 4
   hitRadius: 0.025
   arrowGravity: 4.5

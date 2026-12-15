@@ -199,10 +199,22 @@ namespace CerberusApproach
         {
             var session = nm.GetComponent<MouseNetworkSession>();
             if (session) session.PrepareSceneTransition(); else MouseSceneTransition.Cover();
-            while (!MouseSceneTransition.IsCovered && nm && nm.IsListening) yield return null;
+            // Never hang on the fade: if the overlay cannot reach full black, load anyway.
+            float coverDeadline = Time.unscaledTime + MouseSceneTransition.FadeOutSeconds + 1.5f;
+            while (!MouseSceneTransition.IsCovered && Time.unscaledTime < coverDeadline && nm && nm.IsListening) yield return null;
             yield return new WaitForEndOfFrame();
-            if (!nm || !nm.IsServer || !nm.IsListening) { started = false; MouseSceneTransition.Reveal(); yield break; }
-            var result = nm.SceneManager.LoadScene(System.IO.Path.GetFileNameWithoutExtension(destinationScene), LoadSceneMode.Single);
+            string sceneName = System.IO.Path.GetFileNameWithoutExtension(destinationScene);
+            // In multiplayer a client's synchronization (or another scene event) can block a new load for a moment:
+            // keep retrying behind the black screen instead of revealing and dropping the request.
+            float retryDeadline = Time.unscaledTime + 8f;
+            SceneEventProgressStatus result;
+            while (true)
+            {
+                if (!nm || !nm.IsServer || !nm.IsListening) { started = false; MouseSceneTransition.Reveal(); yield break; }
+                result = nm.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+                if (result != SceneEventProgressStatus.SceneEventInProgress || Time.unscaledTime >= retryDeadline) break;
+                yield return new WaitForSecondsRealtime(.25f);
+            }
             if (result != SceneEventProgressStatus.Started)
             {
                 started = false; insideSince = -1f;

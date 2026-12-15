@@ -51,6 +51,7 @@ public sealed class LobbyEquipmentRack : MonoBehaviour
             if (!manager || manager.SpawnManager == null) return false;
             foreach (var obj in manager.SpawnManager.SpawnedObjectsList)
             {
+                if (!obj) continue;
                 var player = obj.GetComponent<NetworkMousePlayer>();
                 if (player && player.HasUnlockedEquipment && player.BorrowedRackKey == RackKey) return true;
             }

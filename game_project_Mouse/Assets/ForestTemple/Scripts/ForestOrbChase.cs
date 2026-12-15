@@ -81,6 +81,19 @@ namespace ForestTemple
 
         private bool HasHideout(int index) => hideouts != null && index < hideouts.Length && hideouts[index];
 
+        /// <summary>Test cheat (server): every beetle is put in a socket.</summary>
+        public bool ServerDevSolve()
+        {
+            if (!IsServer || !IsSpawned || completed.Value >= orbs.Length || sockets.Count != bugs.Length) return false;
+            for (int i = 0; i < bugs.Length && completed.Value < orbs.Length; i++)
+            {
+                if (sockets[i] >= 0) continue;
+                sockets[i] = completed.Value;
+                completed.Value++;
+            }
+            return true;
+        }
+
         public bool TryFlush(ForestBeetleHideout target)
         {
             if (!IsSpawned || !IsServer || completed.Value >= orbs.Length || hidden.Count != bugs.Length)

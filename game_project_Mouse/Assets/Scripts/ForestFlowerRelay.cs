@@ -99,6 +99,14 @@ public sealed class ForestFlowerRelay : NetworkBehaviour
     public int OpenFlowerIndex => openFlower.Value;
     public bool IsComplete => channels.Length > 0 && completed.Value == (1 << channels.Length) - 1;
 
+    /// <summary>Test cheat (server): every flower colour counts as done.</summary>
+    public bool ServerDevSolve()
+    {
+        if (!IsServer || !IsSpawned || channels.Length == 0 || IsComplete) return false;
+        completed.Value = (1 << channels.Length) - 1;
+        return true;
+    }
+
     private void Awake()
     {
         block = new MaterialPropertyBlock();

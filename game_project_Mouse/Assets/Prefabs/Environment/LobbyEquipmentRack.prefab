@@ -299,7 +299,7 @@ Transform:
   m_GameObject: {fileID: 765888847020481928}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.16, z: 0.5}
+  m_LocalPosition: {x: 0, y: 0.16, z: 0.77642506}
   m_LocalScale: {x: 0.64, y: 0.2, z: 0.045}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1342,8 +1342,6 @@ MonoBehaviour:
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  equipPrompt: Equip Needle Sword + Bottle-cap Shield
-  equippedPrompt: Sword + Shield equipped
   proximityLight: {fileID: 5608232587077449025}
   idleIntensity: 0.2
   nearbyIntensity: 1.2
@@ -2175,6 +2173,7 @@ GameObject:
   - component: {fileID: 3365382186741185934}
   - component: {fileID: 2613738112381712012}
   - component: {fileID: 268021731343279980}
+  - component: {fileID: 7361769395160904021}
   m_Layer: 0
   m_Name: SWORD + SHIELD
   m_TagString: Untagged
@@ -2268,6 +2267,19 @@ TextMesh:
   m_Color:
     serializedVersion: 2
     rgba: 4286629867
+--- !u!114 &7361769395160904021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3397043585816093273}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5ebade4978e5e14dbe5f6cc34c2bee3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldTextDepth
+  shader: {fileID: 4800000, guid: 69fbb0e226e10f046a8dc46f39c755d3, type: 3}
 --- !u!1 &3631562552040696624
 GameObject:
   m_ObjectHideFlags: 0
@@ -2279,6 +2291,7 @@ GameObject:
   - component: {fileID: 4010397346092317948}
   - component: {fileID: 8885588926352717566}
   - component: {fileID: 9120569772433514832}
+  - component: {fileID: 1531554315784831843}
   m_Layer: 0
   m_Name: '[ E ]  EQUIP'
   m_TagString: Untagged
@@ -2372,6 +2385,19 @@ TextMesh:
   m_Color:
     serializedVersion: 2
     rgba: 4286629867
+--- !u!114 &1531554315784831843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3631562552040696624}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5ebade4978e5e14dbe5f6cc34c2bee3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldTextDepth
+  shader: {fileID: 4800000, guid: 69fbb0e226e10f046a8dc46f39c755d3, type: 3}
 --- !u!1 &3743806847147629730
 GameObject:
   m_ObjectHideFlags: 0
@@ -4771,6 +4797,7 @@ GameObject:
   - component: {fileID: 4859881220013062426}
   - component: {fileID: 2521284052707076368}
   - component: {fileID: 2191888811633487164}
+  - component: {fileID: 1593760939529438318}
   m_Layer: 0
   m_Name: E interaction label
   m_TagString: Untagged
@@ -4787,7 +4814,7 @@ Transform:
   m_GameObject: {fileID: 7271599164322247122}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-  m_LocalPosition: {x: 0, y: 0.16, z: 0.528}
+  m_LocalPosition: {x: 0, y: 0.16, z: 0.80292505}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4801,8 +4828,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7271599164322247122}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -4850,9 +4877,9 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7271599164322247122}
-  m_Text: '[ E ]'
+  m_Text: SWORD
   m_OffsetZ: 0
-  m_CharacterSize: 0.026
+  m_CharacterSize: 0.014
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0
@@ -4864,6 +4891,19 @@ TextMesh:
   m_Color:
     serializedVersion: 2
     rgba: 4286629867
+--- !u!114 &1593760939529438318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7271599164322247122}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5ebade4978e5e14dbe5f6cc34c2bee3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldTextDepth
+  shader: {fileID: 4800000, guid: 69fbb0e226e10f046a8dc46f39c755d3, type: 3}
 --- !u!1 &7518624165019394408
 GameObject:
   m_ObjectHideFlags: 0

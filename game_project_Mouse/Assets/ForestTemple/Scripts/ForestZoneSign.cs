@@ -44,7 +44,7 @@ namespace ForestTemple
             picture = image; title = caption; reach = reachDistance; panelStyle = style;
             if (!string.IsNullOrEmpty(verb)) promptVerb = verb;
         }
-        private string promptVerb = "표지판 보기";
+        private string promptVerb = "표지판 열기";
 
         private void Update()
         {
@@ -100,7 +100,7 @@ namespace ForestTemple
         {
             if (Event.current.type != EventType.Repaint) return;
             bool showPrompt = near && openSign == null && !open && shown <= 0f && Application.isFocused;
-            string prompt = promptVerb + (string.IsNullOrEmpty(title) ? "" : " - " + title);
+            string prompt = promptVerb;
             if (MouseSceneTransition.IsTransitioning || !Application.isFocused) { keyPrompt.Draw(false, "", ""); return; }
             if (shown > 0f && picture) DrawPanel();
             keyPrompt.Draw(!open && showPrompt && !MouseRoomMenuView.CapturesGameplayInput, key.ToString(), prompt);

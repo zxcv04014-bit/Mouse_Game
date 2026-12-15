@@ -77,7 +77,7 @@ public sealed class GameSettingsWindow : MonoBehaviour
     {
         // Close one frame after the request, so the click on 닫기 does not also reach the game.
         if (closeFrame >= 0 && Time.frameCount >= closeFrame) { closeFrame = -1; SetOpen(false); }
-        if (open) RefreshRoom();
+        if (open) { EnsureEventSystem(); RefreshRoom(); }
         var keyboard = Keyboard.current;
         if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || TypingInField()) return;
         if (open) SetOpen(false); else SetOpen(true);
@@ -104,12 +104,7 @@ public sealed class GameSettingsWindow : MonoBehaviour
             RefreshLabels();
             confirming = null;
             RefreshRoom();
-            if (!EventSystem.current)
-            {
-                ownEventSystem = new GameObject("Settings EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                ownEventSystem.transform.SetParent(transform, false);
-                ownEventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
-            }
+            EnsureEventSystem();
             canvas.gameObject.SetActive(true);
         }
         else
@@ -120,6 +115,23 @@ public sealed class GameSettingsWindow : MonoBehaviour
             Cursor.lockState = previousLock; Cursor.visible = previousVisible;
             GameAudioSettings.Save();
         }
+    }
+
+    // The sliders need a working EventSystem the whole time the window is open. The one a scene or the room menu
+    // brought can go away (scene change, its object turned off) after the first drag, which left the sliders dead:
+    // keep our own as a fallback for as long as there is no other one.
+    private void EnsureEventSystem()
+    {
+        var current = EventSystem.current;
+        if (current && current.isActiveAndEnabled && current.currentInputModule) return;
+        if (!ownEventSystem)
+        {
+            ownEventSystem = new GameObject("Settings EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            ownEventSystem.transform.SetParent(transform, false);
+            ownEventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+        }
+        var own = ownEventSystem.GetComponent<EventSystem>();
+        if (EventSystem.current != own) EventSystem.current = own;
     }
 
     private void RefreshLabels()

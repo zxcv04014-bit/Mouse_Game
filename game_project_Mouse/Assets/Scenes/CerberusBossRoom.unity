@@ -1268,7 +1268,7 @@ MonoBehaviour:
   swordDamage: {x: 2, y: 5}
   hammerDamage: {x: 4, y: 10}
   hammerFinisherDamage: {x: 6, y: 14}
-  arrowDamage: {x: 2, y: 6}
+  arrowDamage: {x: 4, y: 8}
   flinchDamage: 40
   walkSpeed: 3.6
   lockedChainDrag: 0.5

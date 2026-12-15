@@ -42,7 +42,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
     private bool stopMovementWhileAiming;
     [Header("Arrow")]
     [SerializeField, Min(1)] private float arrowSpeed = 28f;
-    [SerializeField, Min(1)] private int damage = 1;
+    [SerializeField, Min(1)] private int damage = 3;
     [SerializeField, Min(.1f)] private float arrowLifetime = 4f;
     [SerializeField, Min(.001f)] private float hitRadius = .025f;
     [SerializeField, Min(0f)] private float arrowGravity = 4.5f;
@@ -349,6 +349,8 @@ public sealed class MouseBowCombat : NetworkBehaviour
         if (guardianTarget) guardianTarget.TryArrow(player);
         var cerberusZone = hit.collider.GetComponentInParent<CerberusBoss.CerberusHitbox>(); // Cerberus boss: head / body arrow damage
         if (cerberusZone) cerberusZone.TryArrow(player);
+        var stone = hit.collider.GetComponentInParent<NetworkMousePlayer>(); // an arrow cracks a stone teammate free
+        if (stone && stone != player && stone.IsPetrified) stone.ServerUnpetrify(false);
         var health = hit.collider.GetComponentInParent<MouseHealth>();
         if (health && (friendlyFire || !health.IsPlayer)) health.TakeDamage(damage, transform.position);
         Vector3 direction = velocity.normalized;
@@ -592,7 +594,7 @@ public sealed class MouseBowCombat : NetworkBehaviour
     public override void OnDestroy() { RestorePose(); if (sampler) Destroy(sampler); base.OnDestroy(); }
     private void OnGUI()
     {
-        if (!showAimReticle || !IsSpawned || !IsOwner || !IsAiming || MouseRoomMenuView.CapturesGameplayInput) return;
+        if (!showAimReticle || !IsSpawned || !IsOwner || !IsAiming || MouseRoomMenuView.CapturesGameplayInput || CutsceneUi.Hidden) return;
         Color old = GUI.color; GUI.color = Phase == BowPhase.Aim ? new Color(1,.8f,.3f) : new Color(1,1,1,.6f);
         float x = Screen.width * .5f, y = Screen.height * .5f;
         GUI.DrawTexture(new Rect(x - 6f, y - .5f, 12f, 1f), Texture2D.whiteTexture);

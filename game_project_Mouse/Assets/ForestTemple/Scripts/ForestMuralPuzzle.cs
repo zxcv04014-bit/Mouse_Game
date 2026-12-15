@@ -467,6 +467,14 @@ namespace ForestTemple
 
         private bool IsComplete() => placed.Value == (1 << pieces.Length) - 1;
 
+        /// <summary>Test cheat (server): every mural piece counts as installed.</summary>
+        public bool ServerDevSolve()
+        {
+            if (!IsServer || !IsSpawned || pieces == null || pieces.Length == 0 || IsComplete()) return false;
+            placed.Value = (1 << pieces.Length) - 1;
+            return true;
+        }
+
         // Near the pedestals: pieces placed and mistakes left. After a reset: a short banner saying it started over.
         private void OnGUI()
         {

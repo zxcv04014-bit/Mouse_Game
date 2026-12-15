@@ -113,6 +113,15 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
     }
     public bool IsBroken(int i) => (broken.Value & (1 << i)) != 0;
 
+    private bool devSolved;
+    /// <summary>Test cheat (server): the gate stays open and the bridge stays down.</summary>
+    public bool ServerDevSolve()
+    {
+        if (!IsServer || !IsSpawned || devSolved) return false;
+        devSolved = true;
+        return true;
+    }
+
     private void Awake()
     {
         foreach (var lever in levers)
@@ -220,11 +229,11 @@ public sealed class ForestLeverPuzzle : NetworkBehaviour
             }
         if (platePressed.Value != onPlate) platePressed.Value = onPlate;
 
-        bool wantGate = onPlate || next[0] == gateCombo.x && next[1] == gateCombo.y;
+        bool wantGate = devSolved || onPlate || next[0] == gateCombo.x && next[1] == gateCombo.y;
         // Never shut the gate or raise the bridge onto a mouse.
         if (!wantGate && gateOpen.Value && AnyPlayerInside(gateBlocker)) wantGate = true;
         if (gateOpen.Value != wantGate) gateOpen.Value = wantGate;
-        bool wantBridge = next[0] == bridgeCombo.x && next[1] == bridgeCombo.y;
+        bool wantBridge = devSolved || next[0] == bridgeCombo.x && next[1] == bridgeCombo.y;
         if (!wantBridge && bridgeDown.Value && AnyPlayerInside(bridgeArea)) wantBridge = true;
         if (bridgeDown.Value != wantBridge) bridgeDown.Value = wantBridge;
     }

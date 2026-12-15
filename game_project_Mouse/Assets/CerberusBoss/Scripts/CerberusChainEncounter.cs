@@ -77,7 +77,7 @@ namespace CerberusBoss
         [SerializeField] private Vector2Int swordDamage = new Vector2Int(2, 5);
         [SerializeField] private Vector2Int hammerDamage = new Vector2Int(4, 10);
         [SerializeField] private Vector2Int hammerFinisherDamage = new Vector2Int(6, 14);
-        [SerializeField] private Vector2Int arrowDamage = new Vector2Int(2, 6);
+        [SerializeField] private Vector2Int arrowDamage = new Vector2Int(4, 8);
         [SerializeField, Min(0f), Tooltip("Head damage that makes that head flinch (3 players; scaled like HP).")] private float flinchDamage = 40f;
 
         [Header("AI")]
@@ -469,6 +469,7 @@ namespace CerberusBoss
         private void LateUpdate()
         {
             ApplyNeckTug();
+            ApplyHitRecoil();
             if (cutsceneCam && cutsceneCam.enabled) MoveCutsceneCamera();
             UpdateCastleShell();
         }
@@ -923,8 +924,8 @@ namespace CerberusBoss
                          || (p == CerberusPhase.Intro && since >= IntroCamOff + .3f);
             if (p is CerberusPhase.Intro or CerberusPhase.Waiting) hud.ResetFight();
             hud.SetState(health.Value, maxHealth.Value, enraged.Value, collapseAt, enraged.Value || p == CerberusPhase.Down);
-            if (p == CerberusPhase.Defeated) { hud.ShowDefeat(); hud.SetVisible(near && since < 3f); }
-            else hud.SetVisible(fight && near && maxHealth.Value > 0);
+            if (p == CerberusPhase.Defeated) { hud.ShowDefeat(); hud.SetVisible(near && since < 3f && !CutsceneUi.Hidden); }
+            else hud.SetVisible(fight && near && maxHealth.Value > 0 && !CutsceneUi.Hidden);
             hud.SetObjective(ObjectiveText(p, since));
             hud.SetFaints(Active(p) || p == CerberusPhase.Intro ? FaintsLeft : -1, maxFaints);
         }
@@ -935,6 +936,7 @@ namespace CerberusBoss
 
         private void UpdateIntroLocal(CerberusPhase p, double since)
         {
+            CutsceneUi.Hide(this, p == CerberusPhase.Intro && since < IntroCamOff);
             if (p != CerberusPhase.Intro)
             {
                 if (cutsceneCam && cutsceneCam.enabled) { SetCutsceneCamera(false); MouseSceneTransition.Reveal(); }
@@ -1394,6 +1396,15 @@ namespace CerberusBoss
 
         private float HealthScale => baseHealth > 0 ? maxHealth.Value / (float)baseHealth : 1f;
 
+        /// <summary>Test cheat (server): Cerberus is defeated at once (the ending follows as usual).</summary>
+        public bool ServerDevKill()
+        {
+            if (!IsServer || !IsSpawned || Phase == CerberusPhase.Defeated) return false;
+            health.Value = 0; act = Act.None;
+            SetPhase(CerberusPhase.Defeated); ServerPlay(A.Death, .2f);
+            return true;
+        }
+
         private void DamagePlayers(Vector3 center, float radius, int dmg, float maxHeight = 3f, Status effect = Status.None, float effectSeconds = 0f, float effectDelay = 0f)
         {
             foreach (var c in NetworkManager.ConnectedClients.Values)
@@ -1814,6 +1825,7 @@ namespace CerberusBoss
             if (!IsSpawned) return;
             var p = Phase;
             if (cutsceneCam && cutsceneCam.enabled) { DrawCutsceneOverlay(); return; }
+            if (CutsceneUi.Hidden) return;
             if (p is CerberusPhase.Bound or CerberusPhase.Down) DrawWeakPointMarkers();
             else if (p == CerberusPhase.Fighting) { DrawWinchMarkers(); DrawWinchPrompt(); }
             if (p is CerberusPhase.Fighting or CerberusPhase.Bound or CerberusPhase.Breaking or CerberusPhase.Down or CerberusPhase.Defeated)
@@ -2158,6 +2170,7 @@ namespace CerberusBoss
                 if (head) CerberusFeedback.Sound(sounds.hitCrit, at, sounds.hitVolume * .5f, 1f, .05f, 45f);
             }
             CerberusFeedback.Sparks(at, head ? new Color(1f, .72f, .28f) : new Color(1f, .93f, .82f), head ? 22 : 10, head ? 8f : 5f);
+            StartHitRecoil(at, head, kind);
             float now = Time.unscaledTime;
             float stop = (head || heavy ? hitStop.y : hitStop.x) * (kind == HitKind.HammerFinisher ? 1.6f : 1f);
             float end = Mathf.Max(hitStopUntil, now + stop);
@@ -2165,6 +2178,58 @@ namespace CerberusBoss
             hitStopUntil = end;
             flashUntil = now + (head ? .11f : .08f); flashStrength = head ? 1f : .7f;
             if (mine) CerberusFeedback.Shake(kind == HitKind.HammerFinisher ? .3f : heavy ? .2f : head ? .15f : .09f);
+        }
+
+        // Hit reaction (each client): every hit snaps the struck head (or the body) back with a little spring,
+        // on top of whatever the boss is animating, so blows land visibly without interrupting its attacks.
+        // Enough head damage still plays the full flinch animation (server, ApplyDamage).
+        private readonly float[] recoil = new float[4], recoilVel = new float[4];   // heads L/M/R, body
+        private Transform recoilChest;
+        private bool recoilChestSearched;
+
+        private void StartHitRecoil(Vector3 at, bool head, HitKind kind)
+        {
+            int slot = 3;
+            if (head)
+            {
+                float best = float.PositiveInfinity;
+                for (int h = 0; h < 3; h++)
+                {
+                    if (!headBones[h]) continue;
+                    float d = (headBones[h].position - at).sqrMagnitude;
+                    if (d < best) { best = d; slot = h; }
+                }
+            }
+            float kick = kind switch { HitKind.HammerFinisher => 420f, HitKind.Hammer => 300f, HitKind.Arrow => 150f, _ => 210f };
+            if (slot == 3) kick *= .45f;   // the whole body rocks less than a head
+            recoilVel[slot] += kick;
+        }
+
+        private void ApplyHitRecoil()
+        {
+            if (!boss) return;
+            if (!recoilChestSearched)
+            {
+                recoilChestSearched = true;
+                foreach (var t in boss.GetComponentsInChildren<Transform>(true)) if (t.name == "chest") { recoilChest = t; break; }
+            }
+            float dt = Mathf.Min(Time.deltaTime, .05f);
+            Vector3 right = boss.transform.right;
+            for (int i = 0; i < 4; i++)
+            {
+                if (Mathf.Abs(recoil[i]) < .01f && Mathf.Abs(recoilVel[i]) < .01f) { recoil[i] = recoilVel[i] = 0f; continue; }
+                // Damped spring back to rest (degrees).
+                recoilVel[i] += (-260f * recoil[i] - 20f * recoilVel[i]) * dt;
+                recoil[i] = Mathf.Clamp(recoil[i] + recoilVel[i] * dt, -30f, 30f);
+                if (i < 3)
+                {
+                    var h = headBones[i]; if (!h) continue;
+                    var neck = h.parent && h.parent.name.Contains("neck") ? h.parent : null;
+                    if (neck) neck.rotation = Quaternion.AngleAxis(-recoil[i] * .45f, right) * neck.rotation;
+                    h.rotation = Quaternion.AngleAxis(-recoil[i] * .7f, right) * h.rotation;
+                }
+                else if (recoilChest) recoilChest.rotation = Quaternion.AngleAxis(-recoil[i], right) * recoilChest.rotation;
+            }
         }
 
         private void UpdateHitFeel()

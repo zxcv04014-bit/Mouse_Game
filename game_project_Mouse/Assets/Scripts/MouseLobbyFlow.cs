@@ -188,7 +188,7 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
             {
                 if (!pads[i]) continue;
                 foreach (var player in players)
-                    if (!assigned.Contains(player.NetworkObjectId) && pads[i].ContainsFoot(Feet(player)))
+                    if (!assigned.Contains(player.NetworkObjectId) && HasWeapon(player) && pads[i].ContainsFoot(Feet(player)))
                     { mask |= 1 << i; assigned.Add(player.NetworkObjectId); break; }
             }
             readyMask = mask;
@@ -213,6 +213,31 @@ public sealed class MouseLobbyFlow : NetworkBehaviour
         sceneTransitionRequested = true;
         StartCoroutine(LoadDestination());
     }
+    // A mouse only counts as ready once it has taken a weapon from the rack.
+    private static bool HasWeapon(NetworkObject player)
+    {
+        return player.TryGetComponent(out NetworkMousePlayer mouse) && mouse.HasUnlockedEquipment;
+    }
+
+    private GUIStyle weaponHintStyle;
+    private void OnGUI()
+    {
+        if (!IsSpawned || exitUnlocked || CutsceneUi.Hidden || MouseSceneTransition.IsTransitioning) return;
+        var me = NetworkManager && NetworkManager.LocalClient != null ? NetworkManager.LocalClient.PlayerObject : null;
+        if (!me || HasWeapon(me)) return;
+        bool onPad = false;
+        for (int i = 0; i < activePadCount && i < pads.Length; i++)
+            if (pads[i] && pads[i].ContainsFoot(Feet(me))) { onPad = true; break; }
+        if (!onPad) return;
+        if (weaponHintStyle == null)
+            weaponHintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 26, fontStyle = FontStyle.Bold };
+        var rect = new Rect(0f, Screen.height * .7f, Screen.width, 50f);
+        var old = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, .7f); GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), "무기를 먼저 챙겨야 준비할 수 있어요", weaponHintStyle);
+        GUI.color = new Color(1f, .85f, .45f); GUI.Label(rect, "무기를 먼저 챙겨야 준비할 수 있어요", weaponHintStyle);
+        GUI.color = old;
+    }
+
     private System.Collections.IEnumerator LoadDestination()
     {
         var session = NetworkManager.GetComponent<MouseNetworkSession>();

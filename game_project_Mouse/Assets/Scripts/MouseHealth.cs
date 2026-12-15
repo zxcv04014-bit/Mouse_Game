@@ -82,6 +82,9 @@ public sealed class MouseHealth : NetworkBehaviour
             // Going down gets a longer, falling squeak instead.
             if (player && after <= 0) GameSfx.Play("SFX_PlayerFaint", transform.position + Vector3.up * .5f, .8f, 1f, 3f, 35f);
             else if (player) GameSfx.Play("SFX_PlayerHurt", transform.position + Vector3.up * .5f, .7f, Random.Range(.95f, 1.12f), 2f, 25f);
+            // Monsters, statues and the training dummy: a weapon thud (Medusa has her own hit sounds).
+            else if (!GetComponentInParent<ForestTemple.MedusaGazeEncounter>())
+                GameSfx.Play("SFX_HitImpact", transform.position + Vector3.up * .5f, .6f, Random.Range(.9f, 1.1f), 2f, 25f);
         }
         else if (after > before) EndModelFlash();
         if (player) player.ApplyCombatLifeState();

@@ -382,6 +382,7 @@ namespace CerberusBoss
         private readonly List<Canvas> hiddenHud = new List<Canvas>();
         private void HidePartyHud(bool hide)
         {
+            CutsceneUi.Hide(this, hide);   // every HUD, prompt and marker; the party HUD re-enables itself otherwise
             if (hide)
             {
                 foreach (var hud in FindObjectsByType<MousePartyHud>(FindObjectsSortMode.None))

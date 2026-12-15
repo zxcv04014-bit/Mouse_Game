@@ -101,7 +101,7 @@ namespace CerberusBossRoom
 
         private void OnGUI()
         {
-            if (!IsSpawned || !MouseNetworkSession.LocalPlayer) return;
+            if (!IsSpawned || !MouseNetworkSession.LocalPlayer || CutsceneUi.Hidden) return;
             if (!doorSearched) { doorSearched = true; bossDoor = FindAnyObjectByType<CerberusBossGatherDoor>(); }
             if (bossDoor && bossDoor.IsOpen) return;   // boss door opened: the key HUD is no longer needed
             // Boss fight started (also reached by the test warp): the boss health bar takes this spot.

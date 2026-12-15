@@ -63,6 +63,9 @@ public class MouseMovement : MonoBehaviour
     private float ungroundedSince = -1f;
     private float ungroundedStartY;
     private int jumpStage; // 0: locomotion, 1: anticipation, 2: airborne, 3: landing.
+    /// <summary>Raised the frame the mouse touches down after a jump or a drop (argument: downward speed, m/s).</summary>
+    public event System.Action<float> Landed;
+    private float lowestFallSpeed;
     private float jumpStageStarted;
     private float jumpFlightDuration;
     private bool launchedJump; // true from take-off until landing; ledge drops skip the apex hang.
@@ -71,6 +74,9 @@ public class MouseMovement : MonoBehaviour
     private readonly RaycastHit[] stepHits = new RaycastHit[24];
     private readonly Collider[] stepClearance = new Collider[24];
     private bool runHeld;
+    /// <summary>Running is not allowed until this time (a Cerberus burn): Shift walks, so the walk animation and
+    /// speed stay steady instead of flickering between the run clip and the capped speed.</summary>
+    public float RunBlockedUntil { get; set; } = -1f;
     private float jumpRequestedUntil = -1f;
     private float lastJumpTime = -10f;
     private Rigidbody body;
@@ -142,7 +148,7 @@ public class MouseMovement : MonoBehaviour
         bool hammerCharging = combat && combat.UsesHammerChargeMovement;
         if (!leverHand) leverHand = GetComponent<MouseLeverHand>();
         bool holdingLever = leverHand && leverHand.IsHolding;
-        bool running = runHeld && !bowAiming && !hammerCharging && !holdingLever;
+        bool running = runHeld && !bowAiming && !hammerCharging && !holdingLever && Time.time >= RunBlockedUntil;
         if (attackLocked) jumpRequestedUntil = -1f;
         Vector3 input = attackLocked ? Vector3.zero : Vector3.ClampMagnitude(new Vector3(turnInput, 0f, forwardInput), 1f);
         Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * input;
@@ -217,8 +223,11 @@ public class MouseMovement : MonoBehaviour
         {
             phase = Mathf.Lerp(0.5f / 1.5f, 0.95f / 1.5f,
                 (Time.time - jumpStageStarted) / Mathf.Max(0.01f, jumpFlightDuration));
+            lowestFallSpeed = Mathf.Min(lowestFallSpeed, body.linearVelocity.y);
             if (grounded)
             {
+                Landed?.Invoke(-lowestFallSpeed);
+                lowestFallSpeed = 0f;
                 jumpStage = 3; jumpStageStarted = Time.time;
                 // Preserve only a still-valid landing input through recovery.
                 // Do not rewind Jump while its landing blend is still active.
