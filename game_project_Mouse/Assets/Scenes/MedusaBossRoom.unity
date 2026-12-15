@@ -37549,7 +37549,7 @@ MonoBehaviour:
   bindRadius: 1.7
   tailRadius: 5.5
   clawAttackEnabled: 1
-  rageHearts: 15
+  rageHearts: 30
   rageGazeCharges: 2
   rageRecoveryScale: 0.6
   rageTransitionSeconds: 2.2
@@ -37637,7 +37637,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseHealth
   ShowTopMostFoldoutHeaderGroup: 1
-  maximumHearts: 30
+  maximumHearts: 75
   hurtInvulnerability: 0.65
   respawnSeconds: 3
   practiceTarget: 0
